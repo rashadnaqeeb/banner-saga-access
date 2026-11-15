@@ -72,6 +72,28 @@ Mod-only changes: `build.py mod`, copy `build/BannerSagaAccess.swf` into
 `<appdir>/bsa/`, press Ctrl+Shift+R in game. Deploy backs up the original SWF as
 `app.game-saga1.air.swf.bsa-original` and detects a Steam update replacing it.
 
+## Testing without the keyboard
+Never send keystrokes to the desktop (osascript/System Events): the game is
+usually not frontmost and the keys land in whatever app the user is in.
+Drive the mod with the dev command file instead:
+```
+python3 -I scripts/devcmd.py next next press "wait 1500" dump
+```
+Commands: `next`, `prev`, `press`, `dump` (buttons and text on screen),
+`tree` (display list, 4 levels), `reload`, `wait <ms>`. It prints the new
+`bsa.log` lines, including every spoken line (`say:`). Commands queued after
+`reload` are dropped; send them in a second call.
+
+## UI model
+- Buttons: every game button implements `engine.gui.IGuiGpNavButton`
+  (`press()`, `enabled`, `setHovering`), mostly via `game.gui.ButtonWithIndex`
+  (169 subclasses). Labels: `IGuiButton.buttonText`, else the button's text
+  fields, else its instance name (`button$close`).
+- Screens are layered as children of `game.view.GameWrapper`: `ScenePage`
+  (holds `SagaStartPage`), `alerts`, `dialogs` (`DialogLayer`), `console`, then
+  overlay pages like `SagaOptionsPage`. The active layer is a visible dialog,
+  else the last visible layer with buttons (`UiScan.activeLayer`).
+
 ## Running the game (macOS)
 - Launch: `open steam://rungameid/237990` (Steam must be running).
 - Quitting: the game cancels every quit request (Cmd+Q, SIGTERM, its own Quit
