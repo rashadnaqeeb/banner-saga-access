@@ -64,6 +64,7 @@ package bsa.core
       {
          if (!text)
             return;
+         Log.info("say: " + text);
          send((queue ? "Q" : "S") + text.replace(/[\r\n]+/g, " "));
       }
 
