@@ -35,6 +35,16 @@ package bsa.ui
          return 0;
       }
 
+      /**
+       * The id of the control the screen opens on, or null for the default
+       * (the first selected option, else the first available control). Called
+       * after build.
+       */
+      public function initialFocus(groups:Vector.<Group>):Object
+      {
+         return null;
+      }
+
       public function isActive():Boolean
       {
          return false;

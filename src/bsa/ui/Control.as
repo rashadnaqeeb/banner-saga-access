@@ -16,6 +16,8 @@ package bsa.ui
       public static const CHECKBOX:String = "checkbox";
       public static const RADIO:String = "radio button";
       public static const SLIDER:String = "slider";
+      /** A text box; activating it gives it keyboard focus until Enter, Escape or Tab. */
+      public static const EDIT:String = "edit";
       public static const TEXT:String = "";
 
       /** Identity across rebuilds, usually the game's display object. */

@@ -5,6 +5,8 @@ package bsa.ui
    import flash.display.Stage;
    import flash.events.Event;
    import flash.events.KeyboardEvent;
+   import flash.text.TextField;
+   import flash.text.TextFieldType;
    import flash.ui.Keyboard;
    import flash.utils.Dictionary;
 
@@ -119,6 +121,8 @@ package bsa.ui
             focusId = screen ? memory[screen.key] : null;
             gi = ci = 0;
             groups = screen ? screen.build() : new Vector.<Group>();
+            if (focusId == null && screen)
+               focusId = screen.initialFocus(groups);
             if (focusId == null)
                focusId = initialFocus();
             locate();
@@ -221,6 +225,21 @@ package bsa.ui
          }
          if (e.ctrlKey || e.altKey)
             return;
+         // Typing in one of the game's text boxes: every key goes to it
+         // except Enter, Escape and Tab, which leave it.
+         var input:TextField = stage.focus as TextField;
+         if (input && input.type == TextFieldType.INPUT)
+         {
+            if (e.keyCode == Keyboard.ENTER || e.keyCode == Keyboard.ESCAPE || e.keyCode == Keyboard.TAB)
+            {
+               stage.focus = stage;
+               e.stopImmediatePropagation();
+               e.preventDefault();
+               if (current)
+                  Speech.say(describe(current, false));
+            }
+            return;
+         }
          var handled:Boolean = true;
          try
          {
@@ -253,10 +272,10 @@ package bsa.ui
                   jump(int.MAX_VALUE);
                   break;
                case Keyboard.LEFT:
-                  adjust(-1);
+                  handled = adjust(-1);
                   break;
                case Keyboard.RIGHT:
-                  adjust(1);
+                  handled = adjust(1);
                   break;
                case Keyboard.ENTER:
                   activate();
@@ -359,18 +378,20 @@ package bsa.ui
          Speech.say(describe(current, withGroup));
       }
 
-      private function adjust(step:int):void
+      /** Left/Right on an adjustable control; false (key left to the game) on anything else. */
+      private function adjust(step:int):Boolean
       {
          var c:Control = current;
          if (!c || c.adjust == null)
-            return;
+            return false;
          if (!c.isEnabled())
          {
             Speech.say("unavailable");
-            return;
+            return true;
          }
          c.adjust(step);
          Speech.say(c.value != null ? c.value() : describe(c, false));
+         return true;
       }
 
       private function activate():void
@@ -385,6 +406,11 @@ package bsa.ui
          }
          Log.info("activate " + c.label());
          c.activate();
+         if (c.role == Control.EDIT)
+         {
+            Speech.say("editing");
+            return;
+         }
          // Speak the new state of controls that stay put when activated.
          if ((c.role == Control.CHECKBOX || c.role == Control.SLIDER) && c.value != null)
             Speech.say(c.value());

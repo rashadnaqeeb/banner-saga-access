@@ -7,6 +7,7 @@ package
    import bsa.ui.screens.AudioOptionsScreen;
    import bsa.ui.screens.CreditsScreen;
    import bsa.ui.screens.GenericScreen;
+   import bsa.ui.screens.HeraldryScreen;
    import bsa.ui.screens.LanguageScreen;
    import bsa.ui.screens.OptionsScreen;
    import bsa.ui.screens.PanelScreen;
@@ -52,6 +53,7 @@ package
          nav.register(new PanelScreen(stage_, GuiSagaOptionsDifficulty, "options_difficulty", "$difficulty"));
          nav.register(new LanguageScreen(stage_));
          nav.register(new CreditsScreen(stage_));
+         nav.register(new HeraldryScreen(stage_));
          commands = new DevCommands(command);
       }
 

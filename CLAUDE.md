@@ -106,7 +106,10 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`),
 - Screens: `PanelScreen` (a game panel found by class on the top layer; Escape
   presses `button_close`), `GenericScreen` (fallback: the panel's text, then
   buttons grouped by parent), and bespoke `StartScreen`, `OptionsScreen`,
-  `AudioOptionsScreen`, `LanguageScreen`, plus Difficulty via `PanelScreen`.
+  `AudioOptionsScreen`, `LanguageScreen`, `CreditsScreen`, `HeraldryScreen`,
+  plus Difficulty via `PanelScreen`. A screen can pick where it opens with
+  `initialFocus`. Text boxes (`Control.EDIT`): Enter gives the box keyboard
+  focus; while it has it, every key goes to it except Enter, Escape and Tab.
 
 ### Conventions
 - Never expose the game's paging (prev/next page buttons, chit pagers): list
@@ -115,6 +118,14 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`),
   news entries). Leave out widget chrome such as toggles and unread counts.
 - Descriptions are always appended to the announcement; there's no separate
   key for them.
+
+### Game bugs to work around
+- Heraldry: paging the crest grid quickly leaks `GuiSagaHeraldry.loading_count`
+  (tiles cleared mid-load are never counted as finished) and stalls all later
+  image loads. Don't page it; select crests directly via `selectedLoader`.
+- `HeraldryLoader` fires COMPLETE after each of its two images; listeners that
+  remove themselves on the first one see no heraldry yet. Wait until
+  `loader.heraldry` is set.
 
 ## UI model
 - Buttons: every game button implements `engine.gui.IGuiGpNavButton`
