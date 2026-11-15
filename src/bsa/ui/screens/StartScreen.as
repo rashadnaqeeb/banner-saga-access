@@ -24,6 +24,13 @@ package bsa.ui.screens
          super(stage, SagaStartPage, "start", null, 5);
       }
 
+      /** Only while the menu itself is up: Heraldry and other start-page overlays hide it. */
+      override public function isActive():Boolean
+      {
+         var page:DisplayObjectContainer = panel;
+         return page != null && UiScan.shown(UiScan.find(page, GuiSagaStart) as DisplayObjectContainer);
+      }
+
       override public function get title():String
       {
          return "Main menu";
