@@ -75,10 +75,6 @@ package bsa.ui.screens
          {
             mute.press();
          };
-         c.tooltip = function():String
-         {
-            return "Left and Right change the volume, Enter mutes or unmutes.";
-         };
          return c;
       }
    }

@@ -2,7 +2,9 @@
 
   python3 -I scripts/devcmd.py next next press "wait 1500" dump
 
-Commands: next, prev, press, dump, reload, "wait <ms>". The mod polls
+Commands: next, prev, tab, shifttab, home, end, left, right, press, escape,
+where, dump, tree, reload, "key <flash.ui.Keyboard name>" (a real key event
+inside the game, e.g. "key escape"), "wait <ms>". The mod polls
 bsa_cmd.txt in the game's application storage directory (see
 src/bsa/core/DevCommands.as), so nothing is sent to the desktop's keyboard.
 """

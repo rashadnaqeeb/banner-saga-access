@@ -2,6 +2,7 @@ package bsa.ui
 {
    import engine.gui.IGuiButton;
    import engine.gui.IGuiGpNavButton;
+   import game.gui.GamePage;
    import game.view.DialogLayer;
    import game.view.GameWrapper;
    import flash.display.DisplayObject;
@@ -37,7 +38,8 @@ package bsa.ui
        * of the GameWrapper: the scene page (which holds the start menu), the
        * alert and dialog layers, then overlay pages such as Options, each
        * covering the ones before it. The active one is a visible dialog, else
-       * the last visible layer with buttons.
+       * the last visible layer that has buttons or is a full page (a page such
+       * as the credits has no buttons but still covers everything below).
        */
       public static function activeLayer(stage:Stage):DisplayObjectContainer
       {
@@ -48,7 +50,7 @@ package bsa.ui
          for (var i:int = 0; i < wrapper.numChildren; i++)
          {
             var layer:DisplayObjectContainer = wrapper.getChildAt(i) as DisplayObjectContainer;
-            if (!layer || !layer.visible || !count(layer))
+            if (!layer || !layer.visible || !(layer is GamePage || count(layer)))
                continue;
             if (layer is DialogLayer)
                return layer;

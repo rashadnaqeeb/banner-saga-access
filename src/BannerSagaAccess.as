@@ -5,6 +5,7 @@ package
    import bsa.core.Speech;
    import bsa.ui.Navigator;
    import bsa.ui.screens.AudioOptionsScreen;
+   import bsa.ui.screens.CreditsScreen;
    import bsa.ui.screens.GenericScreen;
    import bsa.ui.screens.LanguageScreen;
    import bsa.ui.screens.OptionsScreen;
@@ -50,6 +51,7 @@ package
          nav.register(new AudioOptionsScreen(stage_));
          nav.register(new PanelScreen(stage_, GuiSagaOptionsDifficulty, "options_difficulty", "$difficulty"));
          nav.register(new LanguageScreen(stage_));
+         nav.register(new CreditsScreen(stage_));
          commands = new DevCommands(command);
       }
 
@@ -73,6 +75,19 @@ package
          if (name == "reload")
          {
             reload();
+            return true;
+         }
+         // "key <name>": a key press inside the game, through the mod's and
+         // the game's own keyboard handlers, as if typed.
+         var m:Array = name.match(/^key (\w+)$/);
+         if (m)
+         {
+            var code:* = Keyboard[String(m[1]).toUpperCase()];
+            if (code === undefined)
+               return false;
+            var target:* = stage_.focus || stage_;
+            target.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_DOWN, true, false, 0, uint(code)));
+            target.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_UP, true, false, 0, uint(code)));
             return true;
          }
          return nav.command(name);

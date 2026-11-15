@@ -49,7 +49,7 @@ package bsa.ui.screens
       protected function get panel():DisplayObjectContainer
       {
          var layer:DisplayObjectContainer = UiScan.activeLayer(stage);
-         var p:DisplayObjectContainer = UiScan.find(layer, panelClass) as DisplayObjectContainer;
+         var p:DisplayObjectContainer = layer is panelClass ? layer : UiScan.find(layer, panelClass) as DisplayObjectContainer;
          return UiScan.shown(p) ? p : null;
       }
 

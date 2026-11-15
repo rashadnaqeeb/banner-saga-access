@@ -80,8 +80,10 @@ Drive the mod with the dev command file instead:
 python3 -I scripts/devcmd.py next next press "wait 1500" dump
 ```
 Commands: `next`, `prev`, `tab`, `shifttab`, `home`, `end`, `left`, `right`,
-`press`, `space`, `escape`, `where`, `dump` (buttons and text on screen),
-`tree` (display list, 4 levels), `reload`, `wait <ms>`. It prints the new
+`press`, `escape`, `where`, `dump` (buttons and text on screen),
+`tree` (display list, 4 levels), `reload`, `key <name>` (a real key event
+inside the game through the mod's and the game's handlers, e.g. `key escape`),
+`wait <ms>`. It prints the new
 `bsa.log` lines, including every spoken line (`say:`). Commands queued after
 `reload` are dropped; send them in a second call.
 
@@ -92,14 +94,14 @@ Commands: `next`, `prev`, `tab`, `shifttab`, `home`, `end`, `left`, `right`,
   game have it).
 - `Control`: id (identity across rebuilds, usually the game object), role,
   live label/value/selected/enabled, activate (Enter), adjust (Left/Right),
-  tooltip (Space). `Control.fromButton` reads role and state from a
+  tooltip (always spoken last). `Control.fromButton` reads role and state from a
   `ButtonWithIndex`: `isToggle` + `canToggleUp` = checkbox, `isToggle` alone =
   radio button, `buttonTooltipText` = description.
 - `Navigator`: polls every 6 frames, keeps focus by id, remembers focus per
   screen key, opens a screen on its selected option or first available
   control, announces each focus change once ("group, label, role, value,
-  selected, unavailable, n of m"). Keys: Up/Down within a group (no wrap),
-  Tab/Shift+Tab between groups, Home/End, Left/Right adjust, Enter, Space,
+  selected, unavailable, n of m, description"). Keys: Up/Down within a group
+  (no wrap), Tab/Shift+Tab between groups, Home/End, Left/Right adjust, Enter,
   Escape.
 - Screens: `PanelScreen` (a game panel found by class on the top layer; Escape
   presses `button_close`), `GenericScreen` (fallback: the panel's text, then

@@ -19,7 +19,6 @@ package bsa.ui
     *   Home / End         first / last control in the group
     *   Left / Right       adjust the focused control (sliders)
     *   Enter              activate
-    *   Space              read the description
     *   Escape             back, when the screen defines it
     */
    public class Navigator
@@ -262,9 +261,6 @@ package bsa.ui
                case Keyboard.ENTER:
                   activate();
                   break;
-               case Keyboard.SPACE:
-                  readTooltip();
-                  break;
                case Keyboard.ESCAPE:
                   handled = screen != null && screen.back();
                   break;
@@ -286,7 +282,7 @@ package bsa.ui
       private static function isNavKey(code:uint):Boolean
       {
          return [Keyboard.DOWN, Keyboard.UP, Keyboard.TAB, Keyboard.HOME, Keyboard.END, Keyboard.LEFT,
-            Keyboard.RIGHT, Keyboard.ENTER, Keyboard.SPACE].indexOf(code) >= 0;
+            Keyboard.RIGHT, Keyboard.ENTER].indexOf(code) >= 0;
       }
 
       /** Runs a navigation action by name; used by the development command file. */
@@ -305,7 +301,6 @@ package bsa.ui
             case "left": adjust(-1); return true;
             case "right": adjust(1); return true;
             case "press": activate(); return true;
-            case "space": readTooltip(); return true;
             case "escape": if (!screen || !screen.back()) Speech.say("no back action"); return true;
             case "dump": DevDump.dump(stage); return true;
             case "tree": DevDump.tree(stage, 0, 4); return true;
@@ -405,14 +400,7 @@ package bsa.ui
          }
       }
 
-      private function readTooltip():void
-      {
-         var c:Control = current;
-         var text:String = c && c.tooltip != null ? c.tooltip() : null;
-         Speech.say(text || "No description");
-      }
-
-      /** "group, label, role, value, selected, unavailable, n of m". */
+      /** "group, label, role, value, selected, unavailable, n of m, description". */
       private function describe(c:Control, withGroup:Boolean):String
       {
          var parts:Array = [];
@@ -431,6 +419,9 @@ package bsa.ui
          var n:int = groups[gi].controls.length;
          if (n > 1)
             parts.push((ci + 1) + " of " + n);
+         var tip:String = c.tooltip != null ? c.tooltip() : null;
+         if (tip && tip != parts[0])
+            parts.push(tip);
          return parts.join(", ");
       }
 

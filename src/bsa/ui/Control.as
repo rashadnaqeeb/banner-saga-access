@@ -8,7 +8,7 @@ package bsa.ui
     * Focus survives rebuilds through id: the same game object gives the same
     * control. Every part is a function so the spoken state is always live.
     *
-    * Spoken as "label, role, value, selected, unavailable, n of m".
+    * Spoken as "label, role, value, selected, unavailable, n of m, description".
     */
    public class Control
    {
@@ -39,7 +39,7 @@ package bsa.ui
       /** Left/Right: adjust(-1) or adjust(1). Null when the control has no value to step. */
       public var adjust:Function;
 
-      /** Space: a description, or null. */
+      /** A description, spoken after the rest of the announcement; null for none. */
       public var tooltip:Function;
 
       /** The game button this control stands for, for hover feedback. */
