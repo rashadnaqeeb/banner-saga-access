@@ -1,0 +1,91 @@
+# Banner Saga Access
+
+Screen-reader accessibility mod for **The Banner Saga** (Stoic, Steam app 237990).
+Target platforms: macOS and Windows (the game is the same Adobe AIR build on both).
+
+## Game facts
+- **Engine**: Stoic's own engine, **ActionScript 3 on Adobe AIR** (captive runtime,
+  AIR namespace 29). All game code is one SWF: `app.game-saga1.air.swf`.
+- **macOS install**: `~/Library/Application Support/Steam/steamapps/common/tbs/The Banner Saga.app/Contents/Resources`
+  (the AIR application directory). Loose data in `tbs/assets` (zlib-compressed AMF3
+  `.json.z` files, PNGs, FMOD banks). `ZenoSaga1.app` next to it is Stoic's editor.
+- **Windows install**: assumed `<Steam>\steamapps\common\The Banner Saga` — not yet
+  verified. Set `BSA_GAME_DIR` if detection fails.
+- **No signature check**: a modified SWF launches fine.
+- **NativeProcess works** (`extendedDesktop` profile), which is how speech gets out.
+- Main class `GameMainDesktop` → `GameApplicationDesktopAir` → `GuiApplication`;
+  its constructor touches `stage`, so the game SWF can't be loaded from a wrapper.
+- Useful systems seen so far: a console-port gamepad focus system (`GuiGpNav`,
+  `GuiGpNavButton`, `LayoutGpNavInfo`, `KeyboardGpDevice`), conversations
+  (`engine.saga.convo.ConvoCursor`, `engine.convo.view.ConvoView`), and a dev
+  shell (`game.cfg.GameConfigShellCmdManager`). Starling is on (`starling=1`).
+
+## Decompiled reference (not in this repo)
+`../tbs-decompiled/`:
+- `game-saga1/scripts/` — FFDec export of the whole game (~3100 classes, clean).
+- `stubs/` + `game-stubs.swc` — compile-only stubs the mod builds against.
+- `original/` — pristine copies of the SWF and `application.xml` from first contact.
+Regenerate with `python3 -I scripts/build.py stubs` after a game update.
+
+## Architecture
+1. **Boot hook** (`hooks/boot_members.as`): the only code compiled into the game
+   SWF. `build.py patch` merges these members into the decompiled
+   `GameMainDesktop`, adds `bsaBoot(this)` at the end of its constructor, and
+   FFDec `-replace`s the class. FFDec can replace classes but **cannot add new
+   ones** (`-importScript` silently skips unknown classes), hence members.
+2. **Mod SWF** (`src/`, document class `BannerSagaAccess`): loaded from
+   `<appdir>/bsa/BannerSagaAccess.swf` into a **child ApplicationDomain**, so it
+   sees all game classes and gets fresh classes of its own on every load.
+   **Ctrl+Shift+R reloads the mod** without restarting the game.
+3. **Speech helper** (`speech/bsa_speech.c`): tiny C program over Prism, started
+   by `bsa.core.Speech` via NativeProcess. Line protocol on stdin: `S<text>`
+   speak interrupting, `Q<text>` queue, `X` stop. Exits when stdin closes.
+
+### Why stubs
+The Royale compiler resolves **none** of the game's definitions when given the
+game SWF (or an FFDec `-swf2swc` SWC) as a library, and the decompiled source
+doesn't compile as-is (embeds, decompiler `§§` artifacts, domain-memory
+opcodes) — but every failure is inside a method body or `[Embed]`.
+`scripts/make_stubs.py` keeps declarations and blanks bodies; the result
+compiles cleanly into `game-stubs.swc`, used as an external library. At runtime
+the mod runs against the real classes.
+
+## Toolchain (all in `tools/`, gitignored; `build.py setup` fetches most)
+- **FFDec** 26.4.0 (`tools/ffdec/ffdec-cli.jar`) — decompile, `-replace` classes.
+  Its `flashlib/airglobal.swc` is the AIR API library for compiling.
+- **Apache Royale** 0.9.12 SWF compiler (`tools/royale/.../lib/mxmlc.jar`,
+  `compc.jar`) — Falcon/ASC2-family AS3 compiler. Installed from npm
+  (`npm pack @apache-royale/royale-js-swf@0.9.12`). Harman's AIR SDK isn't needed.
+- **Prism** v0.18.3 (`tools/prism/`), dynamic `libprism.dylib` / `prism.dll`.
+- Java (Homebrew openjdk) and clang.
+
+## Build & deploy
+```
+python3 -I scripts/build.py deploy    # compile mod, patch game SWF, copy into game
+python3 -I scripts/build.py speech    # build the helper (macOS only so far)
+python3 -I scripts/build.py restore   # put the original game SWF back
+```
+Mod-only changes: `build.py mod`, copy `build/BannerSagaAccess.swf` into
+`<appdir>/bsa/`, press Ctrl+Shift+R in game. Deploy backs up the original SWF as
+`app.game-saga1.air.swf.bsa-original` and detects a Steam update replacing it.
+
+## Running the game (macOS)
+- Launch: `open steam://rungameid/237990` (Steam must be running).
+- **SIGTERM doesn't close the game**; use `kill -9` on `The Banner Saga.mach0`.
+  If Steam's launch seems to do nothing, an old instance is still running.
+
+## Logs
+- Mod: `~/Library/Application Support/TheBannerSaga/Local Store/bsa.log`
+  (`[boot]` lines from the hook, `[info]`/`[error]` from the mod).
+- Game: `.../Local Store/gamelog/A-0.log.txt` (rotates to A-1 ...).
+- Launcher stdout: `~/Library/Application Support/TheBannerSaga/launcher.log`.
+- Windows equivalents: `%APPDATA%\TheBannerSaga\Local Store\` (unverified).
+
+## Open items
+- Windows: build `bsa_speech.exe` (MSVC in the VM or mingw), verify game path.
+- Distribution: end users won't have Java/FFDec; ship a per-game-version
+  binary patch of the SWF (never the patched SWF itself) plus the mod files.
+- macOS: helper binaries need quarantine removal or notarization when shipped.
+- Hooks beyond boot: whole-class FFDec replacement is fragile for big classes.
+  Prefer polling and the game's own events from the mod; if real method hooks
+  are needed, consider a bytecode-level patcher (insert a call at method entry).

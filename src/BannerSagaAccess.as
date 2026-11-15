@@ -1,0 +1,53 @@
+package
+{
+   import bsa.core.Log;
+   import bsa.core.Speech;
+   import flash.display.DisplayObjectContainer;
+   import flash.display.Sprite;
+   import flash.display.Stage;
+   import flash.events.KeyboardEvent;
+   import flash.ui.Keyboard;
+
+   /**
+    * The mod's document class. The boot loader compiled into the game's SWF
+    * (hooks/bsa/boot/BsaBoot.as) calls bsaInit after loading this SWF and
+    * bsaShutdown before unloading it.
+    */
+   public class BannerSagaAccess extends Sprite
+   {
+      private var main:DisplayObjectContainer;
+
+      private var reload:Function;
+
+      private var stage_:Stage;
+
+      public function bsaInit(main:DisplayObjectContainer, reload:Function):void
+      {
+         this.main = main;
+         this.reload = reload;
+         stage_ = main.stage;
+         Log.info("Banner Saga Access loaded");
+         Speech.start();
+         Speech.say("Banner Saga Access loaded");
+         stage_.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, true, 1000);
+      }
+
+      public function bsaShutdown():void
+      {
+         if (stage_)
+            stage_.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, true);
+         Speech.stop();
+         Log.info("Banner Saga Access unloaded");
+      }
+
+      private function onKeyDown(e:KeyboardEvent):void
+      {
+         // Ctrl+Shift+R: reload the mod from disk (development).
+         if (e.ctrlKey && e.shiftKey && e.keyCode == Keyboard.R)
+         {
+            e.stopImmediatePropagation();
+            reload();
+         }
+      }
+   }
+}
