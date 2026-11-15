@@ -40,6 +40,9 @@ Regenerate with `python3 -I scripts/build.py stubs` after a game update.
 3. **Speech helper** (`speech/bsa_speech.c`): tiny C program over Prism, started
    by `bsa.core.Speech` via NativeProcess. Line protocol on stdin: `S<text>`
    speak interrupting, `Q<text>` queue, `X` stop. Exits when stdin closes.
+   On macOS Prism only has VoiceOver and AVSpeech built in; other screen readers
+   ship Prism plugins at `~/Library/Application Support/<app>/prism/lib*PrismPlugin.dylib`,
+   which the helper loads (each plugin ranks itself) before picking the best backend.
 
 ### Why stubs
 The Royale compiler resolves **none** of the game's definitions when given the
@@ -71,8 +74,12 @@ Mod-only changes: `build.py mod`, copy `build/BannerSagaAccess.swf` into
 
 ## Running the game (macOS)
 - Launch: `open steam://rungameid/237990` (Steam must be running).
-- **SIGTERM doesn't close the game**; use `kill -9` on `The Banner Saga.mach0`.
-  If Steam's launch seems to do nothing, an old instance is still running.
+- Quitting: the game cancels every quit request (Cmd+Q, SIGTERM, its own Quit
+  button) and calls `NativeApplication.exit` itself 0.5 s later
+  (`GameEntryDesktopAir.exitingHandler`), so AppleScript `quit` reports "User
+  cancelled" even though the game closes. One early test instance ran that exit
+  code and stayed alive anyway (cause unknown); `kill -9` clears it. If Steam's
+  launch seems to do nothing, an old instance is still running.
 
 ## Logs
 - Mod: `~/Library/Application Support/TheBannerSaga/Local Store/bsa.log`

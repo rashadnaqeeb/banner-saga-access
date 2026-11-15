@@ -22,6 +22,8 @@
 #ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
+#else
+#include <glob.h>
 #endif
 
 #define MAX_LINE 65536
@@ -31,11 +33,56 @@ static void log_line(const char *msg, const char *detail) {
   fflush(stdout);
 }
 
+#ifdef __APPLE__
+/*
+ * Prism only knows VoiceOver and the system voice on macOS. Other screen
+ * readers provide their own backend as a Prism plugin, which they install at
+ * ~/Library/Application Support/<app>/prism/lib<Name>PrismPlugin.dylib.
+ * Returns a registry holding Prism's own backends plus every plugin found
+ * there (each ranks itself), or NULL for Prism's default registry.
+ */
+static PrismRegistry *registry_with_plugins(void) {
+  const char *home = getenv("HOME");
+  if (!home)
+    return NULL;
+  char pattern[1024];
+  snprintf(pattern, sizeof pattern,
+           "%s/Library/Application Support/*/prism/lib*PrismPlugin.dylib",
+           home);
+  glob_t found;
+  if (glob(pattern, 0, NULL, &found) != 0)
+    return NULL;
+  PrismRegistry *registry = NULL;
+  PrismRegistryBuilder *builder = prism_registry_builder_new();
+  if (builder) {
+    size_t loaded = 0;
+    for (size_t i = 0; i < found.gl_pathc; i++) {
+      size_t count = 0;
+      if (prism_registry_builder_add_library(builder, found.gl_pathv[i], -1,
+                                             &count) == PRISM_OK) {
+        log_line("plugin", found.gl_pathv[i]);
+        loaded += count;
+      } else {
+        log_line("error plugin failed to load", found.gl_pathv[i]);
+      }
+    }
+    if (loaded)
+      registry = prism_registry_freeze(builder);
+    prism_registry_builder_free(builder);
+  }
+  globfree(&found);
+  return registry;
+}
+#endif
+
 int main(void) {
 #ifdef _WIN32
   _setmode(_fileno(stdin), _O_BINARY);
 #endif
   PrismConfig cfg = prism_config_init();
+#ifdef __APPLE__
+  cfg.registry = registry_with_plugins();
+#endif
   PrismContext *ctx = prism_init(&cfg);
   if (!ctx) {
     log_line("error prism_init failed", NULL);
