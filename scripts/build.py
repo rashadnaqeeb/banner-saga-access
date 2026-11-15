@@ -2,10 +2,12 @@
 
   python3 -I scripts/build.py setup      download FFDec, Royale and Prism into tools/
   python3 -I scripts/build.py stubs      decompile the game and build the stub SWC
-  python3 -I scripts/build.py mod        compile src/ into build/BannerSagaAccess.swf
+  python3 -I scripts/build.py mod        check strings, compile src/ into build/BannerSagaAccess.swf
+  python3 -I scripts/build.py install    mod + copy it and its string tables into the game
+                                          (then Ctrl+Shift+R in game; no patch, no restart)
   python3 -I scripts/build.py speech     build the speech helper for this platform
   python3 -I scripts/build.py patch      build the patched game SWF (boot hook)
-  python3 -I scripts/build.py deploy     mod + patch + copy everything into the game
+  python3 -I scripts/build.py deploy     install + patch + speech helper into the game
   python3 -I scripts/build.py restore    put the game's original SWF back
 
 The game directory is found automatically for Steam installs; set
@@ -141,6 +143,7 @@ def cmd_stubs():
 def cmd_mod():
     if not os.path.exists(STUBS_SWC):
         sys.exit("No stub SWC; run `build.py stubs` first")
+    run([sys.executable, "-I", os.path.join(ROOT, "scripts", "check_loc.py")])
     src = os.path.join(ROOT, "src")
     royale("mxmlc", ["-external-library-path+=" + STUBS_SWC, "-source-path+=" + src,
                      "-output", os.path.join(BUILD, MOD_SWF), os.path.join(src, "BannerSagaAccess.as")])
@@ -200,8 +203,21 @@ def cmd_patch():
     run(["java", "-jar", FFDEC_JAR, "-replace", src, out, "GameMainDesktop", main_as])
 
 
-def cmd_deploy():
+def cmd_install():
+    """The mod SWF and its string tables, into <appdir>/bsa/."""
     cmd_mod()
+    dest = os.path.join(game_dir(), "bsa")
+    os.makedirs(dest, exist_ok=True)
+    shutil.copy2(os.path.join(BUILD, MOD_SWF), dest)
+    locale = os.path.join(dest, "locale")
+    if os.path.exists(locale):
+        shutil.rmtree(locale)
+    shutil.copytree(os.path.join(ROOT, "assets", "locale"), locale)
+    print("installed the mod into", dest)
+
+
+def cmd_deploy():
+    cmd_install()
     cmd_patch()
     gdir = game_dir()
     patched = os.path.join(BUILD, GAME_SWF)
@@ -209,8 +225,6 @@ def cmd_deploy():
     with open(os.path.join(gdir, STAMP), "w") as f:
         f.write(sha256(patched) + "\n")
     dest = os.path.join(gdir, "bsa")
-    os.makedirs(dest, exist_ok=True)
-    shutil.copy2(os.path.join(BUILD, MOD_SWF), dest)
     speech = os.path.join(BUILD, "speech")
     if os.path.exists(speech):
         for f in os.listdir(speech):
@@ -230,7 +244,7 @@ def cmd_restore():
     print("restored the original game SWF")
 
 
-COMMANDS = {"setup": cmd_setup, "stubs": cmd_stubs, "mod": cmd_mod, "speech": cmd_speech,
+COMMANDS = {"setup": cmd_setup, "stubs": cmd_stubs, "mod": cmd_mod, "install": cmd_install, "speech": cmd_speech,
             "patch": cmd_patch, "deploy": cmd_deploy, "restore": cmd_restore}
 
 if __name__ == "__main__":

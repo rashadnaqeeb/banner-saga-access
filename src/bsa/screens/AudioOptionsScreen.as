@@ -1,5 +1,8 @@
-package bsa.ui.screens
+package bsa.screens
 {
+   import bsa.ui.Role;
+   import bsa.loc.Loc;
+   import bsa.core.Text;
    import bsa.ui.Control;
    import bsa.ui.Group;
    import bsa.ui.UiScan;
@@ -17,6 +20,9 @@ package bsa.ui.screens
     */
    public class AudioOptionsScreen extends PanelScreen
    {
+      /** The game's volume steps run 0 to 10. */
+      private static const MAX_LEVEL:int = 10;
+
       public function AudioOptionsScreen(stage:Stage)
       {
          super(stage, GuiOptionsAudio, "options_audio", "$opt_audio");
@@ -35,7 +41,7 @@ package bsa.ui.screens
             g.add(subtitles(audio.cc_button));
          var close:IGuiGpNavButton = closeButton;
          if (close && close.visible)
-            g.add(Control.fromButton(close, "Close"));
+            g.add(Control.close(close));
          groups.push(g);
          return groups;
       }
@@ -46,10 +52,13 @@ package bsa.ui.screens
        */
       private function subtitles(b:ButtonWithIndex):Control
       {
-         var c:Control = Control.fromButton(b, "Subtitles");
+         var c:Control = Control.fromButton(b, function():String
+         {
+            return Loc.game("opt_subtitles");
+         });
          c.value = function():String
          {
-            return b.toggled ? "off" : "on";
+            return Loc.t(b.toggled ? "value.off" : "value.on");
          };
          return c;
       }
@@ -59,13 +68,13 @@ package bsa.ui.screens
          var mute:ButtonWithIndex = bus._button_mute;
          var c:Control = new Control(bus.container, function():String
          {
-            return UiScan.clean(bus._text_name.text) || bus.name;
+            return Text.clean(bus._text_name.text) || bus.name;
          });
-         c.role = Control.SLIDER;
+         c.role = Role.SLIDER;
          c.value = function():String
          {
-            var level:String = bus._chits.activeChitIndex + " of 10";
-            return mute.toggled ? level + ", muted" : level;
+            var level:String = Loc.t("audio.level", {level: bus._chits.activeChitIndex, max: MAX_LEVEL});
+            return Loc.list([level, mute.toggled ? Loc.t("value.muted") : null]);
          };
          c.adjust = function(step:int):void
          {

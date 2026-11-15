@@ -25,7 +25,7 @@ package bsa.core
             Log.error("NativeProcess not supported; no speech");
             return;
          }
-         var windows:Boolean = Capabilities.os.indexOf("Windows") >= 0;
+         var windows:Boolean = Capabilities.os.indexOf("Windows") >= 0; // loc-ok: an OS name, not speech
          var exe:File = File.applicationDirectory.resolvePath("bsa/" + (windows ? "bsa_speech.exe" : "bsa_speech"));
          if (!exe.exists)
          {

@@ -64,13 +64,17 @@ the mod runs against the real classes.
 
 ## Build & deploy
 ```
-python3 -I scripts/build.py deploy    # compile mod, patch game SWF, copy into game
+python3 -I scripts/build.py install   # check strings, compile, copy mod + string tables into the game
+python3 -I scripts/build.py deploy    # install + patch game SWF + speech helper
 python3 -I scripts/build.py speech    # build the helper (macOS only so far)
 python3 -I scripts/build.py restore   # put the original game SWF back
 ```
-Mod-only changes: `build.py mod`, copy `build/BannerSagaAccess.swf` into
-`<appdir>/bsa/`, press Ctrl+Shift+R in game. Deploy backs up the original SWF as
-`app.game-saga1.air.swf.bsa-original` and detects a Steam update replacing it.
+Mod-only changes: `build.py install`, then Ctrl+Shift+R in game (or
+`devcmd.py reload`); no restart. Every build runs `scripts/check_loc.py`
+first and fails on string problems (see Localization). Deploy backs up the
+original SWF as `app.game-saga1.air.swf.bsa-original` and detects a Steam
+update replacing it. In the game the mod lives in `<appdir>/bsa/`:
+`BannerSagaAccess.swf`, the speech helper and Prism, and `locale/<lang>/ui.json`.
 
 ## Testing without the keyboard
 Never send keystrokes to the desktop (osascript/System Events): the game is
@@ -87,29 +91,74 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`),
 `bsa.log` lines, including every spoken line (`say:`). Commands queued after
 `reload` are dropped; send them in a second call.
 
-## Navigation framework (src/bsa/ui), modelled on wotr-access
+## Source layout (src/), modelled on wotr-access
+- `BannerSagaAccess.as`: the module entry (wotr's ModuleMain). Boots Game,
+  Loc, Speech, the Navigator and dev commands; `bsaShutdown` undoes every
+  hook so a hot reload leaves nothing doubled.
+- `bsa/core/`: `Log`, `Speech` (the helper process), `Game` (the game's
+  wrapper, config and locale), `Text` (whitespace and HTML cleanup).
+- `bsa/loc/Loc`: every spoken string (see Localization).
+- `bsa/input/`: `Action` (navigation action ids, also the dev command
+  names) and `Keymap` (which key is which action; the only place keys live).
+- `bsa/ui/`: the navigation framework: `Control`, `Role`, `Group`,
+  `Announce` (how a control is spoken), `Navigator`, `UiScan` (finding the
+  game's buttons and text on the display list).
+- `bsa/screens/`: `Screen` (base), `ScreenManager` (every screen is
+  registered here; picks the active one), `PanelScreen`, `GenericScreen` and
+  the bespoke screens.
+- `bsa/dev/`: `DevCommands` (the command file), `DevDump` (log dumps).
+
+## Navigation framework, modelled on wotr-access
 - `Screen`: one per game screen. `isActive()` is polled (highest `priority`
   first); `build()` is immediate mode, declaring `Group`s of `Control`s fresh
   from live game state every call. `back()` handles Escape (false lets the
-  game have it).
-- `Control`: id (identity across rebuilds, usually the game object), role,
+  game have it). A screen can pick where it opens with `initialFocus`.
+- `Control`: id (identity across rebuilds, usually the game object), `Role`,
   live label/value/selected/enabled, activate (Enter), adjust (Left/Right),
   tooltip (always spoken last). `Control.fromButton` reads role and state from a
   `ButtonWithIndex`: `isToggle` + `canToggleUp` = checkbox, `isToggle` alone =
-  radio button, `buttonTooltipText` = description.
-- `Navigator`: polls every 6 frames, keeps focus by id, remembers focus per
-  screen key, opens a screen on its selected option or first available
-  control, announces each focus change once ("group, label, role, value,
-  selected, unavailable, n of m, description"). Keys: Up/Down within a group
-  (no wrap), Tab/Shift+Tab between groups, Home/End, Left/Right adjust, Enter,
-  Escape.
+  radio button, `buttonTooltipText` = description. `Control.close` is a
+  panel's X button, labelled with the game's "close".
+- `Role`: button, checkbox, radio button, slider, edit, link, text; each
+  speaks its word from the string table (`role.<key>`), text speaks none.
+- `Navigator`: polls every 6 frames (also ticking `Loc`), keeps focus by id,
+  remembers focus per screen key, opens a screen on its selected option or
+  first available control, announces each focus change once via `Announce`
+  ("group, label, role, value, selected, unavailable, n of m, description").
+  Keys (`Keymap`): Up/Down within a group (no wrap), Tab/Shift+Tab between
+  groups, Home/End, Left/Right adjust, Enter, Escape. Text boxes
+  (`Role.EDIT`): Enter gives the box keyboard focus; while it has it, every
+  key goes to it except Enter, Escape and Tab.
 - Screens: `PanelScreen` (a game panel found by class on the top layer; Escape
   presses `button_close`), `GenericScreen` (fallback: the panel's text, then
   buttons grouped by parent), and bespoke `StartScreen`, `OptionsScreen`,
   `AudioOptionsScreen`, `LanguageScreen`, `CreditsScreen`, `HeraldryScreen`,
-  plus Difficulty via `PanelScreen`. A screen can pick where it opens with
-  `initialFocus`. Text boxes (`Control.EDIT`): Enter gives the box keyboard
-  focus; while it has it, every key goes to it except Enter, Escape and Tab.
+  plus Difficulty via `PanelScreen`.
+
+## Localization (hard rule)
+**No English in the code.** Everything the mod speaks comes from `bsa.loc.Loc`:
+- `Loc.t(key, vars)`: the mod's own strings, `assets/locale/<lang>/ui.json`,
+  a flat `{"key": "text with {vars}"}`. `en` is the complete set and the
+  fallback for anything a translation lacks; a translation is just another
+  folder (the game's locale ids: `en de es fr it pl pt-br ru cs ko jp zh`).
+- `Loc.game(token)`: the game's own GUI strings, already translated into all
+  its languages. Prefer these when the game has the word (`close`,
+  `credits`, `heraldry`, `language`, `news`, `opt_subtitles`,
+  `search_crests`, the crest category tokens). Stoic names text objects by
+  token after a `$` (`button$close`, `text$options`); `UiScan.nameLabel`
+  translates those. The game's English table is
+  `assets/common/locale/en/strings.json.z` (zlib + AMF3).
+- `Loc.list` / `Loc.andList` join parts with the table's separators; never
+  join spoken parts with a literal ", ".
+- The language follows the game's and switches live when it changes.
+- Game content (button text, tooltips, news) is already localized by the
+  game: pass it through, never re-translate.
+- Exempt: log lines and `bsa/dev`. Mark any other deliberate exception with
+  a trailing `// loc-ok: why` comment.
+`scripts/check_loc.py` (run by every build) fails on a used key missing from
+`en`, an unused key, a translation key `en` lacks, a string literal that looks
+like words, and literal text in a spoken position (`Speech.say("...")`,
+`new Group("...")`, `cond ? "on" : "off"`).
 
 ### Conventions
 - Never expose the game's paging (prev/next page buttons, chit pagers): list
@@ -126,6 +175,9 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`),
 - `HeraldryLoader` fires COMPLETE after each of its two images; listeners that
   remove themselves on the first one see no heraldry yet. Wait until
   `loader.heraldry` is set.
+- Not a bug, a trap: a crest's categories are tag bits on `crestDef.tags`
+  (else `HeraldryDef.tags`); `HeraldryDef.tagsArray` is empty at runtime.
+  Decode with `HeraldrySystem.makeTagsArray`.
 
 ## UI model
 - Buttons: every game button implements `engine.gui.IGuiGpNavButton`

@@ -1,9 +1,13 @@
-package bsa.ui.screens
+package bsa.screens
 {
+   import bsa.ui.Role;
+   import bsa.loc.Loc;
+   import bsa.core.Text;
    import bsa.ui.Control;
    import bsa.ui.Group;
    import bsa.ui.UiScan;
    import engine.gui.IGuiGpNavButton;
+   import flash.display.DisplayObject;
    import flash.display.DisplayObjectContainer;
    import flash.display.Stage;
    import game.gui.page.SagaStartPage;
@@ -19,6 +23,9 @@ package bsa.ui.screens
     */
    public class StartScreen extends PanelScreen
    {
+      /** The feed's image-only entries that have a name in the string table. */
+      private static const IMAGE_ENTRIES:Array = ["saga3_steam", "stoic_store", "discord"];
+
       public function StartScreen(stage:Stage)
       {
          super(stage, SagaStartPage, "start", null, 5);
@@ -33,7 +40,7 @@ package bsa.ui.screens
 
       override public function get title():String
       {
-         return "Main menu";
+         return Loc.t("screen.main_menu");
       }
 
       override public function build():Vector.<Group>
@@ -46,7 +53,7 @@ package bsa.ui.screens
          var start:DisplayObjectContainer = UiScan.find(page, GuiSagaStart) as DisplayObjectContainer;
          if (start)
             for each (var b:IGuiGpNavButton in UiScan.buttonsIn(start))
-               menu.add(Control.fromButton(b));
+               menu.add(menuItem(b));
          groups.push(menu);
          var news:Group = newsGroup(page);
          if (news.controls.length)
@@ -54,9 +61,20 @@ package bsa.ui.screens
          return groups;
       }
 
+      /** The Banner Saga 2 button is an image with no text. */
+      private static function menuItem(b:IGuiGpNavButton):Control
+      {
+         if (DisplayObject(b).name != "button_tbs2_buynow")
+            return Control.fromButton(b);
+         return Control.fromButton(b, function():String
+         {
+            return Loc.t("start.buy", {title: Loc.game("title_tbs2")});
+         });
+      }
+
       private static function newsGroup(page:DisplayObjectContainer):Group
       {
-         var g:Group = new Group("News");
+         var g:Group = new Group(Loc.game("news"));
          var gui:GuiSagaNews = UiScan.find(page, GuiSagaNews) as GuiSagaNews;
          if (!gui || !gui.context)
             return g;
@@ -65,31 +83,21 @@ package bsa.ui.screens
          return g;
       }
 
-      /** Names for the feed's image-only entries, by entry id. */
-      private static const IMAGE_ENTRIES:Object = {
-         "saga3_steam": "The Banner Saga 3 on Steam",
-         "stoic_store": "Stoic store",
-         "discord": "The Banner Saga Discord"
-      };
-
       private static function newsItem(gui:GuiSagaNews, e:GuiSagaNewsEntry):Control
       {
          var entry:SagaNewsEntry = e.entry;
          var c:Control = new Control(e, function():String
          {
-            return plain(entry.getText(gui.context.locale.id.id)) || IMAGE_ENTRIES[entry.id]
-               || String(entry.id).replace(/_/g, " ");
+            // Image-only entries have no text; the mod names the known ones
+            // ("news.<entry id>"), the rest read as their id.
+            return Text.plain(entry.getText(gui.context.locale.id.id))
+               || (IMAGE_ENTRIES.indexOf(entry.id) >= 0 ? Loc.t("news." + entry.id) : String(entry.id).replace(/_/g, " "));
          });
-         c.role = entry.hyperlink ? "link" : (entry.dialog ? Control.BUTTON : Control.TEXT);
+         c.role = entry.hyperlink ? Role.LINK : (entry.dialog ? Role.BUTTON : Role.TEXT);
          c.value = function():String
          {
-            var parts:Array = [];
             var host:Array = entry.hyperlink ? entry.hyperlink.match(/^\w+:\/\/(?:www\.)?([^\/]+)/) : null;
-            if (host)
-               parts.push(host[1]);
-            if (!entry.seen)
-               parts.push("new");
-            return parts.join(", ");
+            return Loc.list([host ? host[1] : null, entry.seen ? null : Loc.t("value.new")]);
          };
          if (entry.hyperlink || entry.dialog)
             c.activate = function():void
@@ -97,16 +105,6 @@ package bsa.ui.screens
                e.performClick();
             };
          return c;
-      }
-
-      /** News text is HTML. */
-      private static function plain(html:String):String
-      {
-         if (!html)
-            return "";
-         var t:String = html.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "");
-         t = t.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ");
-         return UiScan.clean(t);
       }
 
       override public function back():Boolean

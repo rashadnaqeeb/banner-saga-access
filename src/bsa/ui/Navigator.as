@@ -2,35 +2,35 @@ package bsa.ui
 {
    import bsa.core.Log;
    import bsa.core.Speech;
+   import bsa.input.Action;
+   import bsa.input.Keymap;
+   import bsa.loc.Loc;
+   import bsa.screens.Screen;
+   import bsa.screens.ScreenManager;
    import flash.display.Stage;
    import flash.events.Event;
    import flash.events.KeyboardEvent;
    import flash.text.TextField;
    import flash.text.TextFieldType;
-   import flash.ui.Keyboard;
    import flash.utils.Dictionary;
 
    /**
     * The mod's keyboard navigation, independent of the game's gamepad and
-    * mouse handling. Polls the registered screens for the active one,
-    * rebuilds it, keeps focus on the same control by identity, and speaks
-    * each focus change once.
-    *
-    *   Up / Down          previous / next control in the group
-    *   Tab / Shift+Tab    next / previous group
-    *   Home / End         first / last control in the group
-    *   Left / Right       adjust the focused control (sliders)
-    *   Enter              activate
-    *   Escape             back, when the screen defines it
+    * mouse handling. Polls for the active screen, rebuilds it, keeps focus on
+    * the same control by identity, and speaks each focus change once. Keys
+    * reach it as actions (see Keymap).
     */
    public class Navigator
    {
       /** Frames between polls (the game runs at up to 100 frames a second). */
       private static const POLL_FRAMES:int = 6;
 
+      /** Polls to wait for a radio button's selection to land after activating it. */
+      private static const SELECT_POLLS:int = 20;
+
       private var stage:Stage;
 
-      private var screens:Vector.<Screen> = new Vector.<Screen>();
+      private var screens:ScreenManager;
 
       private var screen:Screen;
 
@@ -52,9 +52,10 @@ package bsa.ui
 
       private var pendingPolls:int = 0;
 
-      public function Navigator(stage:Stage)
+      public function Navigator(stage:Stage, screens:ScreenManager)
       {
          this.stage = stage;
+         this.screens = screens;
          stage.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, true, 900);
          stage.addEventListener(Event.ENTER_FRAME, onFrame);
       }
@@ -66,20 +67,17 @@ package bsa.ui
          hover(false);
       }
 
-      public function register(s:Screen):void
-      {
-         screens.push(s);
-         screens.sort(function(a:Screen, b:Screen):Number
-         {
-            return b.priority - a.priority;
-         });
-      }
-
       public function get current():Control
       {
          if (gi < groups.length && ci < groups[gi].controls.length)
             return groups[gi].controls[ci];
          return null;
+      }
+
+      /** Where focus is, for the log (development). */
+      public function get where():String
+      {
+         return "screen=" + (screen ? screen.key : "none") + " group=" + gi + "/" + groups.length + " control=" + ci;
       }
 
       private function onFrame(e:Event):void
@@ -89,7 +87,8 @@ package bsa.ui
          frames = 0;
          try
          {
-            refresh(true);
+            Loc.tick();
+            refresh();
          }
          catch (err:Error)
          {
@@ -101,43 +100,12 @@ package bsa.ui
        * Finds the active screen, rebuilds it and reconciles focus; speaks what
        * changed. Returns true when the screen itself changed.
        */
-      private function refresh(speak:Boolean):Boolean
+      private function refresh():Boolean
       {
-         var active:Screen = null;
-         for each (var s:Screen in screens)
-         {
-            if (s.isActive())
-            {
-               active = s;
-               break;
-            }
-         }
+         var active:Screen = screens.active();
          if (active != screen)
          {
-            if (screen)
-               memory[screen.key] = focusId;
-            hover(false);
-            screen = active;
-            focusId = screen ? memory[screen.key] : null;
-            gi = ci = 0;
-            groups = screen ? screen.build() : new Vector.<Group>();
-            if (focusId == null && screen)
-               focusId = screen.initialFocus(groups);
-            if (focusId == null)
-               focusId = initialFocus();
-            locate();
-            Log.info("screen: " + (screen ? screen.key : "none"));
-            if (speak)
-            {
-               var parts:Array = [];
-               if (screen && screen.title)
-                  parts.push(screen.title);
-               if (current)
-                  parts.push(describe(current, true));
-               if (parts.length)
-                  Speech.say(parts.join(", "));
-            }
-            hover(true);
+            enter(active);
             return true;
          }
          if (!screen)
@@ -145,16 +113,16 @@ package bsa.ui
          var before:Object = focusId;
          groups = screen.build();
          locate();
-         if (speak && focusId != before && current)
+         if (focusId != before && current)
          {
             hover(true);
-            Speech.say(describe(current, true));
+            say(false);
          }
          else if (pendingSelect && current && current.id == pendingSelect.id && current.selected != null)
          {
             if (current.selected())
             {
-               Speech.say("selected");
+               Speech.say(Loc.t("state.selected"));
                pendingSelect = null;
             }
             else if (--pendingPolls <= 0)
@@ -163,18 +131,38 @@ package bsa.ui
          return false;
       }
 
-      /** Where a screen opens: its selected option, else its first available control. */
-      private function initialFocus():Object
+      private function enter(next:Screen):void
+      {
+         if (screen)
+            memory[screen.key] = focusId;
+         hover(false);
+         screen = next;
+         pendingSelect = null;
+         focusId = screen ? memory[screen.key] : null;
+         gi = ci = 0;
+         groups = screen ? screen.build() : new Vector.<Group>();
+         if (focusId == null && screen)
+            focusId = screen.initialFocus(groups);
+         if (focusId == null)
+            focusId = defaultFocus();
+         locate();
+         Log.info("screen: " + (screen ? screen.key : "none"));
+         Speech.say(Loc.list([screen ? screen.title : null, current ? announce(true) : null]));
+         hover(true);
+      }
+
+      /** Where a screen opens by default: its selected option, else its first available control. */
+      private function defaultFocus():Object
       {
          var g:Group;
          var c:Control;
          for each (g in groups)
             for each (c in g.controls)
-               if (c.selected != null && c.selected())
+               if (c.isSelected())
                   return c.id;
          for each (g in groups)
             for each (c in g.controls)
-               if (c.role != Control.TEXT && c.isEnabled())
+               if (c.role != Role.TEXT && c.isEnabled())
                   return c.id;
          return null;
       }
@@ -201,7 +189,6 @@ package bsa.ui
                }
             }
          }
-         // Drop empty groups from consideration by clamping to a populated one.
          if (!groups.length)
          {
             gi = ci = 0;
@@ -217,113 +204,73 @@ package bsa.ui
 
       private function onKeyDown(e:KeyboardEvent):void
       {
-         if (e.ctrlKey && e.shiftKey && e.keyCode == Keyboard.D)
-         {
-            DevDump.dump(stage);
-            e.stopImmediatePropagation();
-            return;
-         }
-         if (e.ctrlKey || e.altKey)
-            return;
          // Typing in one of the game's text boxes: every key goes to it
-         // except Enter, Escape and Tab, which leave it.
+         // except the ones that leave it.
          var input:TextField = stage.focus as TextField;
          if (input && input.type == TextFieldType.INPUT)
          {
-            if (e.keyCode == Keyboard.ENTER || e.keyCode == Keyboard.ESCAPE || e.keyCode == Keyboard.TAB)
+            if (Keymap.leavesTextBox(e))
             {
                stage.focus = stage;
-               e.stopImmediatePropagation();
-               e.preventDefault();
+               swallow(e);
                if (current)
-                  Speech.say(describe(current, false));
+                  say(false);
             }
             return;
          }
-         var handled:Boolean = true;
+         var action:String = Keymap.nav(e);
+         if (!action)
+            return;
          try
          {
-            if (refresh(true))
+            // A screen that changed under the key has been announced, and
+            // the key was meant for the old one.
+            if (refresh())
             {
-               // The screen changed under the key; it's been announced, and
-               // the key was meant for the old one.
-               if (isNavKey(e.keyCode))
-               {
-                  e.stopImmediatePropagation();
-                  e.preventDefault();
-               }
+               if (action != Action.BACK)
+                  swallow(e);
                return;
             }
-            switch (e.keyCode)
-            {
-               case Keyboard.DOWN:
-                  move(1);
-                  break;
-               case Keyboard.UP:
-                  move(-1);
-                  break;
-               case Keyboard.TAB:
-                  group(e.shiftKey ? -1 : 1);
-                  break;
-               case Keyboard.HOME:
-                  jump(0);
-                  break;
-               case Keyboard.END:
-                  jump(int.MAX_VALUE);
-                  break;
-               case Keyboard.LEFT:
-                  handled = adjust(-1);
-                  break;
-               case Keyboard.RIGHT:
-                  handled = adjust(1);
-                  break;
-               case Keyboard.ENTER:
-                  activate();
-                  break;
-               case Keyboard.ESCAPE:
-                  handled = screen != null && screen.back();
-                  break;
-               default:
-                  handled = false;
-            }
+            if (perform(action))
+               swallow(e);
          }
          catch (err:Error)
          {
             Log.error("key handling failed", err);
          }
-         if (handled)
-         {
-            e.stopImmediatePropagation();
-            e.preventDefault();
-         }
       }
 
-      private static function isNavKey(code:uint):Boolean
+      private static function swallow(e:KeyboardEvent):void
       {
-         return [Keyboard.DOWN, Keyboard.UP, Keyboard.TAB, Keyboard.HOME, Keyboard.END, Keyboard.LEFT,
-            Keyboard.RIGHT, Keyboard.ENTER].indexOf(code) >= 0;
+         e.stopImmediatePropagation();
+         e.preventDefault();
       }
 
-      /** Runs a navigation action by name; used by the development command file. */
-      public function command(name:String):Boolean
+      /** Runs an action from the dev command file, as a key press would. */
+      public function run(action:String):Boolean
       {
-         if (refresh(true) && name != "dump" && name != "tree" && name != "where")
+         if (refresh())
             return true;
-         switch (name)
+         perform(action);
+         return [Action.NEXT, Action.PREV, Action.NEXT_GROUP, Action.PREV_GROUP, Action.FIRST, Action.LAST,
+            Action.DECREASE, Action.INCREASE, Action.ACTIVATE, Action.BACK].indexOf(action) >= 0;
+      }
+
+      /** Returns false when the action is left to the game. */
+      private function perform(action:String):Boolean
+      {
+         switch (action)
          {
-            case "next": move(1); return true;
-            case "prev": move(-1); return true;
-            case "tab": group(1); return true;
-            case "shifttab": group(-1); return true;
-            case "home": jump(0); return true;
-            case "end": jump(int.MAX_VALUE); return true;
-            case "left": adjust(-1); return true;
-            case "right": adjust(1); return true;
-            case "press": activate(); return true;
-            case "escape": if (!screen || !screen.back()) Speech.say("no back action"); return true;
-            case "dump": DevDump.dump(stage); return true;
-            case "tree": DevDump.tree(stage, 0, 4); return true;
-            case "where": Log.info("screen=" + (screen ? screen.key : "none") + " group=" + gi + "/" + groups.length + " control=" + ci); return true;
+            case Action.NEXT: move(1); return true;
+            case Action.PREV: move(-1); return true;
+            case Action.NEXT_GROUP: group(1); return true;
+            case Action.PREV_GROUP: group(-1); return true;
+            case Action.FIRST: jump(0); return true;
+            case Action.LAST: jump(int.MAX_VALUE); return true;
+            case Action.DECREASE: return adjust(-1);
+            case Action.INCREASE: return adjust(1);
+            case Action.ACTIVATE: activate(); return true;
+            case Action.BACK: return screen != null && screen.back();
          }
          return false;
       }
@@ -332,14 +279,14 @@ package bsa.ui
       {
          if (!current)
          {
-            Speech.say("Nothing here");
+            Speech.say(Loc.t("nav.empty"));
             return;
          }
          var n:int = ci + step;
          if (n < 0 || n >= groups[gi].controls.length)
          {
             // At the edge: say where we are again rather than wrapping.
-            Speech.say(describe(current, false));
+            say(false);
             return;
          }
          focus(gi, n, false);
@@ -365,7 +312,7 @@ package bsa.ui
             }
          }
          if (current)
-            Speech.say(describe(current, false));
+            say(false);
       }
 
       private function focus(g:int, c:int, withGroup:Boolean):void
@@ -375,7 +322,7 @@ package bsa.ui
          ci = c;
          focusId = current.id;
          hover(true);
-         Speech.say(describe(current, withGroup));
+         say(withGroup);
       }
 
       /** Left/Right on an adjustable control; false (key left to the game) on anything else. */
@@ -386,11 +333,14 @@ package bsa.ui
             return false;
          if (!c.isEnabled())
          {
-            Speech.say("unavailable");
+            Speech.say(Loc.t("state.unavailable"));
             return true;
          }
          c.adjust(step);
-         Speech.say(c.value != null ? c.value() : describe(c, false));
+         if (c.value != null)
+            Speech.say(c.value());
+         else
+            say(false);
          return true;
       }
 
@@ -401,54 +351,38 @@ package bsa.ui
             return;
          if (!c.isEnabled())
          {
-            Speech.say("unavailable");
+            Speech.say(Loc.t("state.unavailable"));
             return;
          }
          Log.info("activate " + c.label());
          c.activate();
-         if (c.role == Control.EDIT)
-         {
-            Speech.say("editing");
-            return;
-         }
          // Speak the new state of controls that stay put when activated.
-         if ((c.role == Control.CHECKBOX || c.role == Control.SLIDER) && c.value != null)
+         if (c.role == Role.EDIT)
+            Speech.say(Loc.t("state.editing"));
+         else if ((c.role == Role.CHECKBOX || c.role == Role.SLIDER) && c.value != null)
             Speech.say(c.value());
-         else if (c.role == Control.RADIO && c.selected != null)
+         else if (c.role == Role.RADIO && c.selected != null)
          {
             if (c.selected())
-               Speech.say("selected");
+               Speech.say(Loc.t("state.selected"));
             else
             {
                pendingSelect = c;
-               pendingPolls = 20;
+               pendingPolls = SELECT_POLLS;
             }
          }
       }
 
-      /** "group, label, role, value, selected, unavailable, n of m, description". */
-      private function describe(c:Control, withGroup:Boolean):String
+      private function announce(withGroup:Boolean):String
       {
-         var parts:Array = [];
-         if (withGroup && groups[gi].name)
-            parts.push(groups[gi].name);
-         parts.push(c.label() || "unlabeled");
-         if (c.role)
-            parts.push(c.role);
-         var v:String = c.value != null ? c.value() : null;
-         if (v)
-            parts.push(v);
-         if (c.selected != null && c.selected())
-            parts.push("selected");
-         if (!c.isEnabled())
-            parts.push("unavailable");
-         var n:int = groups[gi].controls.length;
-         if (n > 1)
-            parts.push((ci + 1) + " of " + n);
-         var tip:String = c.tooltip != null ? c.tooltip() : null;
-         if (tip && tip != parts[0])
-            parts.push(tip);
-         return parts.join(", ");
+         var g:Group = groups[gi];
+         return Announce.control(current, withGroup ? g.name : null, ci, g.controls.length);
+      }
+
+      private function say(withGroup:Boolean):void
+      {
+         if (current)
+            Speech.say(announce(withGroup));
       }
 
       private function hover(on:Boolean):void

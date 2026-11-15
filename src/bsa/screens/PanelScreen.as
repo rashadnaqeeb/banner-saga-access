@@ -1,8 +1,8 @@
-package bsa.ui.screens
+package bsa.screens
 {
+   import bsa.core.Text;
    import bsa.ui.Control;
    import bsa.ui.Group;
-   import bsa.ui.Screen;
    import bsa.ui.UiScan;
    import engine.gui.IGuiGpNavButton;
    import flash.display.DisplayObject;
@@ -64,7 +64,7 @@ package bsa.ui.screens
          if (!p || !titleField)
             return "";
          var tf:TextField = p.getChildByName(titleField) as TextField;
-         return tf ? UiScan.clean(tf.text) : "";
+         return tf ? Text.clean(tf.text) : "";
       }
 
       override public function build():Vector.<Group>
@@ -79,7 +79,7 @@ package bsa.ui.screens
             if (b != close)
                g.add(Control.fromButton(b));
          if (close && close.visible)
-            g.add(Control.fromButton(close, "Close"));
+            g.add(Control.close(close));
          groups.push(g);
          return groups;
       }

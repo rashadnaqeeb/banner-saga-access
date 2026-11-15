@@ -1,5 +1,7 @@
-package bsa.ui.screens
+package bsa.screens
 {
+   import bsa.loc.Loc;
+   import bsa.core.Text;
    import bsa.ui.Control;
    import bsa.ui.Group;
    import bsa.ui.UiScan;
@@ -23,7 +25,7 @@ package bsa.ui.screens
 
       override public function get title():String
       {
-         return "Credits";
+         return Loc.game("credits");
       }
 
       override public function build():Vector.<Group>
@@ -65,16 +67,16 @@ package bsa.ui.screens
       {
          return Control.text(section, function():String
          {
-            var header:String = UiScan.clean(TextField(section.getChildByName("header")).text);
+            var header:String = Text.clean(TextField(section.getChildByName("header")).text);
             var names:Array = [];
             for (var i:int = 1; i <= 3; i++)
             {
                var body:TextField = section.getChildByName("body" + i) as TextField;
-               if (body && UiScan.clean(body.text))
-                  names.push(UiScan.clean(body.text));
+               if (body && Text.clean(body.text))
+                  names.push(Text.clean(body.text));
             }
             var text:String = names.join(" ");
-            return header ? (text ? header + ": " + text : header) : text;
+            return header && text ? Loc.t("credits.section", {header: header, names: text}) : header || text;
          });
       }
 

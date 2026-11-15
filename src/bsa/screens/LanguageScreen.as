@@ -1,5 +1,7 @@
-package bsa.ui.screens
+package bsa.screens
 {
+   import bsa.ui.Role;
+   import bsa.loc.Loc;
    import bsa.core.Log;
    import bsa.ui.Control;
    import bsa.ui.Group;
@@ -26,7 +28,7 @@ package bsa.ui.screens
 
       override public function get title():String
       {
-         return "Language";
+         return Loc.game("language");
       }
 
       override public function build():Vector.<Group>
@@ -41,7 +43,7 @@ package bsa.ui.screens
             g.add(language(lang, context.getLocale(i)));
          var close:IGuiGpNavButton = closeButton;
          if (close && close.visible)
-            g.add(Control.fromButton(close, "Close"));
+            g.add(Control.close(close));
          groups.push(g);
          return groups;
       }
@@ -51,9 +53,9 @@ package bsa.ui.screens
          var context:IGuiContext = lang.context;
          var c:Control = new Control("lang:" + id, function():String
          {
-            return context.translate("lang_" + id);
+            return Loc.game("lang_" + id);
          });
-         c.role = Control.RADIO;
+         c.role = Role.RADIO;
          c.selected = function():Boolean
          {
             return context.currentLocale && context.currentLocale.id.id == id;

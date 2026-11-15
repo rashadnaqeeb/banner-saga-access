@@ -1,29 +1,22 @@
 package bsa.ui
 {
+   import bsa.core.Text;
+   import bsa.loc.Loc;
    import engine.gui.IGuiGpNavButton;
    import game.gui.ButtonWithIndex;
 
    /**
     * One navigable control, declared fresh by a screen each time it builds.
     * Focus survives rebuilds through id: the same game object gives the same
-    * control. Every part is a function so the spoken state is always live.
-    *
-    * Spoken as "label, role, value, selected, unavailable, n of m, description".
+    * control. Every part is a function so the spoken state is always live,
+    * and every part returns already-localized text (see Loc).
     */
    public class Control
    {
-      public static const BUTTON:String = "button";
-      public static const CHECKBOX:String = "checkbox";
-      public static const RADIO:String = "radio button";
-      public static const SLIDER:String = "slider";
-      /** A text box; activating it gives it keyboard focus until Enter, Escape or Tab. */
-      public static const EDIT:String = "edit";
-      public static const TEXT:String = "";
-
       /** Identity across rebuilds, usually the game's display object. */
       public var id:Object;
 
-      public var role:String = BUTTON;
+      public var role:Role = Role.BUTTON;
 
       public var label:Function;
 
@@ -58,12 +51,17 @@ package bsa.ui
          return enabled == null || enabled();
       }
 
-      /** A control for one of the game's buttons, with role and state read from it. */
-      public static function fromButton(b:IGuiGpNavButton, labelOverride:String = null):Control
+      public function isSelected():Boolean
       {
-         var c:Control = new Control(b, function():String
+         return selected != null && selected();
+      }
+
+      /** A control for one of the game's buttons, with role and state read from it. */
+      public static function fromButton(b:IGuiGpNavButton, labelOverride:Function = null):Control
+      {
+         var c:Control = new Control(b, labelOverride || function():String
          {
-            return labelOverride || UiScan.label(b);
+            return UiScan.label(b);
          });
          c.button = b;
          c.enabled = function():Boolean
@@ -81,15 +79,15 @@ package bsa.ui
             {
                if (bw.canToggleUp)
                {
-                  c.role = CHECKBOX;
+                  c.role = Role.CHECKBOX;
                   c.value = function():String
                   {
-                     return bw.toggled ? "checked" : "not checked";
+                     return Loc.t(bw.toggled ? "value.checked" : "value.not_checked");
                   };
                }
                else
                {
-                  c.role = RADIO;
+                  c.role = Role.RADIO;
                   c.selected = function():Boolean
                   {
                      return bw.toggled;
@@ -98,17 +96,26 @@ package bsa.ui
             }
             c.tooltip = function():String
             {
-               return UiScan.clean(bw.buttonTooltipText);
+               return Text.plain(bw.buttonTooltipText);
             };
          }
          return c;
+      }
+
+      /** The close button of a panel, which is usually an unlabeled X. */
+      public static function close(b:IGuiGpNavButton):Control
+      {
+         return fromButton(b, function():String
+         {
+            return Loc.game("close");
+         });
       }
 
       /** A read-only line of text. */
       public static function text(id:Object, label:Function):Control
       {
          var c:Control = new Control(id, label);
-         c.role = TEXT;
+         c.role = Role.TEXT;
          return c;
       }
    }

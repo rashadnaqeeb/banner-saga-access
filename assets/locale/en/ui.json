@@ -1,0 +1,79 @@
+{
+  "mod.loaded": "Banner Saga Access loaded",
+
+  "sep.list": ", ",
+  "sep.and": " and ",
+
+  "role.button": "button",
+  "role.checkbox": "checkbox",
+  "role.radio_button": "radio button",
+  "role.slider": "slider",
+  "role.edit": "edit",
+  "role.link": "link",
+
+  "state.selected": "selected",
+  "state.unavailable": "unavailable",
+  "state.editing": "editing",
+
+  "value.checked": "checked",
+  "value.not_checked": "not checked",
+  "value.on": "on",
+  "value.off": "off",
+  "value.muted": "muted",
+  "value.new": "new",
+  "value.blank": "blank",
+
+  "nav.position": "{index} of {count}",
+  "nav.empty": "Nothing here",
+  "nav.unlabeled": "unlabeled",
+
+  "edit.help": "Enter to type, Enter again when done.",
+
+  "screen.main_menu": "Main menu",
+  "start.buy": "Buy {title}",
+
+  "news.saga3_steam": "The Banner Saga 3 on Steam",
+  "news.stoic_store": "Stoic store",
+  "news.discord": "The Banner Saga Discord",
+
+  "options.more": "More",
+
+  "audio.level": "{level} of {max}",
+
+  "credits.section": "{header}: {names}",
+
+  "heraldry.crests": "Crests",
+  "heraldry.categories": "Categories",
+  "heraldry.current": "current banner",
+  "heraldry.backer": "Backer crest",
+  "heraldry.crest": "Crest {id}",
+  "heraldry.symbol.axe": "Axe",
+  "heraldry.symbol.cat": "Cat",
+  "heraldry.symbol.dragon": "Dragon",
+  "heraldry.symbol.dredge0": "Dredge",
+  "heraldry.symbol.hound": "Hound",
+  "heraldry.symbol.serpent": "Serpent",
+  "heraldry.symbol.sheild": "Shield",
+  "heraldry.symbol.spear": "Spear",
+  "heraldry.symbol.triangles": "Triangles",
+  "heraldry.symbol.yggdrasil": "Yggdrasil",
+
+  "colour.black": "black",
+  "colour.white": "white",
+  "colour.grey": "grey",
+  "colour.red": "red",
+  "colour.dark_red": "dark red",
+  "colour.orange": "orange",
+  "colour.brown": "brown",
+  "colour.yellow": "yellow",
+  "colour.gold": "gold",
+  "colour.green": "green",
+  "colour.dark_green": "dark green",
+  "colour.teal": "teal",
+  "colour.cyan": "cyan",
+  "colour.light_blue": "light blue",
+  "colour.blue": "blue",
+  "colour.dark_blue": "dark blue",
+  "colour.purple": "purple",
+  "colour.pink": "pink"
+}

@@ -1,0 +1,156 @@
+package bsa.loc
+{
+   import bsa.core.Game;
+   import bsa.core.Log;
+   import bsa.core.Text;
+   import engine.core.locale.Locale;
+   import flash.filesystem.File;
+   import flash.filesystem.FileMode;
+   import flash.filesystem.FileStream;
+   import flash.utils.Dictionary;
+
+   /**
+    * Every string the mod speaks comes from here; no English in the code.
+    *
+    * Two sources:
+    *   t(key)      the mod's own strings: bsa/locale/<lang>/ui.json in the game
+    *               (assets/locale in the repo), a flat {"key": "text with {vars}"}.
+    *               English (en) is the complete set and the fallback for any
+    *               key a translation lacks.
+    *   game(token) the game's own GUI strings, already translated into every
+    *               language the game ships. Prefer these when the game has the
+    *               word ("close", "credits", "language").
+    *
+    * The language follows the game's (its locale id: en, de, pt-br ...),
+    * polled by tick so a language change in Options applies at once.
+    * Debug tooling (bsa.dev, log lines) is exempt.
+    */
+   public class Loc
+   {
+      public static const FALLBACK:String = "en";
+
+      private static var fallback:Object = {};
+
+      /** The current language's table, or null when it's English or has no translation. */
+      private static var table:Object;
+
+      private static var _language:String;
+
+      private static var reported:Dictionary = new Dictionary();
+
+      public static function init():void
+      {
+         fallback = load(FALLBACK) || {};
+         table = null;
+         _language = FALLBACK;
+         reported = new Dictionary();
+         tick();
+      }
+
+      public static function get language():String
+      {
+         return _language;
+      }
+
+      /** Picks up a change of the game's language. Cheap; called on every navigation poll. */
+      public static function tick():void
+      {
+         var l:Locale = Game.locale;
+         var id:String = l && l.id ? l.id.id : null;
+         if (!id || id == _language)
+            return;
+         _language = id;
+         table = id == FALLBACK ? null : load(id);
+         Log.info("loc: language " + id + (id != FALLBACK && !table ? " (no translation, using " + FALLBACK + ")" : ""));
+      }
+
+      /** A mod string, with {name} placeholders filled from vars. */
+      public static function t(key:String, vars:Object = null):String
+      {
+         var s:* = table ? table[key] : undefined;
+         if (s === undefined)
+            s = fallback[key];
+         if (s === undefined)
+         {
+            if (!reported[key])
+            {
+               reported[key] = true;
+               Log.error("loc: missing string " + key);
+            }
+            s = key;
+         }
+         return vars ? fill(String(s), vars) : String(s);
+      }
+
+      /** A string from the game's GUI table; logs and returns the token if the game lacks it. */
+      public static function game(token:String):String
+      {
+         var s:String = gameOrNull(token);
+         if (s)
+            return s;
+         if (!reported["game:" + token])
+         {
+            reported["game:" + token] = true;
+            Log.error("loc: game has no string " + token);
+         }
+         return token;
+      }
+
+      /** A string from the game's GUI table, as plain text, or null when it has none. */
+      public static function gameOrNull(token:String):String
+      {
+         var l:Locale = Game.locale;
+         if (!l || !token)
+            return null;
+         return Text.plain(l.translateGui(token, true)) || null;
+      }
+
+      /** Joins the non-empty parts with the list separator ("a, b, c"). */
+      public static function list(parts:Array):String
+      {
+         return nonEmpty(parts).join(t("sep.list"));
+      }
+
+      /** Joins the non-empty parts with "and" ("a and b"). */
+      public static function andList(parts:Array):String
+      {
+         return nonEmpty(parts).join(t("sep.and"));
+      }
+
+      private static function nonEmpty(parts:Array):Array
+      {
+         return parts.filter(function(p:*, i:int, a:Array):Boolean
+         {
+            return p != null && String(p) != "";
+         });
+      }
+
+      private static function fill(s:String, vars:Object):String
+      {
+         return s.replace(/\{(\w+)\}/g, function(m:String, name:String, ... rest):String
+         {
+            return name in vars ? String(vars[name]) : m;
+         });
+      }
+
+      private static function load(lang:String):Object
+      {
+         var file:File = File.applicationDirectory.resolvePath("bsa/locale/" + lang + "/ui.json");
+         if (!file.exists)
+            return null;
+         try
+         {
+            var stream:FileStream = new FileStream();
+            stream.open(file, FileMode.READ);
+            var text:String = stream.readUTFBytes(stream.bytesAvailable);
+            stream.close();
+            return JSON.parse(text);
+         }
+         catch (e:Error)
+         {
+            Log.error("loc: failed to load " + file.nativePath, e);
+         }
+         return null;
+      }
+   }
+}

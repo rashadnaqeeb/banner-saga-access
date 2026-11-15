@@ -1,5 +1,7 @@
-package bsa.ui.screens
+package bsa.screens
 {
+   import bsa.ui.Role;
+   import bsa.loc.Loc;
    import bsa.ui.Control;
    import bsa.ui.Group;
    import bsa.ui.UiScan;
@@ -30,7 +32,7 @@ package bsa.ui.screens
          if (!p)
             return groups;
          var main:Group = new Group();
-         var more:Group = new Group("More");
+         var more:Group = new Group(Loc.t("options.more"));
          // The share panel's buttons, and anything else in its right-hand
          // column (the Gamepad button), form the second group.
          var share:DisplayObject = UiScan.find(p, GuiSagaOptionsShare) as DisplayObject;
@@ -54,10 +56,10 @@ package bsa.ui.screens
       /** The Fullscreen button switches window mode; read it as a checkbox of that state. */
       private function fullscreen(c:Control):void
       {
-         c.role = Control.CHECKBOX;
+         c.role = Role.CHECKBOX;
          c.value = function():String
          {
-            return stage.displayState == StageDisplayState.NORMAL ? "off" : "on";
+            return Loc.t(stage.displayState == StageDisplayState.NORMAL ? "value.off" : "value.on");
          };
       }
 

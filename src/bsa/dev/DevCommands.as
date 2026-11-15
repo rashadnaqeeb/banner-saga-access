@@ -1,5 +1,6 @@
-package bsa.core
+package bsa.dev
 {
+   import bsa.core.Log;
    import flash.events.TimerEvent;
    import flash.filesystem.File;
    import flash.filesystem.FileMode;

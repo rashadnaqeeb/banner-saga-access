@@ -1,5 +1,8 @@
 package bsa.ui
 {
+   import bsa.core.Game;
+   import bsa.core.Text;
+   import bsa.loc.Loc;
    import engine.gui.IGuiButton;
    import engine.gui.IGuiGpNavButton;
    import game.gui.GamePage;
@@ -10,7 +13,6 @@ package bsa.ui
    import flash.display.Stage;
    import flash.geom.Rectangle;
    import flash.text.TextField;
-   import flash.utils.getQualifiedClassName;
 
    /**
     * Finds the game's interactive controls by walking the Flash display list.
@@ -43,7 +45,7 @@ package bsa.ui
        */
       public static function activeLayer(stage:Stage):DisplayObjectContainer
       {
-         var wrapper:GameWrapper = findWrapper(stage);
+         var wrapper:GameWrapper = Game.wrapper;
          if (!wrapper)
             return stage;
          var top:DisplayObjectContainer = null;
@@ -57,26 +59,6 @@ package bsa.ui
             top = layer;
          }
          return top || wrapper;
-      }
-
-      private static function findWrapper(node:DisplayObjectContainer):GameWrapper
-      {
-         for (var i:int = 0; i < node.numChildren; i++)
-         {
-            var child:DisplayObjectContainer = node.getChildAt(i) as DisplayObjectContainer;
-            if (!child)
-               continue;
-            if (child is GameWrapper)
-               return GameWrapper(child);
-            // The wrapper sits two levels down (stage, overlay sprite, wrapper).
-            if (node is Stage)
-            {
-               var found:GameWrapper = findWrapper(child);
-               if (found)
-                  return found;
-            }
-         }
-         return null;
       }
 
       /** The first visible instance of a class at or under root, searched depth first. */
@@ -194,7 +176,7 @@ package bsa.ui
          return limit;
       }
 
-      /** Number of visible buttons under an object (development). */
+      /** Number of visible buttons under an object. */
       public static function count(d:DisplayObject):int
       {
          if (d is IGuiGpNavButton)
@@ -271,42 +253,28 @@ package bsa.ui
             gatherText(c.getChildAt(i), parts);
       }
 
-      /** "button$close" -> "close", "button_new_game" -> "new game". */
+      /**
+       * A label from a button's instance name. Stoic names text by its string
+       * token after a "$" ("button$close"), so the game's translation of the
+       * token is the label; failing that, the name itself ("button_new_game"
+       * reads "new game"), which is game data rather than mod text.
+       */
       public static function nameLabel(name:String):String
       {
          if (!name || name.indexOf("instance") == 0)
             return "";
+         var token:Array = name.match(/\$(\w+)$/);
+         var translated:String = token ? Loc.gameOrNull(token[1]) : null;
+         if (translated)
+            return translated;
          var n:String = name.replace(/^(button|btn)[$_]?/i, "");
          n = n.replace(/[$_]+/g, " ");
          return clean(n);
       }
 
-      public static function clean(s:String):String
+      private static function clean(s:String):String
       {
-         if (!s)
-            return "";
-         return s.replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
-      }
-
-      /** One line per button for the log: class, name, label, enabled, bounds. */
-      public static function describe(b:IGuiGpNavButton, stage:Stage):String
-      {
-         var d:DisplayObject = DisplayObject(b);
-         var r:Rectangle = d.getBounds(stage);
-         return getQualifiedClassName(d) + " name=" + d.name + " label=\"" + label(b) + "\" enabled=" + b.enabled
-            + " at " + Math.round(r.x) + "," + Math.round(r.y) + " " + Math.round(r.width) + "x" + Math.round(r.height)
-            + " path=" + path(d);
-      }
-
-      public static function path(d:DisplayObject):String
-      {
-         var parts:Array = [];
-         while (d && !(d is Stage))
-         {
-            parts.unshift(d.name);
-            d = d.parent;
-         }
-         return parts.join("/");
+         return Text.clean(s);
       }
    }
 }

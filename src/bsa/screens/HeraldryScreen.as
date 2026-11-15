@@ -1,5 +1,8 @@
-package bsa.ui.screens
+package bsa.screens
 {
+   import bsa.ui.Role;
+   import bsa.loc.Loc;
+   import bsa.core.Text;
    import bsa.core.Log;
    import bsa.ui.Control;
    import bsa.ui.Group;
@@ -34,17 +37,16 @@ package bsa.ui.screens
    {
       private static const ALL_TAGS:int = 16777215;
 
-      private static const SYMBOLS:Object = {
-         "axe": "Axe", "cat": "Cat", "dragon": "Dragon", "dredge0": "Dredge", "hound": "Hound",
-         "serpent": "Serpent", "sheild": "Shield", "spear": "Spear", "triangles": "Triangles",
-         "yggdrasil": "Yggdrasil"
-      };
+      /** The base crests' symbol ids (as in the game's crest files), named in "heraldry.symbol.<id>". */
+      private static const SYMBOLS:Array = ["axe", "cat", "dragon", "dredge0", "hound", "serpent", "sheild", "spear",
+         "triangles", "yggdrasil"];
 
+      /** Named colours a crest colour is matched to; names in "colour.<key>". */
       private static const COLOURS:Array = [
          ["black", 0x000000], ["white", 0xffffff], ["grey", 0x808080], ["red", 0xcc0000],
-         ["dark red", 0x660000], ["orange", 0xff8800], ["brown", 0x8b5a2b], ["yellow", 0xffee00],
-         ["gold", 0xccaa00], ["green", 0x00aa00], ["dark green", 0x005522], ["teal", 0x009999],
-         ["cyan", 0x00ffff], ["light blue", 0x88ccff], ["blue", 0x0044ff], ["dark blue", 0x000066],
+         ["dark_red", 0x660000], ["orange", 0xff8800], ["brown", 0x8b5a2b], ["yellow", 0xffee00],
+         ["gold", 0xccaa00], ["green", 0x00aa00], ["dark_green", 0x005522], ["teal", 0x009999],
+         ["cyan", 0x00ffff], ["light_blue", 0x88ccff], ["blue", 0x0044ff], ["dark_blue", 0x000066],
          ["purple", 0x7700aa], ["pink", 0xff66cc]
       ];
 
@@ -55,7 +57,7 @@ package bsa.ui.screens
 
       override public function get title():String
       {
-         return "Heraldry";
+         return Loc.game("heraldry");
       }
 
       override public function build():Vector.<Group>
@@ -66,13 +68,13 @@ package bsa.ui.screens
          if (!system)
             return groups;
 
-         var crests:Group = new Group("Crests");
+         var crests:Group = new Group(Loc.t("heraldry.crests"));
          var defs:Vector.<HeraldryDef> = query(gui, system);
          for (var i:int = 0; i < defs.length; i++)
             crests.add(crest(gui, system, defs, i));
          groups.push(crests);
 
-         var filters:Group = new Group("Categories");
+         var filters:Group = new Group(Loc.t("heraldry.categories"));
          for each (var f:ButtonWithIndex in gui.filterButtons)
             if (f.visible)
                filters.add(Control.fromButton(f));
@@ -82,11 +84,11 @@ package bsa.ui.screens
          var actions:Group = new Group();
          var input:TextField = gui._text_input_search_crests;
          if (input && input.visible)
-            actions.add(search(input, gui._text$search_crests));
+            actions.add(search(input));
          if (gui._button$confirm.visible)
             actions.add(Control.fromButton(gui._button$confirm));
          if (gui._button_close.visible)
-            actions.add(Control.fromButton(gui._button_close, "Close"));
+            actions.add(Control.close(gui._button_close));
          groups.push(actions);
          return groups;
       }
@@ -156,9 +158,9 @@ package bsa.ui.screens
          var def:HeraldryDef = defs[index];
          var c:Control = new Control("heraldry:" + def.id, function():String
          {
-            return describe(def);
+            return describe(def, system);
          });
-         c.role = Control.RADIO;
+         c.role = Role.RADIO;
          // Selected: the crest picked in this visit, else the current banner,
          // so the screen opens on the banner you have.
          c.selected = function():Boolean
@@ -171,7 +173,7 @@ package bsa.ui.screens
          c.value = function():String
          {
             var current:* = system.selectedHeraldry;
-            return current && current.def && current.def.id == def.id ? "current banner" : null;
+            return current && current.def && current.def.id == def.id ? Loc.t("heraldry.current") : null;
          };
          c.activate = function():void
          {
@@ -180,18 +182,29 @@ package bsa.ui.screens
          return c;
       }
 
-      /** "Dragon, gold, animals" or "Backer crest, red, weapons". */
-      private static function describe(def:HeraldryDef):String
+      /** "Dragon, gold, Animals" or "Backer crest, red, Weapons and Animals". */
+      private static function describe(def:HeraldryDef, system:HeraldrySystem):String
       {
          var id:String = String(def._crestId || (def.crestDef ? def.crestDef.id : "")).replace(/^.*\//, "").replace(/^crest_/, "");
-         var parts:Array = [SYMBOLS[id] || (String(def._crestId).indexOf("backer/") == 0 ? "Backer crest" : "Crest " + id)];
-         parts.push(colourName(def.crestColor));
-         if (def.tagsArray && def.tagsArray.length)
-            parts.push(def.tagsArray.join(" and "));
-         return parts.join(", ");
+         var name:String;
+         if (SYMBOLS.indexOf(id) >= 0)
+            name = Loc.t("heraldry.symbol." + id);
+         else if (String(def._crestId).indexOf("backer/") == 0)
+            name = Loc.t("heraldry.backer");
+         else
+            name = Loc.t("heraldry.crest", {id: id});
+         // Categories are tag bits, on the crest symbol or else on the
+         // heraldry (as HeraldryDef's matching reads them). Their names are
+         // the game's filter tokens, which it translates ("animals").
+         var bits:uint = def.crestDef && def.crestDef.tags ? uint(def.crestDef.tags) : uint(def.tags);
+         var tags:Array = [];
+         for each (var tag:String in system.makeTagsArray(bits))
+            if (HeraldrySystem.platformHeraldryExcludes.indexOf(tag) < 0)
+               tags.push(Loc.gameOrNull(tag) || tag);
+         return Loc.list([name, Loc.t("colour." + colourKey(def.crestColor)), Loc.andList(tags)]);
       }
 
-      private static function colourName(rgb:uint):String
+      private static function colourKey(rgb:uint):String
       {
          var best:String = "";
          var bestDist:Number = Number.MAX_VALUE;
@@ -248,20 +261,20 @@ package bsa.ui.screens
       }
 
       /** The search box, labelled with the game's own placeholder ("Search Crests by Backer Email..."). */
-      private function search(input:TextField, placeholder:TextField):Control
+      private function search(input:TextField):Control
       {
          var c:Control = new Control(input, function():String
          {
-            return (placeholder ? UiScan.clean(placeholder.text).replace(/\.+$/, "") : "") || "Search crests";
+            return Loc.game("search_crests").replace(/(\.|\u2026)+$/, "");
          });
-         c.role = Control.EDIT;
+         c.role = Role.EDIT;
          c.value = function():String
          {
-            return UiScan.clean(input.text) || "blank";
+            return Text.clean(input.text) || Loc.t("value.blank");
          };
          c.tooltip = function():String
          {
-            return "Enter to type, Enter again when done.";
+            return Loc.t("edit.help");
          };
          c.activate = function():void
          {

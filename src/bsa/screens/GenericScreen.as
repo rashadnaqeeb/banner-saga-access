@@ -1,8 +1,9 @@
-package bsa.ui.screens
+package bsa.screens
 {
+   import bsa.ui.Role;
+   import bsa.core.Text;
    import bsa.ui.Control;
    import bsa.ui.Group;
-   import bsa.ui.Screen;
    import bsa.ui.UiScan;
    import engine.gui.IGuiGpNavButton;
    import flash.display.DisplayObject;
@@ -69,7 +70,7 @@ package bsa.ui.screens
       {
          return Control.text(tf, function():String
          {
-            return UiScan.clean(tf.text);
+            return Text.clean(tf.text);
          });
       }
 

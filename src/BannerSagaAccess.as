@@ -1,18 +1,15 @@
 package
 {
+   import bsa.core.Game;
    import bsa.core.Log;
-   import bsa.core.DevCommands;
    import bsa.core.Speech;
+   import bsa.dev.DevCommands;
+   import bsa.dev.DevDump;
+   import bsa.input.Action;
+   import bsa.input.Keymap;
+   import bsa.loc.Loc;
+   import bsa.screens.ScreenManager;
    import bsa.ui.Navigator;
-   import bsa.ui.screens.AudioOptionsScreen;
-   import bsa.ui.screens.CreditsScreen;
-   import bsa.ui.screens.GenericScreen;
-   import bsa.ui.screens.HeraldryScreen;
-   import bsa.ui.screens.LanguageScreen;
-   import bsa.ui.screens.OptionsScreen;
-   import bsa.ui.screens.PanelScreen;
-   import bsa.ui.screens.StartScreen;
-   import game.gui.GuiSagaOptionsDifficulty;
    import flash.display.DisplayObjectContainer;
    import flash.display.Sprite;
    import flash.display.Stage;
@@ -21,8 +18,9 @@ package
 
    /**
     * The mod's document class. The boot loader compiled into the game's SWF
-    * (hooks/bsa/boot/BsaBoot.as) calls bsaInit after loading this SWF and
-    * bsaShutdown before unloading it.
+    * (hooks/boot_members.as) calls bsaInit after loading this SWF and
+    * bsaShutdown before unloading it. Everything the mod hooks is undone in
+    * bsaShutdown, so a reload leaves nothing doubled.
     */
    public class BannerSagaAccess extends Sprite
    {
@@ -42,18 +40,12 @@ package
          this.reload = reload;
          stage_ = main.stage;
          Log.info("Banner Saga Access loaded");
+         Game.init(stage_);
+         Loc.init();
          Speech.start();
-         Speech.say("Banner Saga Access loaded");
+         Speech.say(Loc.t("mod.loaded"));
          stage_.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, true, 1000);
-         nav = new Navigator(stage_);
-         nav.register(new GenericScreen(stage_));
-         nav.register(new StartScreen(stage_));
-         nav.register(new OptionsScreen(stage_));
-         nav.register(new AudioOptionsScreen(stage_));
-         nav.register(new PanelScreen(stage_, GuiSagaOptionsDifficulty, "options_difficulty", "$difficulty"));
-         nav.register(new LanguageScreen(stage_));
-         nav.register(new CreditsScreen(stage_));
-         nav.register(new HeraldryScreen(stage_));
+         nav = new Navigator(stage_, new ScreenManager(stage_));
          commands = new DevCommands(command);
       }
 
@@ -71,17 +63,47 @@ package
          Log.info("Banner Saga Access unloaded");
       }
 
-      /** Development command file handler (see DevCommands). */
-      private function command(name:String):Boolean
+      /** Development keys, ahead of the navigator and the game. */
+      private function onKeyDown(e:KeyboardEvent):void
       {
-         if (name == "reload")
+         var action:String = Keymap.dev(e);
+         if (!action)
+            return;
+         e.stopImmediatePropagation();
+         dev(action);
+      }
+
+      private function dev(action:String):Boolean
+      {
+         switch (action)
          {
-            reload();
+            case Action.RELOAD:
+               reload();
+               return true;
+            case Action.DUMP:
+               DevDump.dump(stage_);
+               return true;
+         }
+         return false;
+      }
+
+      /** A line from the development command file (see DevCommands). */
+      private function command(line:String):Boolean
+      {
+         if (dev(line))
             return true;
+         switch (line)
+         {
+            case "tree":
+               DevDump.tree(stage_, 0, 4);
+               return true;
+            case "where":
+               Log.info(nav.where);
+               return true;
          }
          // "key <name>": a key press inside the game, through the mod's and
          // the game's own keyboard handlers, as if typed.
-         var m:Array = name.match(/^key (\w+)$/);
+         var m:Array = line.match(/^key (\w+)$/);
          if (m)
          {
             var code:* = Keyboard[String(m[1]).toUpperCase()];
@@ -92,17 +114,7 @@ package
             target.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_UP, true, false, 0, uint(code)));
             return true;
          }
-         return nav.command(name);
-      }
-
-      private function onKeyDown(e:KeyboardEvent):void
-      {
-         // Ctrl+Shift+R: reload the mod from disk (development).
-         if (e.ctrlKey && e.shiftKey && e.keyCode == Keyboard.R)
-         {
-            e.stopImmediatePropagation();
-            reload();
-         }
+         return nav.run(line);
       }
    }
 }

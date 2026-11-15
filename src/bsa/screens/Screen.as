@@ -1,5 +1,6 @@
-package bsa.ui
+package bsa.screens
 {
+   import bsa.ui.Group;
    import flash.display.Stage;
 
    /**
@@ -23,7 +24,7 @@ package bsa.ui
          return "screen";
       }
 
-      /** Spoken when the screen comes up; empty for nothing. */
+      /** Spoken when the screen comes up, already localized; empty for nothing. */
       public function get title():String
       {
          return "";
