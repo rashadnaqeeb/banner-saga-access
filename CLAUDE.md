@@ -108,6 +108,14 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`),
   buttons grouped by parent), and bespoke `StartScreen`, `OptionsScreen`,
   `AudioOptionsScreen`, `LanguageScreen`, plus Difficulty via `PanelScreen`.
 
+### Conventions
+- Never expose the game's paging (prev/next page buttons, chit pagers): list
+  everything as one group and page the game behind the scenes when an item
+  is chosen (`LanguageScreen`), or act on the data directly (`StartScreen`'s
+  news entries). Leave out widget chrome such as toggles and unread counts.
+- Descriptions are always appended to the announcement; there's no separate
+  key for them.
+
 ## UI model
 - Buttons: every game button implements `engine.gui.IGuiGpNavButton`
   (`press()`, `enabled`, `setHovering`), mostly via `game.gui.ButtonWithIndex`
