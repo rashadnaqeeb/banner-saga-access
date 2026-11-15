@@ -1,0 +1,54 @@
+package bsa.ui
+{
+   import flash.display.Stage;
+
+   /**
+    * One of the game's screens, as the mod presents it. The navigator polls
+    * isActive on every registered screen (highest priority first) and builds
+    * the first active one. build is immediate mode: declare groups and
+    * controls fresh from live game state on every call, nothing retained.
+    */
+   public class Screen
+   {
+      protected var stage:Stage;
+
+      public function Screen(stage:Stage)
+      {
+         this.stage = stage;
+      }
+
+      /** Stable identity, also used to remember focus while the screen is covered. */
+      public function get key():String
+      {
+         return "screen";
+      }
+
+      /** Spoken when the screen comes up; empty for nothing. */
+      public function get title():String
+      {
+         return "";
+      }
+
+      /** Checked before lower ones; overlays and panels rank above what they cover. */
+      public function get priority():int
+      {
+         return 0;
+      }
+
+      public function isActive():Boolean
+      {
+         return false;
+      }
+
+      public function build():Vector.<Group>
+      {
+         return new Vector.<Group>();
+      }
+
+      /** Escape. Return false to let the game handle the key. */
+      public function back():Boolean
+      {
+         return false;
+      }
+   }
+}

@@ -79,10 +79,32 @@ Drive the mod with the dev command file instead:
 ```
 python3 -I scripts/devcmd.py next next press "wait 1500" dump
 ```
-Commands: `next`, `prev`, `press`, `dump` (buttons and text on screen),
+Commands: `next`, `prev`, `tab`, `shifttab`, `home`, `end`, `left`, `right`,
+`press`, `space`, `escape`, `where`, `dump` (buttons and text on screen),
 `tree` (display list, 4 levels), `reload`, `wait <ms>`. It prints the new
 `bsa.log` lines, including every spoken line (`say:`). Commands queued after
 `reload` are dropped; send them in a second call.
+
+## Navigation framework (src/bsa/ui), modelled on wotr-access
+- `Screen`: one per game screen. `isActive()` is polled (highest `priority`
+  first); `build()` is immediate mode, declaring `Group`s of `Control`s fresh
+  from live game state every call. `back()` handles Escape (false lets the
+  game have it).
+- `Control`: id (identity across rebuilds, usually the game object), role,
+  live label/value/selected/enabled, activate (Enter), adjust (Left/Right),
+  tooltip (Space). `Control.fromButton` reads role and state from a
+  `ButtonWithIndex`: `isToggle` + `canToggleUp` = checkbox, `isToggle` alone =
+  radio button, `buttonTooltipText` = description.
+- `Navigator`: polls every 6 frames, keeps focus by id, remembers focus per
+  screen key, opens a screen on its selected option or first available
+  control, announces each focus change once ("group, label, role, value,
+  selected, unavailable, n of m"). Keys: Up/Down within a group (no wrap),
+  Tab/Shift+Tab between groups, Home/End, Left/Right adjust, Enter, Space,
+  Escape.
+- Screens: `PanelScreen` (a game panel found by class on the top layer; Escape
+  presses `button_close`), `GenericScreen` (fallback: the panel's text, then
+  buttons grouped by parent), and bespoke `StartScreen`, `OptionsScreen`,
+  `AudioOptionsScreen`, `LanguageScreen`, plus Difficulty via `PanelScreen`.
 
 ## UI model
 - Buttons: every game button implements `engine.gui.IGuiGpNavButton`

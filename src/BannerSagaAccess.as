@@ -3,7 +3,14 @@ package
    import bsa.core.Log;
    import bsa.core.DevCommands;
    import bsa.core.Speech;
-   import bsa.ui.UiNav;
+   import bsa.ui.Navigator;
+   import bsa.ui.screens.AudioOptionsScreen;
+   import bsa.ui.screens.GenericScreen;
+   import bsa.ui.screens.LanguageScreen;
+   import bsa.ui.screens.OptionsScreen;
+   import bsa.ui.screens.PanelScreen;
+   import bsa.ui.screens.StartScreen;
+   import game.gui.GuiSagaOptionsDifficulty;
    import flash.display.DisplayObjectContainer;
    import flash.display.Sprite;
    import flash.display.Stage;
@@ -23,7 +30,7 @@ package
 
       private var stage_:Stage;
 
-      private var nav:UiNav;
+      private var nav:Navigator;
 
       private var commands:DevCommands;
 
@@ -36,7 +43,13 @@ package
          Speech.start();
          Speech.say("Banner Saga Access loaded");
          stage_.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, true, 1000);
-         nav = new UiNav(stage_);
+         nav = new Navigator(stage_);
+         nav.register(new GenericScreen(stage_));
+         nav.register(new StartScreen(stage_));
+         nav.register(new OptionsScreen(stage_));
+         nav.register(new AudioOptionsScreen(stage_));
+         nav.register(new PanelScreen(stage_, GuiSagaOptionsDifficulty, "options_difficulty", "$difficulty"));
+         nav.register(new LanguageScreen(stage_));
          commands = new DevCommands(command);
       }
 
