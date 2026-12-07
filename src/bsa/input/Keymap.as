@@ -32,7 +32,7 @@ package bsa.input
     *   S                  who could attack this tile
     *   I                  the unit's details
     *   T                  the turn order
-    * The game's own 2, 3, 4 and 0 also work, for Q, A, E and H.
+    * The game's own number keys are blocked.
     *
     *   Ctrl+Shift+R       reload the mod (development)
     *   Ctrl+Shift+D       log the screen (development)
@@ -84,22 +84,23 @@ package bsa.input
             case Keyboard.RIGHT: return e.shiftKey ? Action.SKIP_RIGHT : null;
             case Keyboard.COMMA: return e.shiftKey ? Action.PREV_ALLY : Action.NEXT_ALLY;
             case Keyboard.PERIOD: return e.shiftKey ? Action.PREV_ENEMY : Action.NEXT_ENEMY;
-            case Keyboard.A:
-            case Keyboard.NUMBER_3: return e.shiftKey ? Action.PREV_TARGET : Action.NEXT_TARGET;
-            case Keyboard.Q:
-            case Keyboard.NUMBER_2: return Action.ABILITY;
+            case Keyboard.A: return e.shiftKey ? Action.PREV_TARGET : Action.NEXT_TARGET;
+            case Keyboard.Q: return Action.ABILITY;
             case Keyboard.EQUAL: return Action.RANK_UP;
             case Keyboard.MINUS: return Action.RANK_DOWN;
             case Keyboard.W: return Action.WAYPOINT;
-            case Keyboard.E:
-            case Keyboard.NUMBER_4: return Action.END_TURN;
-            case Keyboard.H:
-            case Keyboard.NUMBER_0: return Action.HORN;
+            case Keyboard.E: return Action.END_TURN;
+            case Keyboard.H: return Action.HORN;
             case Keyboard.S: return Action.THREAT;
             case Keyboard.I: return Action.INSPECT;
             case Keyboard.T: return Action.TURN_ORDER;
             case Keyboard.J: return Action.SCAN_JUMP;
+            // The game's own battle keys.
+            case Keyboard.NUMBER_0:
             case Keyboard.NUMBER_1:
+            case Keyboard.NUMBER_2:
+            case Keyboard.NUMBER_3:
+            case Keyboard.NUMBER_4:
             case Keyboard.NUMPAD_1:
             case Keyboard.NUMPAD_2:
             case Keyboard.NUMPAD_3:

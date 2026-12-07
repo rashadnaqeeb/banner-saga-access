@@ -34,8 +34,6 @@ Anywhere in a battle:
 - I: the unit's details.
 - T: the turn order.
 
-The game's own number keys also work: 2 for Q, 3 for A, 4 for E and 0 for H.
-
 In the attack menu, Up and Down choose the attack, Left and Right its
 willpower, and Enter attacks.
 
