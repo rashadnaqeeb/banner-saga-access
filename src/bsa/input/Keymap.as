@@ -14,6 +14,25 @@ package bsa.input
     *   Space              activate, in dialogs only
     *   Delete / Backspace delete the focused item (saves)
     *   Escape             back
+    *
+    * In battles, on the board:
+    *   Arrows             move the cursor; with Shift, to the next tile that differs
+    *   Enter              move there, attack, choose a target, open the acting unit's actions
+    *   Home or J / End    go to the scanner's result / say where it is
+    *   Backspace          go back to where the cursor was before that
+    * and anywhere in the battle:
+    *   Page Down / Up     scanner: next / previous result; Ctrl category, Shift subcategory
+    *   Space              the acting unit
+    *   , and .            next of your units / enemies, in turn order; with Shift, previous
+    *   A or 3             next target in range; with Shift, previous
+    *   2                  use an ability (again: the next one); - and = change its rank
+    *   W                  set a waypoint
+    *   E or 4             rest, end the turn, or start the battle; press twice
+    *   H or 0             blow the horn
+    *   S                  who could attack this tile
+    *   I                  the unit's details
+    *   T                  the turn order
+    *
     *   Ctrl+Shift+R       reload the mod (development)
     *   Ctrl+Shift+D       log the screen (development)
     */
@@ -38,6 +57,46 @@ package bsa.input
             case Keyboard.DELETE: return Action.DELETE;
             case Keyboard.BACKSPACE: return Action.DELETE;
             case Keyboard.ESCAPE: return Action.BACK;
+         }
+         return null;
+      }
+
+      /** The battle action for a key press, or null to treat it as navigation. */
+      public static function battle(e:KeyboardEvent):String
+      {
+         if (e.altKey)
+            return null;
+         switch (e.keyCode)
+         {
+            case Keyboard.PAGE_DOWN:
+               return e.ctrlKey ? Action.SCAN_NEXT_CATEGORY : e.shiftKey ? Action.SCAN_NEXT_SUB : Action.SCAN_NEXT;
+            case Keyboard.PAGE_UP:
+               return e.ctrlKey ? Action.SCAN_PREV_CATEGORY : e.shiftKey ? Action.SCAN_PREV_SUB : Action.SCAN_PREV;
+         }
+         if (e.ctrlKey)
+            return null;
+         switch (e.keyCode)
+         {
+            case Keyboard.UP: return e.shiftKey ? Action.SKIP_UP : null;
+            case Keyboard.DOWN: return e.shiftKey ? Action.SKIP_DOWN : null;
+            case Keyboard.LEFT: return e.shiftKey ? Action.SKIP_LEFT : null;
+            case Keyboard.RIGHT: return e.shiftKey ? Action.SKIP_RIGHT : null;
+            case Keyboard.COMMA: return e.shiftKey ? Action.PREV_ALLY : Action.NEXT_ALLY;
+            case Keyboard.PERIOD: return e.shiftKey ? Action.PREV_ENEMY : Action.NEXT_ENEMY;
+            case Keyboard.A:
+            case Keyboard.NUMBER_3: return e.shiftKey ? Action.PREV_TARGET : Action.NEXT_TARGET;
+            case Keyboard.NUMBER_2: return Action.ABILITY;
+            case Keyboard.EQUAL: return Action.RANK_UP;
+            case Keyboard.MINUS: return Action.RANK_DOWN;
+            case Keyboard.W: return Action.WAYPOINT;
+            case Keyboard.E:
+            case Keyboard.NUMBER_4: return Action.END_TURN;
+            case Keyboard.H:
+            case Keyboard.NUMBER_0: return Action.HORN;
+            case Keyboard.S: return Action.THREAT;
+            case Keyboard.I: return Action.INSPECT;
+            case Keyboard.T: return Action.TURN_ORDER;
+            case Keyboard.J: return Action.SCAN_JUMP;
          }
          return null;
       }

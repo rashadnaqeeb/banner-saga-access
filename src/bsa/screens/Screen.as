@@ -2,6 +2,7 @@ package bsa.screens
 {
    import bsa.ui.Group;
    import flash.display.Stage;
+   import flash.events.KeyboardEvent;
 
    /**
     * One of the game's screens, as the mod presents it. The navigator polls
@@ -12,6 +13,15 @@ package bsa.screens
    public class Screen
    {
       protected var stage:Stage;
+
+      /** The id of the focused control, set by the navigator. */
+      public var focused:Object;
+
+      /** Set to a control's id to have the navigator move focus there. */
+      public var focusRequest:Object;
+
+      /** Makes that move silent, when the screen has spoken already. */
+      public var focusQuietly:Boolean;
 
       public function Screen(stage:Stage)
       {
@@ -68,6 +78,40 @@ package bsa.screens
       public function initialFocus(groups:Vector.<Group>):Object
       {
          return null;
+      }
+
+      /** Whether coming to the screen from another is announced at all. */
+      public function announces(previous:Screen):Boolean
+      {
+         return true;
+      }
+
+      /** Whether the screen's announcement waits for what's being said. */
+      public function get queues():Boolean
+      {
+         return false;
+      }
+
+      /** Called on every poll, whether or not the screen is showing. */
+      public function tick():void
+      {
+      }
+
+      /** The mod is unloading: remove anything hooked into the game. */
+      public function dispose():void
+      {
+      }
+
+      /** The screen's own action for a key, or null for the usual one. */
+      public function action(e:KeyboardEvent):String
+      {
+         return null;
+      }
+
+      /** Handles an action before the navigator does; false to leave it to the navigator. */
+      public function perform(action:String):Boolean
+      {
+         return false;
       }
 
       public function isActive():Boolean

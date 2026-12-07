@@ -74,8 +74,9 @@ package bsa.ui
       {
          for (var i:int = 0; i < root.numChildren; i++)
          {
+            // Null for a child the mod may not touch (some of the game's effects).
             var child:DisplayObject = root.getChildAt(i);
-            if (!child.visible)
+            if (!child || !child.visible)
                continue;
             if (child is cls)
                return child;
@@ -149,7 +150,7 @@ package bsa.ui
          for (var i:int = 0; i < node.numChildren; i++)
          {
             var child:DisplayObject = node.getChildAt(i);
-            if (!child.visible || child.alpha <= 0 || child is IGuiGpNavButton)
+            if (!child || !child.visible || child.alpha <= 0 || child is IGuiGpNavButton)
                continue;
             var tf:TextField = child as TextField;
             if (tf)
@@ -244,7 +245,7 @@ package bsa.ui
 
       private static function gatherText(d:DisplayObject, parts:Array):void
       {
-         if (!d.visible)
+         if (!d || !d.visible)
             return;
          var tf:TextField = d as TextField;
          if (tf)

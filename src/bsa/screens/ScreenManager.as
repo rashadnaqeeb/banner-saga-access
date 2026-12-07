@@ -1,5 +1,6 @@
 package bsa.screens
 {
+   import bsa.core.Log;
    import flash.display.Stage;
    import game.gui.GuiSagaOptionsDifficulty;
 
@@ -23,6 +24,11 @@ package bsa.screens
          register(new HeraldryScreen(stage));
          register(new SaveProfileScreen(stage));
          register(new SaveLoadScreen(stage));
+         var battle:BattleScreen = new BattleScreen(stage);
+         register(battle);
+         register(new BattleAttackScreen(stage, battle));
+         register(new BattleUnitScreen(stage, battle));
+         register(new TutorialScreen(stage));
          register(new DialogScreen(stage));
       }
 
@@ -33,6 +39,27 @@ package bsa.screens
          {
             return b.priority - a.priority;
          });
+      }
+
+      public function tick():void
+      {
+         for each (var s:Screen in screens)
+         {
+            try
+            {
+               s.tick();
+            }
+            catch (e:Error)
+            {
+               Log.error("screen tick failed: " + s.key, e);
+            }
+         }
+      }
+
+      public function dispose():void
+      {
+         for each (var s:Screen in screens)
+            s.dispose();
       }
 
       /** The screen showing now, or null. */

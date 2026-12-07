@@ -1,0 +1,83 @@
+package bsa.screens
+{
+   import bsa.battle.Battle;
+   import bsa.battle.Units;
+   import bsa.ui.Control;
+   import bsa.ui.Group;
+   import flash.display.Stage;
+
+   /** A unit's details, one line each, opened with I on the board; Escape closes it. */
+   public class BattleUnitScreen extends Screen
+   {
+      private var battle:BattleScreen;
+
+      public function BattleUnitScreen(stage:Stage, battle:BattleScreen)
+      {
+         super(stage);
+         this.battle = battle;
+      }
+
+      override public function get key():String
+      {
+         return "battle_unit";
+      }
+
+      override public function get title():String
+      {
+         return Units.sided(battle.inspected);
+      }
+
+      override public function get priority():int
+      {
+         return 20;
+      }
+
+      override public function get instance():Object
+      {
+         return battle.inspected;
+      }
+
+      override public function get remembersFocus():Boolean
+      {
+         return false;
+      }
+
+      override public function isActive():Boolean
+      {
+         if (battle.inspected && (!Battle.running || !battle.inspected.alive || battle.inspected.cleanedup))
+            battle.inspected = null;
+         return battle.inspected != null && battle.isActive();
+      }
+
+      override public function initialFocus(groups:Vector.<Group>):Object
+      {
+         return "unit_0";
+      }
+
+      override public function build():Vector.<Group>
+      {
+         var g:Group = new Group();
+         var n:int = 0;
+         for each (var line:String in Units.details(battle.inspected))
+            g.add(text("unit_" + n++, line));
+         var groups:Vector.<Group> = new Vector.<Group>();
+         groups.push(g);
+         return groups;
+      }
+
+      private static function text(id:String, line:String):Control
+      {
+         return Control.text(id, function():String
+         {
+            return line;
+         });
+      }
+
+      override public function back():Boolean
+      {
+         battle.inspected = null;
+         battle.cursor.say();
+         return true;
+      }
+   }
+}

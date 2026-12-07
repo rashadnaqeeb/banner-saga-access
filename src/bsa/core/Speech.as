@@ -19,6 +19,9 @@ package bsa.core
 
       private static var process:NativeProcess;
 
+      /** The player has pressed a key since anything was said. */
+      private static var keyed:Boolean;
+
       public static function start():void
       {
          if (process && process.running)
@@ -62,12 +65,20 @@ package bsa.core
          process = null;
       }
 
+      /** A key was pressed: the next thing said interrupts, queued or not. */
+      public static function keyPressed():void
+      {
+         keyed = true;
+      }
+
       /** Speaks text, interrupting current speech unless queue is true. */
       public static function say(text:String, queue:Boolean = false):void
       {
          if (!text)
             return;
-         Log.info("say: " + text);
+         if (keyed)
+            queue = keyed = false;
+         Log.info((queue ? "say (queued): " : "say: ") + text);
          send((queue ? "Q" : "S") + text.replace(/[\r\n]+/g, " "));
       }
 

@@ -1,0 +1,224 @@
+package bsa.battle
+{
+   import bsa.core.Game;
+   import engine.battle.board.model.BattleBoard;
+   import engine.battle.board.model.IBattleEntity;
+   import engine.battle.fsm.BattleFsm;
+   import engine.battle.fsm.BattleFsmConfig;
+   import engine.battle.fsm.BattleTurn;
+   import engine.battle.fsm.IBattleStateUserDeploying;
+   import engine.battle.fsm.state.BattleStateTurnLocal;
+   import engine.battle.sim.IBattleParty;
+   import engine.gui.BattleHudConfig;
+   import engine.scene.SceneControllerConfig;
+   import engine.tile.Tile;
+   import flash.utils.Dictionary;
+   import game.cfg.GameConfig;
+   import game.gui.page.BattleHudPage;
+   import game.gui.page.ScenePage;
+
+   /**
+    * The battle being fought: the game's objects for it, whose turn it is and
+    * what the player may do right now. Read live on every call.
+    */
+   public class Battle
+   {
+      public static function get page():ScenePage
+      {
+         var c:GameConfig = Game.config;
+         return c && c.pageManager ? c.pageManager.currentPage as ScenePage : null;
+      }
+
+      public static function get hud():BattleHudPage
+      {
+         var p:ScenePage = page;
+         return p && p.battleHandler ? p.battleHandler.hud : null;
+      }
+
+      public static function get fsm():BattleFsm
+      {
+         var h:BattleHudPage = hud;
+         return h ? h.fsm : null;
+      }
+
+      public static function get board():BattleBoard
+      {
+         var f:BattleFsm = fsm;
+         var b:BattleBoard = f ? f.board as BattleBoard : null;
+         return b && !b.cleanedup && b.tiles ? b : null;
+      }
+
+      public static function get turn():BattleTurn
+      {
+         var f:BattleFsm = fsm;
+         return f ? f._turn : null;
+      }
+
+      /** A battle is on the board and its results aren't out yet. */
+      public static function get running():Boolean
+      {
+         var f:BattleFsm = fsm;
+         return board != null && !f.cleanedup && !f.battleFinished && !f.finishedData
+            && (f.turn != null || f.current is IBattleStateUserDeploying);
+      }
+
+      /** Placing units before the battle. */
+      public static function get deploying():Boolean
+      {
+         var f:BattleFsm = fsm;
+         if (!f || f._turn || !(f.current is IBattleStateUserDeploying))
+            return false;
+         var p:IBattleParty = party;
+         return p && !p.deployed;
+      }
+
+      /** The player's own party. */
+      public static function get party():IBattleParty
+      {
+         var b:BattleBoard = board;
+         var f:BattleFsm = fsm;
+         return b && f.session && f.session.credentials ? b.getPartyById(f.session.credentials.userId.toString()) : null;
+      }
+
+      /** The unit whose turn it is, or null. */
+      public static function get actor():IBattleEntity
+      {
+         var t:BattleTurn = turn;
+         return t ? t.entity : null;
+      }
+
+      /** It's the turn of a unit the player commands. */
+      public static function get myTurn():Boolean
+      {
+         var t:BattleTurn = turn;
+         return t && t.entity && t.entity.playerControlled && fsm.current is BattleStateTurnLocal;
+      }
+
+      /** The player can give an order now: their turn, nothing under way. */
+      public static function get canAct():Boolean
+      {
+         if (!myTurn || !BattleFsmConfig.guiHudEnabled || !BattleFsmConfig.guiTilesEnabled)
+            return false;
+         var t:BattleTurn = turn;
+         return !t.committed && !t.complete && t.entity.battleHudIndicatorVisible && t.entity.tile != null
+            && !(t.move.committed && !t.move.executed) && !(t._ability && (t._ability.executing || t._ability.executed))
+            && board.abilityManager.numIncompleteAbilities == 0 && !board.isUsingEntity;
+      }
+
+      public static function get canMove():Boolean
+      {
+         return canAct && !turn.move.committed;
+      }
+
+      /** The acting unit still has its attack or ability. */
+      public static function get canStrike():Boolean
+      {
+         return canAct && turn._numAbilities == 0;
+      }
+
+      public static function get hudConfig():BattleHudConfig
+      {
+         return Game.config.battleHudConfig;
+      }
+
+      /** Scripted tutorial battles allow only the step they're teaching. */
+      public static function get restricted():Boolean
+      {
+         var c:SceneControllerConfig = SceneControllerConfig.instance;
+         return c && c.restrictInput;
+      }
+
+      /** The tile a tutorial wants the acting unit moved to, or null. */
+      public static function get markedTile():Tile
+      {
+         return restricted ? SceneControllerConfig.instance.allowMoveTile : null;
+      }
+
+      /** A tutorial wants this unit chosen. */
+      public static function marked(e:IBattleEntity):Boolean
+      {
+         return restricted && SceneControllerConfig.instance.allowEntities.indexOf(e) >= 0;
+      }
+
+      public static function mayChoose(e:IBattleEntity):Boolean
+      {
+         return !restricted || marked(e);
+      }
+
+      /** Makes a unit the one the player is dealing with, as clicking it does. */
+      public static function choose(e:IBattleEntity):void
+      {
+         fsm.interact = null;
+         fsm.interact = e;
+      }
+
+      /** Everything standing on the board the player can see, the dead left out. */
+      public static function entities():Vector.<IBattleEntity>
+      {
+         var out:Vector.<IBattleEntity> = new Vector.<IBattleEntity>();
+         var b:BattleBoard = board;
+         if (b)
+            for each (var e:IBattleEntity in b.entities)
+               if (e.alive && present(e))
+                  out.push(e);
+         return out;
+      }
+
+      /** On the board and in sight, alive or not. */
+      public static function present(e:IBattleEntity):Boolean
+      {
+         return e.enabled && e.active && e.tile != null && (e.isPlayer || e.visibleToPlayer);
+      }
+
+      /** A fighter rather than a thing on the ground. */
+      public static function isUnit(e:IBattleEntity):Boolean
+      {
+         return e.mobile && e.party != null && e.party.id != "prop";
+      }
+
+      public static function isEnemy(e:IBattleEntity):Boolean
+      {
+         var p:IBattleParty = party;
+         return isUnit(e) && p && e.team != p.team;
+      }
+
+      /** Living units in turn order, the acting one first. */
+      public static function order():Vector.<IBattleEntity>
+      {
+         var out:Vector.<IBattleEntity> = new Vector.<IBattleEntity>();
+         var e:IBattleEntity;
+         if (deploying)
+         {
+            for (var i:int = 0; i < party.numMembers; i++)
+               if (present(party.getMember(i)))
+                  out.push(party.getMember(i));
+         }
+         else if (fsm && fsm.order && turn)
+            for each (e in fsm.order.aliveOrder)
+               if (present(e))
+                  out.push(e);
+         return out;
+      }
+
+      /** The keys of one of the game's range dictionaries that are units in sight, nearest first. */
+      public static function inRange():Vector.<IBattleEntity>
+      {
+         var out:Vector.<IBattleEntity> = new Vector.<IBattleEntity>();
+         var t:BattleTurn = turn;
+         var from:IBattleEntity = actor;
+         if (!t || !from || !from.tile)
+            return out;
+         var d:Dictionary = t._inRange;
+         for (var k:* in d)
+         {
+            var e:IBattleEntity = k as IBattleEntity;
+            if (e && present(e) && (!restricted || marked(e)))
+               out.push(e);
+         }
+         return out.sort(function(a:IBattleEntity, b:IBattleEntity):Number
+         {
+            return Grid.range(from, a) - Grid.range(from, b) || a.numericId - b.numericId;
+         });
+      }
+   }
+}

@@ -37,6 +37,9 @@ package bsa.ui
       /** Left/Right: adjust(-1) or adjust(1). Null when the control has no value to step. */
       public var adjust:Function;
 
+      /** What to say after adjusting, when the value alone isn't enough. */
+      public var adjusted:Function;
+
       /** A description, spoken after the rest of the announcement; null for none. */
       public var tooltip:Function;
 

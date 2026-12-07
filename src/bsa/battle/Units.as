@@ -1,0 +1,205 @@
+package bsa.battle
+{
+   import bsa.core.Game;
+   import bsa.core.Text;
+   import bsa.loc.Loc;
+   import engine.ability.IAbilityDefLevel;
+   import engine.ability.IAbilityDefLevels;
+   import engine.battle.ability.def.BattleAbilityDef;
+   import engine.battle.ability.def.BattleAbilityTag;
+   import engine.battle.ability.effect.model.EffectPhase;
+   import engine.battle.ability.effect.model.IEffect;
+   import engine.battle.ability.model.BattleAbility;
+   import engine.battle.ability.model.StatChangeData;
+   import engine.ability.def.AbilityDefLevel;
+   import engine.battle.ability.def.BattleAbilityDefLevels;
+   import engine.battle.board.model.BattleBoard;
+   import engine.battle.board.model.IBattleBoardTrigger;
+   import engine.battle.board.model.IBattleEntity;
+   import engine.ability.IAbilityDef;
+   import engine.stat.def.StatType;
+   import engine.stat.model.Stat;
+   import flash.utils.Dictionary;
+
+   /** How the mod speaks units, their numbers and what lies on the ground. */
+   public class Units
+   {
+      private static var board:BattleBoard;
+
+      private static var numbers:Dictionary;
+
+      /** Units counted so far by side and name, to number those that share one. */
+      private static var counts:Object;
+
+      /** A unit's name, numbered when its side has several of that name ("Raider 2"). */
+      public static function name(e:IBattleEntity):String
+      {
+         if (board != Battle.board)
+         {
+            board = Battle.board;
+            numbers = new Dictionary(true);
+            counts = {};
+         }
+         var text:String = Text.plain(e.name);
+         if (!board || !Battle.isUnit(e))
+            return text;
+         if (!(e in numbers))
+         {
+            var all:Array = [];
+            for each (var u:IBattleEntity in board.entities)
+               if (Battle.isUnit(u) && !(u in numbers))
+                  all.push(u);
+            all.sortOn("numericId", Array.NUMERIC);
+            for each (u in all)
+               numbers[u] = counts[key(u)] = int(counts[key(u)]) + 1;
+         }
+         return counts[key(e)] > 1 ? Loc.t("battle.numbered", {name: text, number: numbers[e]}) : text;
+      }
+
+      private static function key(e:IBattleEntity):String
+      {
+         return e.team + ":" + e.name;
+      }
+
+      /** "enemy Raider 2"; the player's own side goes unsaid. */
+      public static function sided(e:IBattleEntity):String
+      {
+         var n:String = name(e);
+         // Some are called that already ("Enemy Raider").
+         var word:String = Text.clean(Loc.t("battle.enemy", {name: ""})).toLowerCase();
+         return Battle.isEnemy(e) && n.toLowerCase().indexOf(word) != 0 ? Loc.t("battle.enemy", {name: n}) : n;
+      }
+
+      public static function names(list:*):String
+      {
+         var out:Array = [];
+         for each (var e:IBattleEntity in list)
+            out.push(name(e));
+         return Loc.list(out);
+      }
+
+      /** "strength 11 of 14"; just the number when it hasn't dropped. */
+      public static function stat(e:IBattleEntity, type:StatType):String
+      {
+         var s:Stat = e.stats ? e.stats.getStat(type, false) : null;
+         if (!s)
+            return null;
+         var vars:Object = {stat: statName(type), value: s.value, max: s.original};
+         return Loc.t(s.value >= s.original ? "battle.stat" : "battle.stat_of", vars);
+      }
+
+      public static function statName(type:StatType):String
+      {
+         return Loc.game(type.name.toLowerCase()).toLowerCase();
+      }
+
+      /** Strength and armor, and willpower for the player's own. */
+      public static function condition(e:IBattleEntity):String
+      {
+         return Loc.list([stat(e, StatType.STRENGTH), stat(e, StatType.ARMOR),
+            Battle.isUnit(e) && !Battle.isEnemy(e) ? stat(e, StatType.WILLPOWER) : null]);
+      }
+
+      /** Abilities acting on a unit that the game shows an icon for, by name. */
+      public static function effects(e:IBattleEntity):Array
+      {
+         var out:Array = [];
+         if (e.effects)
+            for each (var f:IEffect in e.effects.effects)
+            {
+               if (f.phase.index >= EffectPhase.REMOVED.index || !f.ability.def.iconBuffUrl)
+                  continue;
+               var n:String = Text.plain(f.ability.def.name);
+               if (n && out.indexOf(n) < 0)
+                  out.push(n);
+            }
+         return out;
+      }
+
+      /** A trigger's own words, as the game's tooltip has them. */
+      public static function trigger(t:IBattleBoardTrigger):String
+      {
+         if (t.def.stringId)
+            return Text.plain(Game.locale.translateEncodedToken(t.def.stringId, false));
+         var out:Array = [];
+         for each (var a:IAbilityDef in t.getDisplayAbilities())
+            if (a.name)
+               out.push(Text.plain(a.name));
+         return Loc.list(out);
+      }
+
+      /** The special abilities a unit has, at the rank it has them. */
+      public static function specials(e:IBattleEntity):Vector.<BattleAbilityDef>
+      {
+         var out:Vector.<BattleAbilityDef> = new Vector.<BattleAbilityDef>();
+         var list:BattleAbilityDefLevels = e.def.actives as BattleAbilityDefLevels;
+         if (list)
+            for each (var l:AbilityDefLevel in list.getAbilityDefLevelsByTag(BattleAbilityTag.SPECIAL))
+               if (l.level > 0)
+                  out.push(l.def.getAbilityDefForLevel(Math.min(l.level, l.def.maxLevel)) as BattleAbilityDef);
+         return out;
+      }
+
+      /** Everything about a unit, one line per fact, for the details list. */
+      public static function details(e:IBattleEntity):Array
+      {
+         var out:Array = [];
+         for each (var type:StatType in [StatType.STRENGTH, StatType.ARMOR, StatType.WILLPOWER, StatType.EXERTION, StatType.ARMOR_BREAK])
+            out.push(stat(e, type));
+         out.push(Loc.t("battle.movement", {value: e.stats.getValue(StatType.MOVEMENT)}));
+         var active:Array = effects(e);
+         if (active.length)
+            out.push(Loc.t("battle.affected", {effects: Loc.list(active)}));
+         for each (var d:BattleAbilityDef in specials(e))
+            out.push(ability(d));
+         var passives:IAbilityDefLevels = e.def.passives;
+         for (var i:int = 0; passives && i < passives.numAbilities; i++)
+         {
+            var l:IAbilityDefLevel = passives.getAbilityDefLevel(i);
+            if (l.level > 0 && l.def.name && e.effects && e.effects.hasBattleAbilitiesByDef(l.def as BattleAbilityDef))
+               out.push(Loc.t("battle.described", {name: Text.plain(l.def.name), text: Text.plain(l.def.descriptionBrief)}));
+         }
+         if (e.item)
+            out.push(Loc.t("battle.described", {name: Text.plain(e.item.def.name), text: Text.plain(e.item.def.brief)}));
+         return out.filter(function(s:*, n:int, a:Array):Boolean
+         {
+            return s != null && s != "";
+         });
+      }
+
+      public static function ability(d:BattleAbilityDef):String
+      {
+         return Loc.t("battle.described", {name: Text.plain(d.name), text: Text.plain(d.descriptionBrief)});
+      }
+
+      /**
+       * What one of the acting unit's two attacks would do to a target, by
+       * the game's own trial run: {id, def, amount, armor, miss, stars}, or
+       * null when it can't be used. Only call when the player can act.
+       */
+      public static function attack(tag:BattleAbilityTag, target:IBattleEntity, stars:int = 0):Object
+      {
+         var me:IBattleEntity = Battle.actor;
+         var list:BattleAbilityDefLevels = me.def.attacks as BattleAbilityDefLevels;
+         var type:StatType = tag == BattleAbilityTag.ATTACK_STR ? StatType.STRENGTH : StatType.ARMOR;
+         for each (var l:AbilityDefLevel in list.getAbilityDefLevelsByTag(tag))
+         {
+            var d:BattleAbilityDef = l.def.getAbilityDefForLevel(stars + 1) as BattleAbilityDef;
+            var change:StatChangeData = new StatChangeData();
+            if (d && BattleAbility.getStatChange(d, me, type, change, target, null) && change.amount >= 0)
+               return {id: l.def.id, amount: change.amount, armor: type == StatType.STRENGTH ? change.other : 0,
+                  miss: type == StatType.STRENGTH ? change.missChance : 0, max: l.def.maxLevel - 1};
+         }
+         return null;
+      }
+
+      /** "strength attack 5, 20 percent miss". */
+      public static function attackText(tag:BattleAbilityTag, a:Object):String
+      {
+         return Loc.list([
+            Loc.t(tag == BattleAbilityTag.ATTACK_STR ? "battle.attack_strength" : "battle.attack_armor", {amount: a.amount}),
+            a.armor > 0 ? Loc.t("battle.also_armor", {amount: a.armor}) : null,
+            a.miss > 0 ? Loc.t("battle.hit_chance", {percent: 100 - a.miss}) : null]);
+      }
+   }
+}

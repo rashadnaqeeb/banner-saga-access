@@ -69,6 +69,7 @@ package bsa.ui
          stage.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, true);
          stage.removeEventListener(Event.ENTER_FRAME, onFrame);
          hover(false);
+         screens.dispose();
       }
 
       public function get current():Control
@@ -93,6 +94,7 @@ package bsa.ui
          {
             Loc.tick();
             refresh();
+            screens.tick();
          }
          catch (err:Error)
          {
@@ -117,6 +119,12 @@ package bsa.ui
          var before:Object = focusId;
          groups = screen.build();
          locate();
+         if (screen.focusRequest != null)
+         {
+            follow();
+            return false;
+         }
+         screen.focused = focusId;
          if (focusId != before && current)
          {
             hover(true);
@@ -135,8 +143,30 @@ package bsa.ui
          return false;
       }
 
+      /** Goes where the screen asked to. */
+      private function follow():void
+      {
+         var id:Object = screen.focusRequest;
+         var quiet:Boolean = screen.focusQuietly;
+         screen.focusRequest = null;
+         screen.focusQuietly = false;
+         if (has(id))
+         {
+            var from:int = gi;
+            hover(false);
+            focusId = id;
+            locate();
+            hover(true);
+            // Behind anything the same key press has already said.
+            if (!quiet && current)
+               Speech.say(announce(gi != from), true);
+         }
+         screen.focused = focusId;
+      }
+
       private function enter(next:Screen):void
       {
+         var previous:Screen = screen;
          if (screen && focusId != null)
             memory[screen.key] = focusId;
          if (next && !next.remembersFocus && !(screen is DialogScreen))
@@ -158,7 +188,13 @@ package bsa.ui
          Log.info("screen: " + (screen ? screen.key : "none"));
          // A dialog without buttons opens on its message, which is its title.
          var title:String = screen ? screen.title : null;
-         Speech.say(Loc.list([title, current && current.label() != title ? announce(true) : null]));
+         if (screen)
+         {
+            screen.focused = focusId;
+            screen.focusRequest = null;
+         }
+         if (!screen || screen.announces(previous))
+            Speech.say(Loc.list([title, current && current.label() != title ? announce(true) : null]), screen && screen.queues);
          hover(true);
       }
 
@@ -238,9 +274,10 @@ package bsa.ui
             }
             return;
          }
-         var action:String = Keymap.nav(e);
+         var action:String = screen ? screen.action(e) || Keymap.nav(e) : Keymap.nav(e);
          if (!action)
             return;
+         Speech.keyPressed();
          try
          {
             // A screen that changed under the key has been announced, and
@@ -269,9 +306,11 @@ package bsa.ui
       /** Runs an action from the dev command file, as a key press would. */
       public function run(action:String):Boolean
       {
+         Speech.keyPressed();
          if (refresh())
             return true;
-         perform(action);
+         if (perform(action))
+            return true;
          return [Action.NEXT, Action.PREV, Action.NEXT_GROUP, Action.PREV_GROUP, Action.FIRST, Action.LAST,
             Action.DECREASE, Action.INCREASE, Action.ACTIVATE, Action.SPACE, Action.DELETE, Action.BACK].indexOf(action) >= 0;
       }
@@ -279,6 +318,11 @@ package bsa.ui
       /** Returns false when the action is left to the game. */
       private function perform(action:String):Boolean
       {
+         if (screen && screen.perform(action))
+         {
+            refresh();
+            return true;
+         }
          switch (action)
          {
             case Action.NEXT: move(1); return true;
@@ -363,7 +407,9 @@ package bsa.ui
             return true;
          }
          c.adjust(step);
-         if (c.value != null)
+         if (c.adjusted != null)
+            Speech.say(c.adjusted());
+         else if (c.value != null)
             Speech.say(c.value());
          else
             say(false);

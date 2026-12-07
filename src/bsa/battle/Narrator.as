@@ -1,0 +1,319 @@
+package bsa.battle
+{
+   import bsa.core.Log;
+   import bsa.core.Speech;
+   import bsa.core.Text;
+   import bsa.loc.Loc;
+   import bsa.ui.UiScan;
+   import engine.battle.ability.def.BattleAbilityTag;
+   import engine.battle.ability.model.BattleAbilityEvent;
+   import engine.battle.ability.model.BattleAbilityManager;
+   import engine.battle.ability.model.IBattleAbility;
+   import engine.battle.board.model.BattleBoard;
+   import engine.battle.board.model.BattleObjective;
+   import engine.battle.board.model.IBattleEntity;
+   import engine.battle.entity.model.BattleEntityEvent;
+   import engine.battle.fsm.BattleTurn;
+   import engine.battle.fsm.BattleTurnOrder;
+   import engine.core.locale.LocaleCategory;
+   import engine.gui.IGuiSpeechBubble;
+   import engine.stat.def.StatType;
+   import flash.display.DisplayObjectContainer;
+   import flash.text.TextField;
+   import flash.utils.Dictionary;
+   import bsa.core.Game;
+
+   /**
+    * Says what happens in the battle, queued behind whatever is being read,
+    * and keeps it as a log. Turns, moves, losses and deaths are found by
+    * comparing the board with the last poll; attacks and deflections, which
+    * leave no trace, through the game's events.
+    */
+   public class Narrator
+   {
+      private static const LOG_SIZE:int = 60;
+
+      /** Newest first: {text}. */
+      public var log:Array = [];
+
+      /** Called when the player's own turn begins, before it's announced. */
+      private var onTurn:Function;
+
+      private var board:BattleBoard;
+
+      private var manager:BattleAbilityManager;
+
+      private var seen:Dictionary = new Dictionary();
+
+      private var turn:BattleTurn;
+
+      private var pillage:Boolean;
+
+      /** The last ability reported. */
+      private var ability:IBattleAbility;
+
+      private var done:Dictionary;
+
+      private var bubbles:Dictionary = new Dictionary(true);
+
+      private static const WORDS:Object = {};
+      WORDS[BattleEntityEvent.MISSED] = "flytext_deflect";
+      WORDS[BattleEntityEvent.RESISTED] = "flytext_resist";
+      WORDS[BattleEntityEvent.DIVERTED] = "flytext_divert";
+      WORDS[BattleEntityEvent.DODGE] = "flytext_dodge";
+      WORDS[BattleEntityEvent.CRIT] = "flytext_crit";
+      WORDS[BattleEntityEvent.ABSORBING] = "flytext_absorb";
+      WORDS[BattleEntityEvent.KILL_STOP] = "flytext_protected";
+
+      public function Narrator(onTurn:Function)
+      {
+         this.onTurn = onTurn;
+      }
+
+      public function dispose():void
+      {
+         for (var e:* in seen)
+            unlisten(e);
+         seen = new Dictionary();
+         if (manager)
+            manager.removeEventListener(BattleAbilityEvent.EXECUTING, onAbility);
+         manager = null;
+         board = null;
+         turn = null;
+      }
+
+      public function poll():void
+      {
+         if (board && board != Battle.board)
+            dispose();
+         if (!Battle.running)
+         {
+            // The last blow lands as the battle ends.
+            if (board && Battle.board && !board.fake)
+               compare();
+            return;
+         }
+         if (!board)
+         {
+            board = Battle.board;
+            log = [];
+            pillage = false;
+            done = new Dictionary();
+            manager = board.abilityManager as BattleAbilityManager;
+            manager.addEventListener(BattleAbilityEvent.EXECUTING, onAbility);
+         }
+         if (board.fake)
+            return;
+         speechBubbles();
+         compare();
+         objectives();
+         nextTurn();
+      }
+
+      public function say(text:String):void
+      {
+         if (!text)
+            return;
+         log.unshift({text: text});
+         if (log.length > LOG_SIZE)
+            log.pop();
+         Speech.say(text, true);
+      }
+
+      private function nextTurn():void
+      {
+         var order:BattleTurnOrder = Battle.fsm._order;
+         if (order && order.pillage && !pillage)
+         {
+            pillage = true;
+            say(Loc.t("battle.pillage"));
+         }
+         var t:BattleTurn = Battle.turn;
+         if (!t || t == turn || !t.entity)
+            return;
+         if (t.entity.playerControlled)
+         {
+            if (!Battle.myTurn)
+               return;
+            turn = t;
+            onTurn(t.entity);
+            say(Loc.list([Loc.t("battle.your_turn", {name: Units.name(t.entity)}), Units.condition(t.entity), Loc.list(Units.effects(t.entity))]));
+            return;
+         }
+         turn = t;
+         if (Battle.present(t.entity))
+            say(Loc.t("battle.turn", {name: Units.sided(t.entity)}));
+      }
+
+      /** Speaks what changed on each unit since the last poll. */
+      private function compare():void
+      {
+         // Until the first turn, units are still being set up.
+         var settled:Boolean = turn != null;
+         for each (var e:IBattleEntity in board.entities)
+         {
+            if (!e.stats)
+               continue;
+            var old:Object = seen[e];
+            var now:Object = {strength: e.stats.getValue(StatType.STRENGTH), armor: e.stats.getValue(StatType.ARMOR),
+               willpower: e.stats.getValue(StatType.WILLPOWER), alive: e.alive, present: Battle.present(e),
+               x: e.rect ? e.rect.left : 0, y: e.rect ? e.rect.front : 0,
+               effects: settled && Battle.isUnit(e) ? Units.effects(e) : []};
+            var moving:Boolean = e.mobility && e.mobility.moving;
+            if (old && moving)
+            {
+               now.x = old.x;
+               now.y = old.y;
+            }
+            seen[e] = now;
+            if (!old)
+            {
+               listen(e);
+               if (settled && now.present && Battle.isUnit(e))
+                  say(Loc.t("battle.appears", {name: Units.sided(e), where: Grid.coords(now.x, now.y)}));
+               continue;
+            }
+            if (!settled || !(now.present || old.present))
+               continue;
+            if (now.present && !old.present && now.alive && Battle.isUnit(e))
+               say(Loc.t("battle.appears", {name: Units.sided(e), where: Grid.coords(now.x, now.y)}));
+            else if ((now.x != old.x || now.y != old.y) && now.alive)
+               moved(e, now);
+            changed(e, old, now);
+         }
+      }
+
+      private function moved(e:IBattleEntity, now:Object):void
+      {
+         say(Loc.t("battle.moves", {name: Units.sided(e), where: Grid.coords(now.x, now.y)}));
+         if (e == Battle.actor && Battle.canStrike && Battle.inRange().length)
+            say(Loc.t("battle.now_in_range", {names: Units.names(Battle.inRange())}));
+      }
+
+      private function changed(e:IBattleEntity, old:Object, now:Object):void
+      {
+         var parts:Array = [];
+         for each (var type:StatType in [StatType.STRENGTH, StatType.ARMOR, StatType.WILLPOWER])
+         {
+            var key:String = type.name.toLowerCase();
+            var delta:int = now[key] - old[key];
+            // What the acting unit spends is the player's own doing.
+            if (!delta || type == StatType.WILLPOWER && delta < 0 && e == Battle.actor)
+               continue;
+            parts.push(Loc.t(delta < 0 ? "battle.loses" : "battle.gains",
+               {stat: Units.statName(type), amount: Math.abs(delta), left: now[key]}));
+         }
+         var unit:Boolean = Battle.isUnit(e);
+         if (old.alive && !now.alive)
+            say(Loc.list([Units.sided(e), Loc.list(parts), Loc.t(unit ? "battle.falls" : "battle.destroyed")]));
+         else if (parts.length)
+            say(Loc.list([Units.sided(e), Loc.list(parts)]));
+         if (!now.alive)
+            return;
+         var gained:Array = now.effects.filter(function(n:String, i:int, a:Array):Boolean { return old.effects.indexOf(n) < 0; });
+         var lost:Array = old.effects.filter(function(n:String, i:int, a:Array):Boolean { return now.effects.indexOf(n) < 0; });
+         if (gained.length)
+            say(Loc.t("battle.effect_on", {name: Units.sided(e), effects: Loc.list(gained)}));
+         if (lost.length)
+            say(Loc.t("battle.effect_off", {name: Units.sided(e), effects: Loc.list(lost)}));
+      }
+
+      private function objectives():void
+      {
+         if (!board._scenario)
+            return;
+         for each (var o:BattleObjective in board._scenario.objectives)
+            if (o._complete && !done[o])
+            {
+               done[o] = true;
+               say(Loc.t("battle.objective_done", {name: objective(o)}));
+            }
+      }
+
+      public static function objective(o:BattleObjective):String
+      {
+         return Text.plain(Game.locale.translate(LocaleCategory.BATTLE_OBJ, o.def.token));
+      }
+
+      public static function objectiveText(o:BattleObjective):String
+      {
+         return Text.plain(Game.locale.translate(LocaleCategory.BATTLE_OBJ, o.def.token + "_desc"));
+      }
+
+      /** What units call out, shown in bubbles over their heads. */
+      private function speechBubbles():void
+      {
+         var p:DisplayObjectContainer = Battle.page;
+         for (var i:int = 0; p && i < p.numChildren; i++)
+         {
+            var b:DisplayObjectContainer = p.getChildAt(i) as DisplayObjectContainer;
+            if (!(b is IGuiSpeechBubble) || bubbles[b])
+               continue;
+            bubbles[b] = true;
+            var parts:Array = [];
+            for each (var tf:TextField in UiScan.texts(b))
+               parts.push(Text.clean(tf.text));
+            say(Loc.list(parts));
+         }
+      }
+
+      private function listen(e:IBattleEntity):void
+      {
+         for (var type:String in WORDS)
+            e.addEventListener(type, onWord);
+      }
+
+      private function unlisten(e:IBattleEntity):void
+      {
+         for (var type:String in WORDS)
+            e.removeEventListener(type, onWord);
+      }
+
+      private function onWord(ev:BattleEntityEvent):void
+      {
+         try
+         {
+            if (!board || board.fake || manager.faking || !Battle.present(ev.entity))
+               return;
+            say(Loc.list([Units.sided(ev.entity), Loc.game(WORDS[ev.type]).toLowerCase()]));
+         }
+         catch (err:Error)
+         {
+            Log.error("battle event failed", err);
+         }
+      }
+
+      private function onAbility(ev:BattleAbilityEvent):void
+      {
+         try
+         {
+            var a:IBattleAbility = ev.ability;
+            if (!board || board.fake || manager.faking || a.fake || !a.caster || !Battle.present(a.caster))
+               return;
+            // The game reports each one twice.
+            if (a == ability || a.def.tag == BattleAbilityTag.PASSIVE)
+               return;
+            ability = a;
+            var who:String = Units.sided(a.caster);
+            var targets:Array = [];
+            for each (var t:IBattleEntity in a.targetSet.targets)
+               if (t && t != a.caster)
+                  targets.push(Units.name(t));
+            Log.info("ability " + a.def.id + " " + a.def.tag + " by " + a.caster.id + (a.parent ? " from " + a.parent.def.id : ""));
+            if (a.def.id == "abl_rest")
+               say(Loc.t("battle.rests", {name: who}));
+            else if (a.def.tag == BattleAbilityTag.ATTACK_STR && targets.length)
+               say(Loc.t("battle.attacks", {name: who, target: Loc.andList(targets)}));
+            else if (a.def.tag == BattleAbilityTag.ATTACK_ARM && targets.length)
+               say(Loc.t("battle.breaks", {name: who, target: Loc.andList(targets)}));
+            else if (a.def.tag == BattleAbilityTag.SPECIAL && !a.parent && a.def.name)
+               say(Loc.t(targets.length ? "battle.uses_on" : "battle.uses",
+                  {name: who, ability: Text.plain(a.def.name), target: Loc.andList(targets)}));
+         }
+         catch (err:Error)
+         {
+            Log.error("battle event failed", err);
+         }
+      }
+   }
+}

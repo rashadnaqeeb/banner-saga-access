@@ -31,6 +31,60 @@ package bsa.input
 
       public static const BACK:String = "escape";
 
+      /* Battles; the keys are in Keymap.battle. */
+
+      public static const SKIP_UP:String = "skipup";
+
+      public static const SKIP_DOWN:String = "skipdown";
+
+      public static const SKIP_LEFT:String = "skipleft";
+
+      public static const SKIP_RIGHT:String = "skipright";
+
+      public static const NEXT_ALLY:String = "ally";
+
+      public static const PREV_ALLY:String = "prevally";
+
+      public static const NEXT_ENEMY:String = "enemy";
+
+      public static const PREV_ENEMY:String = "prevenemy";
+
+      public static const NEXT_TARGET:String = "target";
+
+      public static const PREV_TARGET:String = "prevtarget";
+
+      public static const ABILITY:String = "ability";
+
+      public static const RANK_UP:String = "rankup";
+
+      public static const RANK_DOWN:String = "rankdown";
+
+      public static const WAYPOINT:String = "waypoint";
+
+      public static const END_TURN:String = "endturn";
+
+      public static const HORN:String = "horn";
+
+      public static const THREAT:String = "threat";
+
+      public static const INSPECT:String = "inspect";
+
+      public static const TURN_ORDER:String = "order";
+
+      public static const SCAN_NEXT:String = "scan";
+
+      public static const SCAN_PREV:String = "prevscan";
+
+      public static const SCAN_NEXT_CATEGORY:String = "category";
+
+      public static const SCAN_PREV_CATEGORY:String = "prevcategory";
+
+      public static const SCAN_NEXT_SUB:String = "subcategory";
+
+      public static const SCAN_PREV_SUB:String = "prevsubcategory";
+
+      public static const SCAN_JUMP:String = "jump";
+
       /** Development: reload the mod from disk. */
       public static const RELOAD:String = "reload";
 
