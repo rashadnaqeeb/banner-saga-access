@@ -20,8 +20,8 @@ Target platforms: macOS and Windows (the game is the same Adobe AIR build on bot
   (`engine.saga.convo.ConvoCursor`, `engine.convo.view.ConvoView`), and a dev
   shell (`game.cfg.GameConfigShellCmdManager`). Starling is on (`starling=1`).
 
-## Decompiled reference (not in this repo)
-`../tbs-decompiled/`:
+## Decompiled reference (gitignored, never commit it)
+`tbs-decompiled/`:
 - `game-saga1/scripts/` — FFDec export of the whole game (~3100 classes, clean).
 - `stubs/` + `game-stubs.swc` — compile-only stubs the mod builds against.
 - `original/` — pristine copies of the SWF and `application.xml` from first contact.

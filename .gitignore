@@ -1,4 +1,5 @@
 tools/
 build/
+tbs-decompiled/
 __pycache__/
 .DS_Store

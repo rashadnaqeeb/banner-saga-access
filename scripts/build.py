@@ -25,8 +25,8 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, "tools")
 BUILD = os.path.join(ROOT, "build")
-# Decompiled game code is reference material, kept outside the repo.
-DECOMP = os.path.join(os.path.dirname(ROOT), "tbs-decompiled")
+# Decompiled game code is reference material, gitignored; never commit it.
+DECOMP = os.path.join(ROOT, "tbs-decompiled")
 
 FFDEC_VERSION = "26.4.0"
 ROYALE_VERSION = "0.9.12"
