@@ -35,6 +35,12 @@ package bsa.screens
          return Loc.list([field("title"), field("body")]);
       }
 
+      /** A dialog can come up in a battle, where the game's own arrow keys pick units. */
+      override public function get keepsKeys():Boolean
+      {
+         return true;
+      }
+
       override public function build():Vector.<Group>
       {
          var groups:Vector.<Group> = new Vector.<Group>();

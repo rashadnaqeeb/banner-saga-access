@@ -117,6 +117,10 @@ package
                Game.config.saga.caravan.legend.party.addMember(id);
             return true;
          }
+         // "hold <name>": a key held down long enough to repeat twice.
+         var held:Boolean = line.indexOf("hold ") == 0;
+         if (held)
+            line = "key " + line.substr(5);
          // "key <name>": a key press inside the game, through the mod's and
          // the game's own keyboard handlers, as if typed. The runtime drops
          // made-up presses of D, E and F, so those can't be tested this way.
@@ -127,7 +131,10 @@ package
             if (code === undefined)
                return false;
             var target:* = stage_.focus || stage_;
-            target.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_DOWN, true, false, 0, uint(code)));
+            for (var n:int = held ? 3 : 1; n > 0; n--)
+               target.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_DOWN, true, false, 0, uint(code)));
+            // The press can have moved the game's focus.
+            target = stage_.focus || stage_;
             target.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_UP, true, false, 0, uint(code)));
             return true;
          }

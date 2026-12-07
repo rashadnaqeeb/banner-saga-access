@@ -294,6 +294,12 @@ package bsa.screens
          });
       }
 
+      /** The game's own arrow keys and Space would pick units and start the battle. */
+      override public function get keepsKeys():Boolean
+      {
+         return true;
+      }
+
       override public function action(e:KeyboardEvent):String
       {
          return Keymap.battle(e);
@@ -304,6 +310,8 @@ package bsa.screens
          cursor.sync();
          if (action != Action.END_TURN && !(action == Action.ACTIVATE && focused == "battle_end"))
             orders.forget();
+         if (action != Action.ABILITY)
+            orders.forgetFailed();
          if (focused == BOARD && boardAction(action))
             return true;
          if (action == Action.BLOCKED)
@@ -311,7 +319,8 @@ package bsa.screens
          if (!anywhere(action))
             return false;
          // These speak for themselves and put the player on the board.
-         if (focused != BOARD && focusRequest == null && action != Action.END_TURN && action != Action.HORN)
+         if (focused != BOARD && focusRequest == null && action != Action.END_TURN && action != Action.HORN
+            && !(action == Action.INSPECT && listed()))
          {
             focusRequest = BOARD;
             focusQuietly = true;
@@ -405,7 +414,7 @@ package bsa.screens
       {
          var e:IBattleEntity = Grid.at(cursor.x, cursor.y);
          var t:Tile = Grid.landing(cursor.x, cursor.y) || Grid.tile(cursor.x, cursor.y);
-         if (!t || !e && Grid.blocked(cursor.x, cursor.y))
+         if (!t || Grid.blocked(cursor.x, cursor.y))
          {
             Speech.say(Loc.t("battle.blocked"));
             return;
@@ -422,9 +431,18 @@ package bsa.screens
             found.far.length ? Loc.t("battle.threats_far", {names: Units.names(found.far)}) : null]) || Loc.t("battle.no_threats"));
       }
 
+      /** The unit on focus in the turn order, or null. */
+      public function listed():IBattleEntity
+      {
+         var m:Array = String(focused).match(/^battle_order_(\d+)$/);
+         var list:Vector.<IBattleEntity> = Battle.order();
+         return m && int(m[1]) < list.length ? list[int(m[1])] : null;
+      }
+
+      /** Opens the details of the unit on focus in the turn order, else of the one under the cursor. */
       private function inspect():void
       {
-         var e:IBattleEntity = Grid.at(cursor.x, cursor.y);
+         var e:IBattleEntity = listed() || Grid.at(cursor.x, cursor.y);
          if (e && Battle.isUnit(e))
             inspected = e;
          else

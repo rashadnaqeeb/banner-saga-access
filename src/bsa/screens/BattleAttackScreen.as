@@ -3,6 +3,7 @@ package bsa.screens
    import bsa.battle.Battle;
    import bsa.battle.Cursor;
    import bsa.battle.Units;
+   import bsa.core.Speech;
    import bsa.loc.Loc;
    import bsa.input.Keymap;
    import bsa.ui.Control;
@@ -59,6 +60,12 @@ package bsa.screens
          return false;
       }
 
+      /** A tutorial that opens the menu itself is still saying what to do in it. */
+      override public function get queues():Boolean
+      {
+         return true;
+      }
+
       override public function get spaceActivates():Boolean
       {
          return true;
@@ -80,6 +87,12 @@ package bsa.screens
             battle.target = null;
             return false;
          }
+         return true;
+      }
+
+      /** The game's own arrow keys and Space would pick units and start the battle. */
+      override public function get keepsKeys():Boolean
+      {
          return true;
       }
 
@@ -145,7 +158,10 @@ package bsa.screens
          c.activate = function():void
          {
             if (Battle.hudConfig.enemyPopupMinStars > int(stars[tag.name]))
+            {
+               Speech.say(Loc.t("battle.needs_willpower", {count: Battle.hudConfig.enemyPopupMinStars}));
                return;
+            }
             battle.target = null;
             Battle.hud.guiEnemyPopupExecute(base.id, int(stars[tag.name]));
          };

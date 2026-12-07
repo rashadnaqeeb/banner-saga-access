@@ -12,7 +12,6 @@ package bsa.battle
    import engine.gui.BattleHudConfig;
    import engine.scene.SceneControllerConfig;
    import engine.tile.Tile;
-   import flash.utils.Dictionary;
    import game.cfg.GameConfig;
    import game.gui.page.BattleHudPage;
    import game.gui.page.ScenePage;
@@ -200,7 +199,26 @@ package bsa.battle
          return out;
       }
 
-      /** The keys of one of the game's range dictionaries that are units in sight, nearest first. */
+      /** The acting unit has a walk laid out, by waypoints or the mouse, and hasn't set off. */
+      public static function get planning():Boolean
+      {
+         return turn && turn.move && !turn.move.committed && turn.move.numSteps > 1;
+      }
+
+      /**
+       * Whether a unit is in range of the acting one's attacks, or of the
+       * ability being aimed. The game measures from the end of a planned
+       * walk, but attacking drops the plan, so then it's measured from where
+       * the unit stands.
+       */
+      public static function hits(e:IBattleEntity):Boolean
+      {
+         if (turn._ability || !planning)
+            return turn._inRange[e] != null;
+         return e.alive && e.attackable && e.team != actor.team && e.rect && Grid.strikes(actor, actor.rect, e.rect);
+      }
+
+      /** What's in sight and in range (see hits), nearest first. */
       public static function inRange():Vector.<IBattleEntity>
       {
          var out:Vector.<IBattleEntity> = new Vector.<IBattleEntity>();
@@ -208,13 +226,10 @@ package bsa.battle
          var from:IBattleEntity = actor;
          if (!t || !from || !from.tile)
             return out;
-         var d:Dictionary = t._inRange;
-         for (var k:* in d)
-         {
-            var e:IBattleEntity = k as IBattleEntity;
-            if (e && present(e) && (!restricted || marked(e)))
+         // The board's own list: an ability can be for the fallen.
+         for each (var e:IBattleEntity in board.entities)
+            if (hits(e) && present(e) && (!restricted || marked(e)))
                out.push(e);
-         }
          return out.sort(function(a:IBattleEntity, b:IBattleEntity):Number
          {
             return Grid.range(from, a) - Grid.range(from, b) || a.numericId - b.numericId;

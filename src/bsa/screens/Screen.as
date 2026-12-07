@@ -108,6 +108,12 @@ package bsa.screens
          return null;
       }
 
+      /** Keeps the mod's keys from the game even when the screen has no use for them. */
+      public function get keepsKeys():Boolean
+      {
+         return false;
+      }
+
       /** Handles an action before the navigator does; false to leave it to the navigator. */
       public function perform(action:String):Boolean
       {

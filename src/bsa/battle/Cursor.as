@@ -191,7 +191,7 @@ package bsa.battle
          }
          else if (e.attackable && e.team != Battle.actor.team)
          {
-            if (Battle.turn._inRange[e])
+            if (Battle.hits(e))
             {
                parts.push(Loc.t("battle.in_range"));
                for each (var tag:BattleAbilityTag in [BattleAbilityTag.ATTACK_STR, BattleAbilityTag.ATTACK_ARM])

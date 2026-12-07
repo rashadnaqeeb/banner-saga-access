@@ -2,9 +2,12 @@ package bsa.screens
 {
    import bsa.battle.Battle;
    import bsa.battle.Units;
+   import bsa.core.Speech;
    import bsa.input.Keymap;
+   import bsa.loc.Loc;
    import bsa.ui.Control;
    import bsa.ui.Group;
+   import engine.battle.board.model.IBattleEntity;
    import flash.display.Stage;
    import flash.events.KeyboardEvent;
 
@@ -56,6 +59,12 @@ package bsa.screens
          return "unit_0";
       }
 
+      /** The game's own arrow keys and Space would pick units and start the battle. */
+      override public function get keepsKeys():Boolean
+      {
+         return true;
+      }
+
       /** The board's keys do nothing here, and the game mustn't get them. */
       override public function action(e:KeyboardEvent):String
       {
@@ -88,8 +97,13 @@ package bsa.screens
 
       override public function back():Boolean
       {
+         var e:IBattleEntity = battle.listed();
          battle.inspected = null;
-         battle.cursor.say();
+         // Back to the turn order if it was opened from there.
+         if (e)
+            Speech.say(Loc.list([Units.sided(e), Units.condition(e)]));
+         else
+            battle.cursor.say();
          return true;
       }
    }

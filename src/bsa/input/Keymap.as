@@ -32,7 +32,7 @@ package bsa.input
     *   S                  who could attack this tile
     *   I                  the unit's details
     *   T                  the turn order
-    * The game's own number keys are blocked.
+    * The game's own number keys and Ctrl+Left / Right are blocked.
     *
     *   Ctrl+Shift+R       reload the mod (development)
     *   Ctrl+Shift+D       log the screen (development)
@@ -75,7 +75,8 @@ package bsa.input
                return e.ctrlKey ? Action.SCAN_PREV_CATEGORY : e.shiftKey ? Action.SCAN_PREV_SUB : Action.SCAN_PREV;
          }
          if (e.ctrlKey)
-            return null;
+            // The game's keys for choosing one of your units.
+            return e.keyCode == Keyboard.LEFT || e.keyCode == Keyboard.RIGHT ? Action.BLOCKED : null;
          switch (e.keyCode)
          {
             case Keyboard.UP: return e.shiftKey ? Action.SKIP_UP : null;
@@ -114,6 +115,12 @@ package bsa.input
       {
          return [Action.NEXT, Action.PREV, Action.NEXT_GROUP, Action.PREV_GROUP, Action.FIRST, Action.LAST, Action.DECREASE,
             Action.INCREASE, Action.ACTIVATE, Action.SPACE, Action.DELETE, Action.BACK].indexOf(action) < 0;
+      }
+
+      /** Whether holding an action's key down mustn't do it again: it would confirm itself. */
+      public static function once(action:String):Boolean
+      {
+         return [Action.ACTIVATE, Action.SPACE, Action.END_TURN, Action.HORN].indexOf(action) >= 0;
       }
 
       /** The development action for a key press, or null. */

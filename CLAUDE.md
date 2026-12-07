@@ -99,7 +99,7 @@ Commands: `next`, `prev`, `tab`, `shifttab`, `home`, `end`, `left`, `right`,
 `press`, `space`, `delete`, `escape`, `where`, `dump` (buttons and text on screen),
 `tree` (display list, 4 levels), `reload`, the battle actions in `Action`
 (`endturn`, `scan`, ...), `win` (kills every enemy), `party <hero ids>`, `key <name>` (a real key event
-inside the game through the mod's and the game's handlers, e.g. `key escape`),
+inside the game through the mod's and the game's handlers, e.g. `key escape`), `hold <name>` (the same, repeating),
 `wait <ms>`. It prints the new
 `bsa.log` lines, including every spoken line (`say:`). Commands queued after
 `reload` are dropped; send them in a second call.
@@ -171,7 +171,8 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`),
 - `BattleAbility.getStatChange` is a trial run that sets `board.fake`; only call
   it when `Battle.canAct`, and ignore everything seen while `fake` is set.
 - Screens can take keys first (`action`, `perform`), move focus
-  (`focusRequest`), stay quiet (`announces`) and queue (`queues`). The first
+  (`focusRequest`), keep unused keys from the game (`keepsKeys`; its arrows and
+  Space act on the battle), stay quiet (`announces`) and queue (`queues`). The first
   thing said after a key press always interrupts (`Speech.keyPressed`).
 
 ## Localization (hard rule)

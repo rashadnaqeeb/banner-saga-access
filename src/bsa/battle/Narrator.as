@@ -49,9 +49,6 @@ package bsa.battle
 
       private var pillage:Boolean;
 
-      /** The last ability reported. */
-      private var ability:IBattleAbility;
-
       private var done:Dictionary;
 
       private var bubbles:Dictionary = new Dictionary(true);
@@ -123,10 +120,12 @@ package bsa.battle
       private function nextTurn():void
       {
          var order:BattleTurnOrder = Battle.fsm._order;
-         if (order && order.pillage && !pillage)
+         // Reinforcements end it, and it can start again.
+         if (order && order.pillage != pillage)
          {
-            pillage = true;
-            say(Loc.t("battle.pillage"));
+            pillage = order.pillage;
+            if (pillage)
+               say(Loc.t("battle.pillage"));
          }
          var t:BattleTurn = Battle.turn;
          if (!t || t == turn || !t.entity)
@@ -177,7 +176,7 @@ package bsa.battle
                continue;
             if (now.present && !old.present && now.alive && Battle.isUnit(e))
                say(Loc.t("battle.appears", {name: Units.sided(e), where: Grid.coords(now.x, now.y)}));
-            else if ((now.x != old.x || now.y != old.y) && now.alive)
+            else if (now.present && (now.x != old.x || now.y != old.y) && now.alive)
                moved(e, now);
             changed(e, old, now);
          }
@@ -290,10 +289,9 @@ package bsa.battle
             var a:IBattleAbility = ev.ability;
             if (!board || board.fake || manager.faking || a.fake || !a.caster || !Battle.present(a.caster))
                return;
-            // The game reports each one twice.
-            if (a == ability || a.def.tag == BattleAbilityTag.PASSIVE)
+            // The game reports each one again when it's done.
+            if (!a.executing || a.def.tag == BattleAbilityTag.PASSIVE)
                return;
-            ability = a;
             // The walk that led up to it comes first.
             if (turn)
                compare();

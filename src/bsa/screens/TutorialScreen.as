@@ -98,6 +98,12 @@ package bsa.screens
             Speech.say(textOf(t), true);
       }
 
+      /** The game's own arrow keys and Space would pick units and start the battle. */
+      override public function get keepsKeys():Boolean
+      {
+         return true;
+      }
+
       /** The board's keys do nothing here, and the game mustn't get them. */
       override public function action(e:KeyboardEvent):String
       {

@@ -14,6 +14,7 @@ package bsa.ui
    import flash.text.TextField;
    import flash.text.TextFieldType;
    import flash.utils.Dictionary;
+   import flash.utils.getTimer;
 
    /**
     * The mod's keyboard navigation, independent of the game's gamepad and
@@ -28,6 +29,9 @@ package bsa.ui
 
       /** Polls to wait for a radio button's selection to land after activating it. */
       private static const SELECT_POLLS:int = 20;
+
+      /** A held key repeats within this many milliseconds; later, its release was missed. */
+      private static const REPEAT_MS:int = 1000;
 
       private var stage:Stage;
 
@@ -56,17 +60,26 @@ package bsa.ui
 
       private var pendingPolls:int = 0;
 
+      /** The key held down, or 0, and when it last reported. */
+      private var heldKey:uint = 0;
+
+      private var heldAt:int = 0;
+
       public function Navigator(stage:Stage, screens:ScreenManager)
       {
          this.stage = stage;
          this.screens = screens;
          stage.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, true, 900);
+         stage.addEventListener(KeyboardEvent.KEY_UP, onKeyUp, true, 900);
+         stage.addEventListener(KeyboardEvent.KEY_UP, onKeyUp, false, 900);
          stage.addEventListener(Event.ENTER_FRAME, onFrame);
       }
 
       public function dispose():void
       {
          stage.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, true);
+         stage.removeEventListener(KeyboardEvent.KEY_UP, onKeyUp, true);
+         stage.removeEventListener(KeyboardEvent.KEY_UP, onKeyUp, false);
          stage.removeEventListener(Event.ENTER_FRAME, onFrame);
          hover(false);
          screens.dispose();
@@ -178,6 +191,9 @@ package bsa.ui
          focusId = screen ? memory[screen.key] : null;
          gi = ci = 0;
          groups = screen ? screen.build() : new Vector.<Group>();
+         // Asked for while another screen was up.
+         if (screen && screen.focusRequest != null && has(screen.focusRequest))
+            focusId = screen.focusRequest;
          if (!has(focusId))
             focusId = null;
          if (focusId == null && screen)
@@ -192,6 +208,7 @@ package bsa.ui
          {
             screen.focused = focusId;
             screen.focusRequest = null;
+            screen.focusQuietly = false;
          }
          if (!screen || screen.announces(previous))
             Speech.say(Loc.list([title, current && current.label() != title ? announce(true) : null]), screen && screen.queues);
@@ -258,8 +275,18 @@ package bsa.ui
          focusId = current ? current.id : null;
       }
 
+      private function onKeyUp(e:KeyboardEvent):void
+      {
+         if (e.keyCode == heldKey)
+            heldKey = 0;
+      }
+
       private function onKeyDown(e:KeyboardEvent):void
       {
+         var now:int = getTimer();
+         var repeated:Boolean = e.keyCode == heldKey && now - heldAt < REPEAT_MS;
+         heldKey = e.keyCode;
+         heldAt = now;
          // Typing in one of the game's text boxes: every key goes to it
          // except the ones that leave it.
          var input:TextField = stage.focus as TextField;
@@ -277,6 +304,11 @@ package bsa.ui
          var action:String = screen ? screen.action(e) || Keymap.nav(e) : Keymap.nav(e);
          if (!action)
             return;
+         if (repeated && Keymap.once(action))
+         {
+            swallow(e);
+            return;
+         }
          Speech.keyPressed();
          try
          {
@@ -284,11 +316,11 @@ package bsa.ui
             // the key was meant for the old one.
             if (refresh())
             {
-               if (action != Action.BACK)
+               if (action != Action.BACK || screen && screen.keepsKeys)
                   swallow(e);
                return;
             }
-            if (perform(action))
+            if (perform(action) || screen && screen.keepsKeys)
                swallow(e);
          }
          catch (err:Error)

@@ -38,6 +38,11 @@ package bsa.battle
       /** What the ability being aimed was last pointed at; choosing it again confirms. */
       private var chosen:Object;
 
+      /** The ability the ability key last tried in vain, and the turn that was in. */
+      private var failed:Object;
+
+      private var failedTurn:BattleTurn;
+
       /** End turn or Ready was pressed once and waits for the second press. */
       private var ending:Boolean;
 
@@ -52,6 +57,12 @@ package bsa.battle
       public function forget():void
       {
          ending = false;
+      }
+
+      /** Any other key has the ability key start over from the first ability. */
+      public function forgetFailed():void
+      {
+         failed = null;
       }
 
       /** Enter on the board. */
@@ -173,7 +184,7 @@ package bsa.battle
             Speech.say(Loc.t("battle.already_acted"));
          else if (!Battle.mayChoose(e))
             Speech.say(Loc.t("battle.not_marked"));
-         else if (!Battle.turn._inRange[e])
+         else if (!Battle.hits(e))
             Speech.say(Loc.t("battle.out_of_range"));
          else
          {
@@ -193,7 +204,9 @@ package bsa.battle
             Speech.say(Loc.t("battle.already_acted"));
             return;
          }
-         if (!turn._ability && !turn.attackMode && Battle.hudConfig.selfPopupAttack && !turn.entity.isDisabledMove)
+         // Attack mode would drop waypoints, so not while there are any.
+         var waypoints:Boolean = !turn.move.committed && turn.move.wayPointSteps > 1;
+         if (!turn._ability && !turn.attackMode && !waypoints && Battle.hudConfig.selfPopupAttack && !turn.entity.isDisabledMove)
          {
             // The game's attack mode shows the range, and a tutorial waits for it.
             if (!turn.move.committed)
@@ -247,6 +260,7 @@ package bsa.battle
             return;
          }
          chosen = null;
+         failed = null;
          var name:String = Text.plain(d.name);
          if (a.targetSet.targets.length)
          {
@@ -273,18 +287,25 @@ package bsa.battle
          Speech.say(Loc.list([name, Loc.t("battle.choose_target", {count: list.length}), cursor.describe()]));
       }
 
-      /** The ability key: the first ability, or the one after the one being aimed. */
+      /** The ability key: the first ability, or the one after the one being aimed or just found unusable. */
       public function nextAbility():void
       {
          if (!ready())
             return;
+         var turn:BattleTurn = Battle.turn;
          var list:Vector.<BattleAbilityDef> = Units.specials(Battle.actor);
+         var last:Object = failed && failedTurn == turn ? failed : turn._ability ? turn._ability.def.root : null;
          var i:int = -1;
          for (var n:int = 0; n < list.length; n++)
-            if (Battle.turn._ability && Battle.turn._ability.def.root == list[n].root)
+            if (last && last == list[n].root)
                i = n;
          if (list.length)
-            startAbility(list[(i + 1) % list.length]);
+         {
+            var d:BattleAbilityDef = list[(i + 1) % list.length];
+            startAbility(d);
+            failed = turn._ability && turn._ability.def.root == d.root ? null : d.root;
+            failedTurn = turn;
+         }
          else
             Speech.say(Loc.t("battle.no_abilities"));
       }
@@ -479,6 +500,8 @@ package bsa.battle
          if (!turn.move.committed && turn.move.wayPointSteps > 1)
          {
             turn.move.reset(turn.move.first);
+            // Has the turn work out again who's in range.
+            turn.move.notifyPlanChanged();
             Speech.say(Loc.t("battle.waypoint_cleared"));
             return true;
          }
