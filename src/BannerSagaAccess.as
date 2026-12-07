@@ -5,6 +5,7 @@ package
    import bsa.core.Speech;
    import bsa.dev.DevCommands;
    import bsa.dev.DevDump;
+   import bsa.dev.DevMute;
    import bsa.input.Action;
    import bsa.input.Keymap;
    import bsa.loc.Loc;
@@ -42,6 +43,7 @@ package
          Log.info("Banner Saga Access loaded");
          Game.init(stage_);
          Loc.init();
+         DevMute.load();
          Speech.start();
          Speech.say(Loc.t("mod.loaded"));
          stage_.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, true, 1000);
@@ -54,6 +56,7 @@ package
          if (commands)
             commands.dispose();
          commands = null;
+         DevMute.keep();
          if (nav)
             nav.dispose();
          nav = null;

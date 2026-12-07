@@ -52,10 +52,18 @@ package bsa.ui
          for (var i:int = 0; i < wrapper.numChildren; i++)
          {
             var layer:DisplayObjectContainer = wrapper.getChildAt(i) as DisplayObjectContainer;
-            if (!layer || !layer.visible || !(layer is GamePage || count(layer)))
+            if (!layer || !layer.visible)
                continue;
-            if (layer is DialogLayer)
-               return layer;
+            var dialogs:DialogLayer = layer as DialogLayer;
+            if (dialogs)
+            {
+               // Closed dialogs hide first; a "please wait" one has no buttons.
+               if (dialogs.dialog && DisplayObject(dialogs.dialog).visible)
+                  return layer;
+               continue;
+            }
+            if (!(layer is GamePage || count(layer)))
+               continue;
             top = layer;
          }
          return top || wrapper;

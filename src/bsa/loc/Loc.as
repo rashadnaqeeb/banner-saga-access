@@ -105,10 +105,16 @@ package bsa.loc
          return Text.plain(l.translateGui(token, true)) || null;
       }
 
-      /** Joins the non-empty parts with the list separator ("a, b, c"). */
+      /**
+       * Joins the non-empty parts with the list separator ("a, b, c"), or just
+       * a space after a part that brings its own punctuation ("Quit? Yes").
+       */
       public static function list(parts:Array):String
       {
-         return nonEmpty(parts).join(t("sep.list"));
+         var out:String = "";
+         for each (var p:* in nonEmpty(parts))
+            out += (out ? (/[.!?:\u2026\u3002\uff01\uff1f]$/.test(out) ? " " : t("sep.list")) : "") + p;
+         return out;
       }
 
       /** Joins the non-empty parts with "and" ("a and b"). */

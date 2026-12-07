@@ -5,6 +5,7 @@ package bsa.ui
    import bsa.input.Action;
    import bsa.input.Keymap;
    import bsa.loc.Loc;
+   import bsa.screens.DialogScreen;
    import bsa.screens.Screen;
    import bsa.screens.ScreenManager;
    import flash.display.Stage;
@@ -33,6 +34,9 @@ package bsa.ui
       private var screens:ScreenManager;
 
       private var screen:Screen;
+
+      /** The screen's instance when it was entered. */
+      private var instance:Object;
 
       private var groups:Vector.<Group> = new Vector.<Group>();
 
@@ -103,7 +107,7 @@ package bsa.ui
       private function refresh():Boolean
       {
          var active:Screen = screens.active();
-         if (active != screen)
+         if (active != screen || (active && active.instance != instance))
          {
             enter(active);
             return true;
@@ -133,22 +137,38 @@ package bsa.ui
 
       private function enter(next:Screen):void
       {
-         if (screen)
+         if (screen && focusId != null)
             memory[screen.key] = focusId;
+         if (next && !next.remembersFocus && !(screen is DialogScreen))
+            delete memory[next.key];
          hover(false);
          screen = next;
+         instance = screen ? screen.instance : null;
          pendingSelect = null;
          focusId = screen ? memory[screen.key] : null;
          gi = ci = 0;
          groups = screen ? screen.build() : new Vector.<Group>();
+         if (!has(focusId))
+            focusId = null;
          if (focusId == null && screen)
             focusId = screen.initialFocus(groups);
          if (focusId == null)
             focusId = defaultFocus();
          locate();
          Log.info("screen: " + (screen ? screen.key : "none"));
-         Speech.say(Loc.list([screen ? screen.title : null, current ? announce(true) : null]));
+         // A dialog without buttons opens on its message, which is its title.
+         var title:String = screen ? screen.title : null;
+         Speech.say(Loc.list([title, current && current.label() != title ? announce(true) : null]));
          hover(true);
+      }
+
+      private function has(id:Object):Boolean
+      {
+         for each (var g:Group in groups)
+            for each (var c:Control in g.controls)
+               if (c.id == id)
+                  return true;
+         return false;
       }
 
       /** Where a screen opens by default: its selected option, else its first available control. */
@@ -253,7 +273,7 @@ package bsa.ui
             return true;
          perform(action);
          return [Action.NEXT, Action.PREV, Action.NEXT_GROUP, Action.PREV_GROUP, Action.FIRST, Action.LAST,
-            Action.DECREASE, Action.INCREASE, Action.ACTIVATE, Action.BACK].indexOf(action) >= 0;
+            Action.DECREASE, Action.INCREASE, Action.ACTIVATE, Action.SPACE, Action.DELETE, Action.BACK].indexOf(action) >= 0;
       }
 
       /** Returns false when the action is left to the game. */
@@ -270,6 +290,12 @@ package bsa.ui
             case Action.DECREASE: return adjust(-1);
             case Action.INCREASE: return adjust(1);
             case Action.ACTIVATE: activate(); return true;
+            case Action.SPACE:
+               if (!screen || !screen.spaceActivates)
+                  return false;
+               activate();
+               return true;
+            case Action.DELETE: return remove();
             case Action.BACK: return screen != null && screen.back();
          }
          return false;
@@ -341,6 +367,17 @@ package bsa.ui
             Speech.say(c.value());
          else
             say(false);
+         return true;
+      }
+
+      /** Delete; false (key left to the game) on anything that can't be deleted. */
+      private function remove():Boolean
+      {
+         var c:Control = current;
+         if (!c || c.remove == null)
+            return false;
+         Log.info("delete " + c.label());
+         c.remove();
          return true;
       }
 

@@ -1,5 +1,7 @@
 # Banner Saga Access
 
+Commit directly to `main`; no branches.
+
 Screen-reader accessibility mod for **The Banner Saga** (Stoic, Steam app 237990).
 Target platforms: macOS and Windows (the game is the same Adobe AIR build on both).
 
@@ -77,6 +79,13 @@ update replacing it. In the game the mod lives in `<appdir>/bsa/`:
 `BannerSagaAccess.swf`, the speech helper and Prism, and `locale/<lang>/ui.json`.
 
 ## Testing without the keyboard
+Always start test runs with `python3 -I scripts/devcmd.py launch` (macOS, Steam
+running): the game opens in a window with its sound off (its own `sound=false`
+argument) and the mod's speech goes only to the log (`DevMute`, also across mod
+reloads). Dev runs must never reach the user's ears or screen reader. The
+game's `saga_start=<happening>` argument changes where New Game starts
+(`3_vedrfell` reaches a checkpoint save after one conversation).
+
 Never send keystrokes to the desktop (osascript/System Events): the game is
 usually not frontmost and the keys land in whatever app the user is in.
 Drive the mod with the dev command file instead:
@@ -84,7 +93,7 @@ Drive the mod with the dev command file instead:
 python3 -I scripts/devcmd.py next next press "wait 1500" dump
 ```
 Commands: `next`, `prev`, `tab`, `shifttab`, `home`, `end`, `left`, `right`,
-`press`, `escape`, `where`, `dump` (buttons and text on screen),
+`press`, `space`, `delete`, `escape`, `where`, `dump` (buttons and text on screen),
 `tree` (display list, 4 levels), `reload`, `key <name>` (a real key event
 inside the game through the mod's and the game's handlers, e.g. `key escape`),
 `wait <ms>`. It prints the new
@@ -106,15 +115,18 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`),
 - `bsa/screens/`: `Screen` (base), `ScreenManager` (every screen is
   registered here; picks the active one), `PanelScreen`, `GenericScreen` and
   the bespoke screens.
-- `bsa/dev/`: `DevCommands` (the command file), `DevDump` (log dumps).
+- `bsa/dev/`: `DevCommands` (the command file), `DevDump` (log dumps),
+  `DevMute` (silent test runs).
 
 ## Navigation framework, modelled on wotr-access
 - `Screen`: one per game screen. `isActive()` is polled (highest `priority`
   first); `build()` is immediate mode, declaring `Group`s of `Control`s fresh
   from live game state every call. `back()` handles Escape (false lets the
-  game have it). A screen can pick where it opens with `initialFocus`.
+  game have it). A screen can pick where it opens with `initialFocus`, start
+  afresh each time (`remembersFocus`), and be announced again when what it
+  shows is replaced (`instance`).
 - `Control`: id (identity across rebuilds, usually the game object), `Role`,
-  live label/value/selected/enabled, activate (Enter), adjust (Left/Right),
+  live label/value/selected/enabled, activate (Enter), remove (Delete), adjust (Left/Right),
   tooltip (always spoken last). `Control.fromButton` reads role and state from a
   `ButtonWithIndex`: `isToggle` + `canToggleUp` = checkbox, `isToggle` alone =
   radio button, `buttonTooltipText` = description. `Control.close` is a
@@ -126,14 +138,17 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`),
   first available control, announces each focus change once via `Announce`
   ("group, label, role, value, selected, unavailable, n of m, description").
   Keys (`Keymap`): Up/Down within a group (no wrap), Tab/Shift+Tab between
-  groups, Home/End, Left/Right adjust, Enter, Escape. Text boxes
+  groups, Home/End, Left/Right adjust, Enter, Delete or Backspace, Escape,
+  and Space in dialogs (the game would press the first button). Text boxes
   (`Role.EDIT`): Enter gives the box keyboard focus; while it has it, every
   key goes to it except Enter, Escape and Tab.
 - Screens: `PanelScreen` (a game panel found by class on the top layer; Escape
   presses `button_close`), `GenericScreen` (fallback: the panel's text, then
   buttons grouped by parent), and bespoke `StartScreen`, `OptionsScreen`,
   `AudioOptionsScreen`, `LanguageScreen`, `CreditsScreen`, `HeraldryScreen`,
-  plus Difficulty via `PanelScreen`.
+  `SaveProfileScreen`, `SaveLoadScreen`, `DialogScreen` (every message box:
+  reads title and message, then the first button), plus Difficulty via
+  `PanelScreen`.
 
 ## Localization (hard rule)
 **No English in the code.** Everything the mod speaks comes from `bsa.loc.Loc`:
@@ -169,6 +184,13 @@ like words, and literal text in a spoken position (`Speech.say("...")`,
   key for them.
 
 ### Game bugs to work around
+- Buttons that act on release (`setUpFunction`: the save list and market items)
+  ignore `press()` when the mouse has moved since it last went down on them.
+  Call what their handler calls (`SaveLoadScreen.choose`).
+- The profile picker shows its previous contents until the cloud check it runs
+  on opening ends (`SaveProfileScreen.checking`).
+- "Restart from Beginning" in the save list starts at once, with no
+  confirmation; don't let focus land on it by itself.
 - Heraldry: paging the crest grid quickly leaks `GuiSagaHeraldry.loading_count`
   (tiles cleared mid-load are never counted as finished) and stalls all later
   image loads. Don't page it; select crests directly via `selectedLoader`.

@@ -29,6 +29,8 @@
 
   "edit.help": "Enter to type, Enter again when done.",
 
+  "saves.delete_help": "Press Delete to delete one.",
+
   "screen.main_menu": "Main menu",
   "start.buy": "Buy {title}",
 

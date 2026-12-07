@@ -31,6 +31,9 @@ package bsa.ui
       /** Enter. */
       public var activate:Function;
 
+      /** Delete: asks the game to delete what the control stands for. Null when it can't be. */
+      public var remove:Function;
+
       /** Left/Right: adjust(-1) or adjust(1). Null when the control has no value to step. */
       public var adjust:Function;
 

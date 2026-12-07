@@ -21,6 +21,9 @@ package bsa.screens
          register(new LanguageScreen(stage));
          register(new CreditsScreen(stage));
          register(new HeraldryScreen(stage));
+         register(new SaveProfileScreen(stage));
+         register(new SaveLoadScreen(stage));
+         register(new DialogScreen(stage));
       }
 
       public function register(s:Screen):void

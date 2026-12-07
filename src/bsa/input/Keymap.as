@@ -11,6 +11,8 @@ package bsa.input
     *   Home / End         first / last control in the group
     *   Left / Right       adjust the focused control (sliders)
     *   Enter              activate
+    *   Space              activate, in dialogs only
+    *   Delete / Backspace delete the focused item (saves)
     *   Escape             back
     *   Ctrl+Shift+R       reload the mod (development)
     *   Ctrl+Shift+D       log the screen (development)
@@ -32,6 +34,9 @@ package bsa.input
             case Keyboard.LEFT: return Action.DECREASE;
             case Keyboard.RIGHT: return Action.INCREASE;
             case Keyboard.ENTER: return Action.ACTIVATE;
+            case Keyboard.SPACE: return Action.SPACE;
+            case Keyboard.DELETE: return Action.DELETE;
+            case Keyboard.BACKSPACE: return Action.DELETE;
             case Keyboard.ESCAPE: return Action.BACK;
          }
          return null;

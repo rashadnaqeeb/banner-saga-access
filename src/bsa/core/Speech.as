@@ -14,6 +14,9 @@ package bsa.core
     */
    public class Speech
    {
+      /** Development: log speech without speaking it (see DevMute). */
+      public static var muted:Boolean;
+
       private static var process:NativeProcess;
 
       public static function start():void
@@ -75,7 +78,7 @@ package bsa.core
 
       private static function send(line:String):void
       {
-         if (!process || !process.running)
+         if (muted || !process || !process.running)
             return;
          try
          {

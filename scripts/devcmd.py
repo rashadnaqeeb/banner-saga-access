@@ -2,14 +2,17 @@
 
   python3 -I scripts/devcmd.py next next press "wait 1500" dump
 
+  python3 -I scripts/devcmd.py launch    start the game muted, in a window
+
 Commands: next, prev, tab, shifttab, home, end, left, right, press, escape,
-where, dump, tree, reload, "key <flash.ui.Keyboard name>" (a real key event
+space, delete, where, dump, tree, reload, "key <flash.ui.Keyboard name>" (a real key event
 inside the game, e.g. "key escape"), "wait <ms>". The mod polls
 bsa_cmd.txt in the game's application storage directory (see
-src/bsa/core/DevCommands.as), so nothing is sent to the desktop's keyboard.
+src/bsa/dev/DevCommands.as), so nothing is sent to the desktop's keyboard.
 """
 import os
 import platform
+import subprocess
 import sys
 import time
 
@@ -19,6 +22,28 @@ else:
     STORE = os.path.expanduser("~/Library/Application Support/TheBannerSaga/Local Store")
 CMD = os.path.join(STORE, "bsa_cmd.txt")
 LOG = os.path.join(STORE, "bsa.log")
+MUTE = os.path.join(STORE, "bsa_mute")
+
+
+APP = os.path.expanduser("~/Library/Application Support/Steam/steamapps/common/tbs/The Banner Saga.app")
+
+
+def launch():
+    """Starts the game in a window, sound and videos off, with the mod's speech muted.
+
+    The saved audio and fullscreen options aren't touched.
+
+    Runs the game's launcher directly, as Steam asks before passing arguments
+    on. SteamAppId keeps the game from restarting itself through Steam, which
+    must be running.
+    """
+    if platform.system() != "Darwin":
+        sys.exit("launch is macOS only so far")
+    open(MUTE, "w").close()
+    subprocess.Popen([os.path.join(APP, "Contents", "MacOS", "The Banner Saga"), "sound=false", "vid=false",
+                      "fullscreen=false"],
+                     env=dict(os.environ, SteamAppId="237990"), start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def main(cmds):
@@ -38,4 +63,7 @@ def main(cmds):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    if sys.argv[1:] == ["launch"]:
+        launch()
+    else:
+        main(sys.argv[1:])

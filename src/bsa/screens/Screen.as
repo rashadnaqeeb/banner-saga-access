@@ -30,6 +30,30 @@ package bsa.screens
          return "";
       }
 
+      /**
+       * What the screen is showing, when one screen can stand for several in
+       * a row (dialogs): a change is announced as a new screen.
+       */
+      public function get instance():Object
+      {
+         return null;
+      }
+
+      /**
+       * Whether the screen reopens where it was left. Coming back to it from
+       * a dialog always does.
+       */
+      public function get remembersFocus():Boolean
+      {
+         return true;
+      }
+
+      /** Whether Space activates the focused control here, rather than going to the game. */
+      public function get spaceActivates():Boolean
+      {
+         return false;
+      }
+
       /** Checked before lower ones; overlays and panels rank above what they cover. */
       public function get priority():int
       {

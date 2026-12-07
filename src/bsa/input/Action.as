@@ -24,6 +24,11 @@ package bsa.input
 
       public static const ACTIVATE:String = "press";
 
+      /** Activates on screens that take Space (see Screen.spaceActivates). */
+      public static const SPACE:String = "space";
+
+      public static const DELETE:String = "delete";
+
       public static const BACK:String = "escape";
 
       /** Development: reload the mod from disk. */
