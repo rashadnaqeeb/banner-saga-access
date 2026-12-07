@@ -1,5 +1,6 @@
 package
 {
+   import bsa.battle.Battle;
    import bsa.core.Game;
    import bsa.core.Log;
    import bsa.core.Speech;
@@ -103,9 +104,22 @@ package
             case "where":
                Log.info(nav.where);
                return true;
+            case "win":
+               // Kills every enemy, to get to what comes after a battle.
+               if (Battle.fsm)
+                  Battle.fsm.killall();
+               return true;
+         }
+         // "party <id> ...": puts heroes in the battle party.
+         if (line.indexOf("party ") == 0)
+         {
+            for each (var id:String in line.split(" ").slice(1))
+               Game.config.saga.caravan.legend.party.addMember(id);
+            return true;
          }
          // "key <name>": a key press inside the game, through the mod's and
-         // the game's own keyboard handlers, as if typed.
+         // the game's own keyboard handlers, as if typed. The runtime drops
+         // made-up presses of D, E and F, so those can't be tested this way.
          var m:Array = line.match(/^key (\w+)$/);
          if (m)
          {

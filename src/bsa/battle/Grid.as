@@ -88,6 +88,12 @@ package bsa.battle
          return out.length ? out.join(" ") : Loc.t("battle.here");
       }
 
+      /** The way to the nearest of a rectangle's tiles. */
+      public static function toward(fromX:int, fromY:int, r:TileRect):String
+      {
+         return directions(fromX, fromY, Math.max(r.left, Math.min(r.right - 1, fromX)), Math.max(r.front, Math.min(r.back - 1, fromY)));
+      }
+
       /** Who stands on a tile: the living first, then the fallen if asked. */
       public static function at(x:int, y:int, fallen:Boolean = false):IBattleEntity
       {
@@ -265,16 +271,16 @@ package bsa.battle
       }
 
       /**
-       * Enemies that could get to a unit standing on rect and attack it next
-       * turn: "near" by walking, "far" only by spending willpower to go further.
+       * Units of one side that could get to a unit standing on rect and attack
+       * it on their next turn: "near" by walking, "far" only by spending willpower to go further.
        */
-      public static function threats(rect:TileRect):Object
+      public static function threats(rect:TileRect, byEnemies:Boolean):Object
       {
          var near:Array = [];
          var far:Array = [];
          for each (var e:IBattleEntity in Battle.entities())
          {
-            if (!Battle.isEnemy(e) || !e.rect)
+            if (!Battle.isUnit(e) || Battle.isEnemy(e) != byEnemies || !e.rect)
                continue;
             if (strikes(e, e.rect, rect))
             {

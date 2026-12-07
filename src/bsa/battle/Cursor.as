@@ -119,7 +119,8 @@ package bsa.battle
          if (Grid.blocked(x, y))
             return "#";
          var t:Tile = Grid.landing(x, y);
-         var parts:Array = [t ? Grid.moveCost(Battle.actor, Grid.steps(t)) : "", aimed(x, y), deployable(x, y)];
+         var parts:Array = [t ? Grid.moveCost(Battle.actor, Grid.steps(t)) : "", aimed(x, y), deployable(x, y),
+            t && Battle.canStrike ? Units.names(Grid.targetsFrom(t)) : ""];
          for each (var g:IBattleBoardTrigger in Grid.triggers(x, y))
             parts.push(g.id);
          return parts.join(":");

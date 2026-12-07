@@ -28,7 +28,7 @@ MUTE = os.path.join(STORE, "bsa_mute")
 APP = os.path.expanduser("~/Library/Application Support/Steam/steamapps/common/tbs/The Banner Saga.app")
 
 
-def launch():
+def launch(args):
     """Starts the game in a window, sound and videos off, with the mod's speech muted.
 
     The saved audio and fullscreen options aren't touched.
@@ -41,7 +41,7 @@ def launch():
         sys.exit("launch is macOS only so far")
     open(MUTE, "w").close()
     subprocess.Popen([os.path.join(APP, "Contents", "MacOS", "The Banner Saga"), "sound=false", "vid=false",
-                      "fullscreen=false"],
+                      "fullscreen=false"] + args,
                      env=dict(os.environ, SteamAppId="237990"), start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -63,7 +63,7 @@ def main(cmds):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["launch"]:
-        launch()
+    if sys.argv[1:2] == ["launch"]:
+        launch(sys.argv[2:])
     else:
         main(sys.argv[1:])

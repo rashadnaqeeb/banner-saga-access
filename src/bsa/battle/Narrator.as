@@ -57,13 +57,13 @@ package bsa.battle
       private var bubbles:Dictionary = new Dictionary(true);
 
       private static const WORDS:Object = {};
-      WORDS[BattleEntityEvent.MISSED] = "flytext_deflect";
-      WORDS[BattleEntityEvent.RESISTED] = "flytext_resist";
-      WORDS[BattleEntityEvent.DIVERTED] = "flytext_divert";
-      WORDS[BattleEntityEvent.DODGE] = "flytext_dodge";
-      WORDS[BattleEntityEvent.CRIT] = "flytext_crit";
-      WORDS[BattleEntityEvent.ABSORBING] = "flytext_absorb";
-      WORDS[BattleEntityEvent.KILL_STOP] = "flytext_protected";
+      WORDS[BattleEntityEvent.MISSED] = "deflect";
+      WORDS[BattleEntityEvent.RESISTED] = "resist";
+      WORDS[BattleEntityEvent.DIVERTED] = "divert";
+      WORDS[BattleEntityEvent.DODGE] = "dodge";
+      WORDS[BattleEntityEvent.CRIT] = "crit";
+      WORDS[BattleEntityEvent.ABSORBING] = "absorb";
+      WORDS[BattleEntityEvent.KILL_STOP] = "protected";
 
       public function Narrator(onTurn:Function)
       {
@@ -158,7 +158,7 @@ package bsa.battle
             var now:Object = {strength: e.stats.getValue(StatType.STRENGTH), armor: e.stats.getValue(StatType.ARMOR),
                willpower: e.stats.getValue(StatType.WILLPOWER), alive: e.alive, present: Battle.present(e),
                x: e.rect ? e.rect.left : 0, y: e.rect ? e.rect.front : 0,
-               effects: settled && Battle.isUnit(e) ? Units.effects(e) : []};
+               effects: Battle.isUnit(e) ? Units.effects(e) : []};
             var moving:Boolean = e.mobility && e.mobility.moving;
             if (old && moving)
             {
@@ -201,7 +201,7 @@ package bsa.battle
             if (!delta || type == StatType.WILLPOWER && delta < 0 && e == Battle.actor)
                continue;
             parts.push(Loc.t(delta < 0 ? "battle.loses" : "battle.gains",
-               {stat: Units.statName(type), amount: Math.abs(delta), left: now[key]}));
+               {stat: Units.statName(type), amount: Math.abs(delta), left: Math.max(0, now[key])}));
          }
          var unit:Boolean = Battle.isUnit(e);
          if (old.alive && !now.alive)
@@ -275,7 +275,7 @@ package bsa.battle
          {
             if (!board || board.fake || manager.faking || !Battle.present(ev.entity))
                return;
-            say(Loc.list([Units.sided(ev.entity), Loc.game(WORDS[ev.type]).toLowerCase()]));
+            say(Loc.t("battle.word." + WORDS[ev.type], {name: Units.sided(ev.entity)}));
          }
          catch (err:Error)
          {
@@ -294,6 +294,9 @@ package bsa.battle
             if (a == ability || a.def.tag == BattleAbilityTag.PASSIVE)
                return;
             ability = a;
+            // The walk that led up to it comes first.
+            if (turn)
+               compare();
             var who:String = Units.sided(a.caster);
             var targets:Array = [];
             for each (var t:IBattleEntity in a.targetSet.targets)

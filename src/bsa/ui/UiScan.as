@@ -6,6 +6,8 @@ package bsa.ui
    import engine.gui.IGuiButton;
    import engine.gui.IGuiGpNavButton;
    import game.gui.GamePage;
+   import game.gui.page.ScenePageBattleDamageFlags;
+   import game.gui.page.ScenePageBattleInfoFlags;
    import game.view.DialogLayer;
    import game.view.GameWrapper;
    import flash.display.DisplayObject;
@@ -151,6 +153,9 @@ package bsa.ui
          {
             var child:DisplayObject = node.getChildAt(i);
             if (!child || !child.visible || child.alpha <= 0 || child is IGuiGpNavButton)
+               continue;
+            // Bare numbers floating over the units in a battle.
+            if (child is ScenePageBattleInfoFlags || child is ScenePageBattleDamageFlags)
                continue;
             var tf:TextField = child as TextField;
             if (tf)

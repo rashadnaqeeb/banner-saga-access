@@ -253,7 +253,7 @@ package bsa.screens
          var c:Control = new Control("battle_order_" + index, function():String
          {
             return Loc.list([e == Battle.actor ? Loc.t("battle.acting") : null, Units.sided(e), Units.condition(e),
-               Grid.directions(cursor.x, cursor.y, e.rect.left, e.rect.front)]);
+               Grid.toward(cursor.x, cursor.y, e.rect)]);
          });
          c.role = Role.TEXT;
          c.activate = function():void
@@ -305,6 +305,8 @@ package bsa.screens
          if (action != Action.END_TURN && !(action == Action.ACTIVATE && focused == "battle_end"))
             orders.forget();
          if (focused == BOARD && boardAction(action))
+            return true;
+         if (action == Action.BLOCKED)
             return true;
          if (!anywhere(action))
             return false;
@@ -398,7 +400,7 @@ package bsa.screens
          cursor.go(list[i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length]);
       }
 
-      /** Who could attack the unit under the cursor, or the acting one if it stood there. */
+      /** Who could attack the unit under the cursor, of either side, or the acting one if it stood there. */
       private function threat():void
       {
          var e:IBattleEntity = Grid.at(cursor.x, cursor.y);
@@ -409,7 +411,12 @@ package bsa.screens
             return;
          }
          var rect:TileRect = e ? e.rect : Grid.landing(cursor.x, cursor.y) ? Grid.rectAt(Battle.actor, t) : t.rect;
-         var found:Object = Grid.threats(rect);
+         var found:Object = Grid.threats(rect, !(e && Battle.isEnemy(e)));
+         if (found.far.length && !found.near.length)
+         {
+            Speech.say(Loc.t("battle.threats_far_only", {names: Units.names(found.far)}));
+            return;
+         }
          Speech.say(Loc.list([
             found.near.length ? Loc.t("battle.threats", {names: Units.names(found.near)}) : null,
             found.far.length ? Loc.t("battle.threats_far", {names: Units.names(found.far)}) : null]) || Loc.t("battle.no_threats"));

@@ -262,10 +262,15 @@ package bsa.battle
             return;
          }
          var list:Vector.<IBattleEntity> = Battle.inRange();
+         if (!list.length && !Battle.restricted)
+         {
+            drop();
+            Speech.say(Loc.list([name, Loc.t("battle.no_targets")]));
+            return;
+         }
          if (list.length)
             cursor.place(list[0]);
-         Speech.say(Loc.list([name, list.length ? Loc.t("battle.choose_target", {count: list.length}) : Loc.t("battle.no_targets"),
-            list.length ? cursor.describe() : null]));
+         Speech.say(Loc.list([name, Loc.t("battle.choose_target", {count: list.length}), cursor.describe()]));
       }
 
       /** The 2 key: the first ability, or the one after the one being aimed. */
@@ -467,9 +472,7 @@ package bsa.battle
          var turn:BattleTurn = Battle.turn;
          if (turn._ability)
          {
-            chosen = null;
-            turn.ability = null;
-            Battle.fsm.interact = turn.entity;
+            drop();
             Speech.say(Loc.t("battle.cancelled"));
             return true;
          }
@@ -485,6 +488,14 @@ package bsa.battle
             Battle.fsm.interact = turn.entity;
          }
          return false;
+      }
+
+      /** Stops aiming. */
+      private function drop():void
+      {
+         chosen = null;
+         Battle.turn.ability = null;
+         Battle.fsm.interact = Battle.actor;
       }
 
       private static function sound(id:String):void

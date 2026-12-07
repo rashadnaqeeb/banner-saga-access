@@ -97,8 +97,20 @@ package bsa.input
             case Keyboard.I: return Action.INSPECT;
             case Keyboard.T: return Action.TURN_ORDER;
             case Keyboard.J: return Action.SCAN_JUMP;
+            case Keyboard.NUMBER_1:
+            case Keyboard.NUMPAD_1:
+            case Keyboard.NUMPAD_2:
+            case Keyboard.NUMPAD_3:
+            case Keyboard.NUMPAD_4: return Action.BLOCKED;
          }
          return null;
+      }
+
+      /** Whether an action exists only on the battle board, not in lists and menus. */
+      public static function battleOnly(action:String):Boolean
+      {
+         return [Action.NEXT, Action.PREV, Action.NEXT_GROUP, Action.PREV_GROUP, Action.FIRST, Action.LAST, Action.DECREASE,
+            Action.INCREASE, Action.ACTIVATE, Action.SPACE, Action.DELETE, Action.BACK].indexOf(action) < 0;
       }
 
       /** The development action for a key press, or null. */

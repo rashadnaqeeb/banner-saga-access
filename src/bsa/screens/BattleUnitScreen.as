@@ -2,9 +2,11 @@ package bsa.screens
 {
    import bsa.battle.Battle;
    import bsa.battle.Units;
+   import bsa.input.Keymap;
    import bsa.ui.Control;
    import bsa.ui.Group;
    import flash.display.Stage;
+   import flash.events.KeyboardEvent;
 
    /** A unit's details, one line each, opened with I on the board; Escape closes it. */
    public class BattleUnitScreen extends Screen
@@ -52,6 +54,17 @@ package bsa.screens
       override public function initialFocus(groups:Vector.<Group>):Object
       {
          return "unit_0";
+      }
+
+      /** The board's keys do nothing here, and the game mustn't get them. */
+      override public function action(e:KeyboardEvent):String
+      {
+         return Keymap.battle(e);
+      }
+
+      override public function perform(action:String):Boolean
+      {
+         return Keymap.battleOnly(action);
       }
 
       override public function build():Vector.<Group>

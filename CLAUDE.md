@@ -84,7 +84,10 @@ running): the game opens in a window with its sound off (its own `sound=false`
 argument) and the mod's speech goes only to the log (`DevMute`, also across mod
 reloads). Dev runs must never reach the user's ears or screen reader. The
 game's `saga_start=<happening>` argument changes where New Game starts
-(`3_vedrfell` reaches a checkpoint save after one conversation).
+(`3_vedrfell` reaches a checkpoint save after one conversation; `bk_tutorial_ludin`,
+`bk_tutorial_rook` and `bk_battle` go to battles); pass it on as
+`devcmd.py launch saga_start=bk_battle`. New games leave test saves: delete them.
+The runtime drops made-up `key` presses of D, E and F.
 
 Never send keystrokes to the desktop (osascript/System Events): the game is
 usually not frontmost and the keys land in whatever app the user is in.
@@ -94,7 +97,8 @@ python3 -I scripts/devcmd.py next next press "wait 1500" dump
 ```
 Commands: `next`, `prev`, `tab`, `shifttab`, `home`, `end`, `left`, `right`,
 `press`, `space`, `delete`, `escape`, `where`, `dump` (buttons and text on screen),
-`tree` (display list, 4 levels), `reload`, `key <name>` (a real key event
+`tree` (display list, 4 levels), `reload`, the battle actions in `Action`
+(`endturn`, `scan`, ...), `win` (kills every enemy), `party <hero ids>`, `key <name>` (a real key event
 inside the game through the mod's and the game's handlers, e.g. `key escape`),
 `wait <ms>`. It prints the new
 `bsa.log` lines, including every spoken line (`say:`). Commands queued after
@@ -115,6 +119,11 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`),
 - `bsa/screens/`: `Screen` (base), `ScreenManager` (every screen is
   registered here; picks the active one), `PanelScreen`, `GenericScreen` and
   the bespoke screens.
+- `bsa/battle/`: battles, modelled on soc-access. `Battle` (live game state and
+  what the player may do), `Grid` (the straightened board, reach, threats),
+  `Cursor` (the tile and how it's spoken), `Scanner`, `Orders` (everything the
+  player can tell a unit to do), `Units` (names and numbers), `Narrator`
+  (events, by comparing polls, plus the log).
 - `bsa/dev/`: `DevCommands` (the command file), `DevDump` (log dumps),
   `DevMute` (silent test runs).
 
@@ -147,8 +156,23 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`),
   buttons grouped by parent), and bespoke `StartScreen`, `OptionsScreen`,
   `AudioOptionsScreen`, `LanguageScreen`, `CreditsScreen`, `HeraldryScreen`,
   `SaveProfileScreen`, `SaveLoadScreen`, `DialogScreen` (every message box:
-  reads title and message, then the first button), plus Difficulty via
+  reads title and message, then the first button), `BattleScreen`,
+  `BattleAttackScreen`, `BattleUnitScreen`, `BattleResultScreen`, `TutorialScreen`, plus Difficulty via
   `PanelScreen`.
+
+### Battles
+- The cursor is the mod's own and is never limited to the movement range; the
+  game's state changes only on an order.
+- North is the game's y - 1 (top right of the screen), east its x + 1.
+- Scripted tutorials (`SceneControllerConfig.restrictInput`) advance on any
+  interact or waypoint event, so never fire one the tutorial doesn't allow
+  (`Battle.mayChoose`, `markedTile`). Their mouse wording is replaced by
+  `tutorial.<token>` strings (`TutorialScreen.REWORDED`).
+- `BattleAbility.getStatChange` is a trial run that sets `board.fake`; only call
+  it when `Battle.canAct`, and ignore everything seen while `fake` is set.
+- Screens can take keys first (`action`, `perform`), move focus
+  (`focusRequest`), stay quiet (`announces`) and queue (`queues`). The first
+  thing said after a key press always interrupts (`Speech.keyPressed`).
 
 ## Localization (hard rule)
 **No English in the code.** Everything the mod speaks comes from `bsa.loc.Loc`:

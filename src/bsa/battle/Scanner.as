@@ -226,9 +226,18 @@ package bsa.battle
          if (Battle.deploying)
          {
             var areas:BattleDeploymentAreas = Grid.deployment(Battle.party.getMember(0));
+            var free:int = 0;
+            var near:TileLocation = null;
             for each (var l:TileLocation in areas.area.locations)
-               if (!Grid.at(l.x, l.y))
-                  out.push({key: "deploy" + l.x + "," + l.y, label: Loc.t("battle.deploy_tile"), x: l.x, y: l.y});
+            {
+               if (Grid.at(l.x, l.y))
+                  continue;
+               free++;
+               if (!near || Math.abs(l.x - originX) + Math.abs(l.y - originY) < Math.abs(near.x - originX) + Math.abs(near.y - originY))
+                  near = l;
+            }
+            if (near)
+               out.push({key: "deploy", label: Loc.t("battle.deploy_tiles", {count: free}), x: near.x, y: near.y});
          }
          return out;
       }

@@ -28,6 +28,7 @@ package bsa.screens
          register(battle);
          register(new BattleAttackScreen(stage, battle));
          register(new BattleUnitScreen(stage, battle));
+         register(new BattleResultScreen(stage));
          register(new TutorialScreen(stage));
          register(new DialogScreen(stage));
       }

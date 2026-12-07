@@ -5,12 +5,14 @@ package bsa.screens
    import bsa.core.Speech;
    import bsa.core.Text;
    import bsa.loc.Loc;
+   import bsa.input.Keymap;
    import bsa.ui.Control;
    import bsa.ui.Group;
    import bsa.ui.UiScan;
    import engine.core.locale.LocaleCategory;
    import flash.display.DisplayObjectContainer;
    import flash.display.Stage;
+   import flash.events.KeyboardEvent;
    import flash.text.TextField;
    import game.view.TutorialLayer;
    import game.view.TutorialTooltip;
@@ -94,6 +96,17 @@ package bsa.screens
          said = t;
          if (t)
             Speech.say(textOf(t), true);
+      }
+
+      /** The board's keys do nothing here, and the game mustn't get them. */
+      override public function action(e:KeyboardEvent):String
+      {
+         return Keymap.battle(e);
+      }
+
+      override public function perform(action:String):Boolean
+      {
+         return Keymap.battleOnly(action);
       }
 
       override public function build():Vector.<Group>

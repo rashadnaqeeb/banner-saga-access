@@ -340,7 +340,11 @@ package bsa.ui
                activate();
                return true;
             case Action.DELETE: return remove();
-            case Action.BACK: return screen != null && screen.back();
+            case Action.BACK:
+               if (!screen || !screen.back())
+                  return false;
+               refresh();
+               return true;
          }
          return false;
       }

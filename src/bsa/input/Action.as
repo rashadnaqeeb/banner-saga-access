@@ -83,6 +83,9 @@ package bsa.input
 
       public static const SCAN_PREV_SUB:String = "prevsubcategory";
 
+      /** A key the game would act on behind the mod's back. */
+      public static const BLOCKED:String = "blocked";
+
       public static const SCAN_JUMP:String = "jump";
 
       /** Development: reload the mod from disk. */
