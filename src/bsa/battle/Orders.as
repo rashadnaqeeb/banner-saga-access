@@ -273,7 +273,7 @@ package bsa.battle
          Speech.say(Loc.list([name, Loc.t("battle.choose_target", {count: list.length}), cursor.describe()]));
       }
 
-      /** The 2 key: the first ability, or the one after the one being aimed. */
+      /** The ability key: the first ability, or the one after the one being aimed. */
       public function nextAbility():void
       {
          if (!ready())

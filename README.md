@@ -25,14 +25,16 @@ Anywhere in a battle:
 - Page Down and Page Up: scanner results, nearest first. With Ctrl, change category; with Shift, subcategory.
 - Space: the acting unit.
 - Comma and Period: your next unit, the next enemy. With Shift, the previous one.
-- A or 3: the next target in range. With Shift, the previous one.
-- 2: use an ability. Minus and Equals change its rank once it's aimed.
+- A: the next target in range. With Shift, the previous one.
+- Q: use an ability. Again: the next one. Minus and Equals change its rank once it's aimed.
 - W: set a waypoint.
-- E or 4, twice: rest, end the turn, or start the battle.
-- H or 0: blow the horn.
+- E, twice: rest, end the turn, or start the battle.
+- H: blow the horn.
 - S: who could attack this tile or unit.
 - I: the unit's details.
 - T: the turn order.
+
+The game's own number keys also work: 2 for Q, 3 for A, 4 for E and 0 for H.
 
 In the attack menu, Up and Down choose the attack, Left and Right its
 willpower, and Enter attacks.

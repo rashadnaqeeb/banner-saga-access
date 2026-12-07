@@ -24,14 +24,15 @@ package bsa.input
     *   Page Down / Up     scanner: next / previous result; Ctrl category, Shift subcategory
     *   Space              the acting unit
     *   , and .            next of your units / enemies, in turn order; with Shift, previous
-    *   A or 3             next target in range; with Shift, previous
-    *   2                  use an ability (again: the next one); - and = change its rank
+    *   A                  next target in range; with Shift, previous
+    *   Q                  use an ability (again: the next one); - and = change its rank
     *   W                  set a waypoint
-    *   E or 4             rest, end the turn, or start the battle; press twice
-    *   H or 0             blow the horn
+    *   E                  rest, end the turn, or start the battle; press twice
+    *   H                  blow the horn
     *   S                  who could attack this tile
     *   I                  the unit's details
     *   T                  the turn order
+    * The game's own 2, 3, 4 and 0 also work, for Q, A, E and H.
     *
     *   Ctrl+Shift+R       reload the mod (development)
     *   Ctrl+Shift+D       log the screen (development)
@@ -85,6 +86,7 @@ package bsa.input
             case Keyboard.PERIOD: return e.shiftKey ? Action.PREV_ENEMY : Action.NEXT_ENEMY;
             case Keyboard.A:
             case Keyboard.NUMBER_3: return e.shiftKey ? Action.PREV_TARGET : Action.NEXT_TARGET;
+            case Keyboard.Q:
             case Keyboard.NUMBER_2: return Action.ABILITY;
             case Keyboard.EQUAL: return Action.RANK_UP;
             case Keyboard.MINUS: return Action.RANK_DOWN;
