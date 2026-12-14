@@ -111,9 +111,8 @@ package bsa.screens
       }
 
       /**
-       * Says what changes on the travel bar: a new day, supplies used up,
-       * people lost. Changes made while a conversation covers the scene are
-       * said on coming back to it.
+       * Says what changes on the travel bar while the scene is showing: a
+       * new day, supplies used up, people lost.
        */
       override public function tick():void
       {
@@ -127,7 +126,7 @@ package bsa.screens
          var now:Object = values(t);
          var before:Object = seen;
          seen = now;
-         if (!before || !isActive())
+         if (!before || !showing)
             return;
          var parts:Array = [];
          for each (var token:String in STATS)

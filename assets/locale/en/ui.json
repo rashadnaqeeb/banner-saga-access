@@ -82,6 +82,13 @@
   "details.equipped_now": "Equipped {item}",
   "details.unequipped": "Took off {item}",
 
+  "market.buy": "Buy supplies",
+  "market.amount": "{supplies} for {renown} renown",
+  "market.none": "Buying none",
+  "market.no_more": "Can't buy more",
+  "market.line": "{label} {value}",
+  "market.price": "{price} renown",
+
   "news.saga3_steam": "The Banner Saga 3 on Steam",
   "news.stoic_store": "Stoic store",
   "news.discord": "The Banner Saga Discord",

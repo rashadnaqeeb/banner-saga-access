@@ -47,6 +47,9 @@ package bsa.screens
       /** Choosing an item for the hero, rather than the page itself. */
       private var picking:Boolean;
 
+      /** Just back from choosing an item. */
+      private var returning:Boolean;
+
       public function HeroDetailsScreen(stage:Stage)
       {
          super(stage);
@@ -105,6 +108,14 @@ package bsa.screens
       override public function initialFocus(groups:Vector.<Group>):Object
       {
          return picking ? null : KILLS;
+      }
+
+      /** Coming back from the items goes quietly to the item line, which has just been spoken. */
+      override public function announces(previous:Screen):Boolean
+      {
+         var quiet:Boolean = returning;
+         returning = false;
+         return !quiet;
       }
 
       override public function build():Vector.<Group>
@@ -313,7 +324,7 @@ package bsa.screens
       {
          if (i.owner == who)
          {
-            picking = false;
+            donePicking();
             return;
          }
          var rank:int = int(who.stats.getValue(StatType.RANK)) - 1;
@@ -325,7 +336,7 @@ package bsa.screens
          }
          Game.config.saga.caravan.legend.putItemOnEntity(who, i);
          refreshItem(who);
-         picking = false;
+         donePicking();
          Speech.say(Loc.t("details.equipped_now", {item: itemName(i)}));
       }
 
@@ -338,8 +349,16 @@ package bsa.screens
          Game.config.saga.caravan.legend.items.addItem(i);
          who.defItem = null;
          refreshItem(who);
-         picking = false;
+         donePicking();
          Speech.say(Loc.t("details.unequipped", {item: itemName(i)}));
+      }
+
+      /** Back to the hero's page, on the item line. */
+      private function donePicking():void
+      {
+         picking = false;
+         returning = true;
+         focusRequest = ITEM;
       }
 
       /** The game's item slot shows what the hero holds now. */
@@ -376,7 +395,7 @@ package bsa.screens
       {
          if (picking)
          {
-            picking = false;
+            donePicking();
             return true;
          }
          var p:GuiProvingGrounds = HeroesScreen.pg;

@@ -22,6 +22,8 @@ package bsa.screens
          register(new HeroesScreen(stage));
          register(new HeroDetailsScreen(stage));
          register(new AbilitiesScreen(stage));
+         register(new BioScreen(stage));
+         register(new MarketScreen(stage));
          register(new OptionsScreen(stage));
          register(new AudioOptionsScreen(stage));
          register(new PanelScreen(stage, GuiSagaOptionsDifficulty, "options_difficulty", "$difficulty"));
