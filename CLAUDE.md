@@ -152,7 +152,8 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   shows is replaced (`instance`).
 - `Control`: id (identity across rebuilds, usually the game object), `Role`,
   live label/value/selected/enabled, activate (Enter), remove (Delete), adjust (Left/Right),
-  tooltip (always spoken last). `Control.fromButton` reads role and state from a
+  tooltip (always spoken last), `leaves` (activating it takes the player
+  elsewhere, so when it vanishes focus moves to a neighbour silently). `Control.fromButton` reads role and state from a
   `ButtonWithIndex`: `isToggle` + `canToggleUp` = checkbox, `isToggle` alone =
   radio button, `buttonTooltipText` = description. `Control.close` is a
   panel's X button, labelled with the game's "close".

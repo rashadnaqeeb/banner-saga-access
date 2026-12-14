@@ -188,6 +188,7 @@ package bsa.screens
          {
             p.controller.landscapeController.performLandscapeClick(def);
          };
+         c.leaves = true;
          return c;
       }
 
@@ -224,6 +225,7 @@ package bsa.screens
                talk.asAny = 0;
             Game.config.saga.triggerTalk(who.id);
          };
+         c.leaves = true;
          return c;
       }
 

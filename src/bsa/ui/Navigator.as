@@ -63,6 +63,9 @@ package bsa.ui
 
       private var pendingPolls:int = 0;
 
+      /** A control that leaves (Control.leaves), activated by the last key press. */
+      private var leaving:Object;
+
       /** The key held down, or 0, and when it last reported. */
       private var heldKey:uint = 0;
 
@@ -147,7 +150,14 @@ package bsa.ui
             return false;
          }
          screen.focused = focusId;
-         if (focusId != before && current)
+         // What was just picked is gone because it was picked: what comes
+         // next is announced when it arrives, not the neighbour.
+         if (leaving != null && before == leaving && focusId != before)
+         {
+            leaving = null;
+            hover(true);
+         }
+         else if (focusId != before && current)
          {
             hover(true);
             say(false);
@@ -197,6 +207,7 @@ package bsa.ui
          screen = next;
          instance = screen ? screen.instance : null;
          pendingSelect = null;
+         leaving = null;
          focusId = screen ? memory[screen.key] : null;
          gi = ci = 0;
          groups = screen ? screen.build() : new Vector.<Group>();
@@ -337,6 +348,7 @@ package bsa.ui
             return;
          }
          Speech.keyPressed();
+         leaving = null;
          try
          {
             // A screen that changed under the key has been announced, and
@@ -575,6 +587,8 @@ package bsa.ui
             return;
          }
          Log.info("activate " + c.label());
+         if (c.leaves)
+            leaving = c.id;
          c.activate();
          // Speak the new state of controls that stay put when activated.
          if (c.role == Role.EDIT)

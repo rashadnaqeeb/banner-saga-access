@@ -31,6 +31,13 @@ package bsa.ui
       /** Enter. */
       public var activate:Function;
 
+      /**
+       * Activating it takes the player elsewhere (a place in a scene), so it
+       * vanishes while the next thing loads: focus then moves to a
+       * neighbour without saying it.
+       */
+      public var leaves:Boolean;
+
       /** Delete: asks the game to delete what the control stands for. Null when it can't be. */
       public var remove:Function;
 
