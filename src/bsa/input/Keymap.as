@@ -13,6 +13,8 @@ package bsa.input
     *   Enter              activate
     *   Space              activate, in dialogs only
     *   Delete / Backspace delete the focused item (saves)
+    *   Shift+Up / Down    move the focused item earlier / later (the battle party)
+    *   Page Down / Up     next / previous (the hero in the details page)
     *   Escape             back
     *
     * In battles, on the board:
@@ -46,8 +48,10 @@ package bsa.input
             return null;
          switch (e.keyCode)
          {
-            case Keyboard.DOWN: return Action.NEXT;
-            case Keyboard.UP: return Action.PREV;
+            case Keyboard.DOWN: return e.shiftKey ? Action.MOVE_DOWN : Action.NEXT;
+            case Keyboard.UP: return e.shiftKey ? Action.MOVE_UP : Action.PREV;
+            case Keyboard.PAGE_DOWN: return Action.PAGE_NEXT;
+            case Keyboard.PAGE_UP: return Action.PAGE_PREV;
             case Keyboard.TAB: return e.shiftKey ? Action.PREV_GROUP : Action.NEXT_GROUP;
             case Keyboard.HOME: return Action.FIRST;
             case Keyboard.END: return Action.LAST;
@@ -114,7 +118,8 @@ package bsa.input
       public static function battleOnly(action:String):Boolean
       {
          return [Action.NEXT, Action.PREV, Action.NEXT_GROUP, Action.PREV_GROUP, Action.FIRST, Action.LAST, Action.DECREASE,
-            Action.INCREASE, Action.ACTIVATE, Action.SPACE, Action.DELETE, Action.BACK].indexOf(action) < 0;
+            Action.INCREASE, Action.ACTIVATE, Action.SPACE, Action.DELETE, Action.BACK, Action.MOVE_UP, Action.MOVE_DOWN,
+            Action.PAGE_NEXT, Action.PAGE_PREV].indexOf(action) < 0;
       }
 
       /** Whether holding an action's key down mustn't do it again: it would confirm itself. */

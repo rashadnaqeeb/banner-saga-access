@@ -30,6 +30,12 @@ package bsa.input
       public static const DELETE:String = "delete";
 
       public static const BACK:String = "escape";
+      /** Shift+Up / Shift+Down: move the focused item earlier or later; plain Up / Down where nothing moves. */
+      public static const MOVE_UP:String = "moveup";
+      public static const MOVE_DOWN:String = "movedown";
+      /** Page Down / Page Up outside battles: the next or previous of something (heroes in their details). */
+      public static const PAGE_NEXT:String = "pagedown";
+      public static const PAGE_PREV:String = "pageup";
 
       /* Battles; the keys are in Keymap.battle. */
 

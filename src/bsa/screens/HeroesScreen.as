@@ -1,0 +1,307 @@
+package bsa.screens
+{
+   import bsa.core.Game;
+   import bsa.core.Speech;
+   import bsa.core.Text;
+   import bsa.input.Action;
+   import bsa.loc.Loc;
+   import bsa.ui.Control;
+   import bsa.ui.Group;
+   import bsa.ui.Role;
+   import bsa.ui.UiScan;
+   import engine.entity.def.IEntityDef;
+   import engine.entity.def.IEntityListDef;
+   import engine.entity.def.ILegend;
+   import engine.entity.def.IPartyDef;
+   import engine.stat.def.StatType;
+   import flash.display.DisplayObjectContainer;
+   import flash.display.Stage;
+   import game.gui.ButtonWithIndex;
+   import game.gui.GuiCharacterIconSlots;
+   import game.gui.GuiRoster;
+   import game.gui.GuiRosterEvent;
+   import game.gui.IGuiCharacterIconSlot;
+   import game.gui.page.HeroesPage;
+   import game.gui.pages.GuiProvingGrounds;
+
+   /**
+    * The Heroes tent: the battle party in turn order, then every hero.
+    * Enter opens a hero's details (HeroDetailsScreen). Space adds a hero to
+    * the end of the party or takes them out, Delete takes a party member
+    * out, and Shift+Up / Shift+Down move a party member earlier or later in
+    * the turn order. The game's paging of the roster is left out.
+    */
+   public class HeroesScreen extends Screen
+   {
+      private static const BACK:Object = {};
+
+      public function HeroesScreen(stage:Stage)
+      {
+         super(stage);
+      }
+
+      override public function get key():String
+      {
+         return "heroes";
+      }
+
+      override public function get priority():int
+      {
+         return 20;
+      }
+
+      override public function get title():String
+      {
+         return Loc.game("heroes");
+      }
+
+      /** Opens on the first of the party. */
+      override public function initialFocus(groups:Vector.<Group>):Object
+      {
+         return groups.length && groups[0].controls.length ? groups[0].controls[0].id : null;
+      }
+
+      public static function get pg():GuiProvingGrounds
+      {
+         var layer:DisplayObjectContainer = UiScan.activeLayer(Game.wrapper.stage);
+         if (!(layer is HeroesPage))
+            return null;
+         var p:GuiProvingGrounds = UiScan.find(layer, GuiProvingGrounds) as GuiProvingGrounds;
+         return UiScan.shown(p) ? p : null;
+      }
+
+      private static function get roster():GuiRoster
+      {
+         var p:GuiProvingGrounds = pg;
+         return p && p.rosterComponent && p.rosterComponent.visible ? p.rosterComponent : null;
+      }
+
+      private static function get legend():ILegend
+      {
+         return Game.config && Game.config.saga && Game.config.saga.caravan ? Game.config.saga.caravan.legend : null;
+      }
+
+      override public function isActive():Boolean
+      {
+         return roster != null && legend != null;
+      }
+
+      override public function build():Vector.<Group>
+      {
+         var groups:Vector.<Group> = new Vector.<Group>();
+         var r:GuiRoster = roster;
+         var l:ILegend = legend;
+         if (!r || !l)
+            return groups;
+         var party:Group = new Group(Loc.game("party"));
+         var row:GuiCharacterIconSlots = r.partyRow;
+         for (var i:int = 0; i < row.numSlots; i++)
+            party.add(partySlot(r, row.getGuiCharacterIconSlot(i), i));
+         groups.push(party);
+         var all:Group = new Group(Loc.game("roster"));
+         var list:IEntityListDef = l.roster;
+         for (var n:int = 0; n < list.numEntityDefs; n++)
+         {
+            var who:IEntityDef = list.getEntityDef(n);
+            if (who && who.combatant)
+               all.add(rosterHero(r, who));
+         }
+         groups.push(all);
+         var bar:Group = new Group();
+         var p:GuiProvingGrounds = pg;
+         bar.add(Control.text(p.renown, function():String
+         {
+            return Loc.t("scene.stat", {name: Loc.game("renown"), value: Text.clean(UiScan.label(p.renown))});
+         }));
+         var town:ButtonWithIndex = p.getChildByName("button_town") as ButtonWithIndex;
+         if (town && town.visible)
+         {
+            var back:Control = Control.fromButton(town, function():String
+            {
+               return Loc.game("exit");
+            });
+            back.id = BACK;
+            bar.add(back);
+         }
+         groups.push(bar);
+         return groups;
+      }
+
+      /** "Gunnulf, Rank 1 Warhawk", and injured if so. */
+      public static function describe(who:IEntityDef):String
+      {
+         var rank:int = int(who.stats.getValue(StatType.RANK)) - 1;
+         return Loc.list([Text.clean(who.name),
+            Loc.t("heroes.rank", {rank: Loc.game("rank"), number: rank, cls: Text.clean(who.entityClass.name)}),
+            who.isInjured ? Loc.t("heroes.injured") : null]);
+      }
+
+      private function partySlot(r:GuiRoster, slot:IGuiCharacterIconSlot, index:int):Control
+      {
+         var c:Control = new Control(slot, function():String
+         {
+            var who:IEntityDef = slot.character;
+            return Loc.t("heroes.slot", {number: index + 1, hero: who ? describe(who) : Loc.t("heroes.empty")});
+         });
+         c.role = Role.TEXT;
+         c.activate = function():void
+         {
+            if (slot.character)
+               slot.press();
+         };
+         c.remove = function():void
+         {
+            take(r, slot.character);
+         };
+         return c;
+      }
+
+      private function rosterHero(r:GuiRoster, who:IEntityDef):Control
+      {
+         var c:Control = new Control(who, function():String
+         {
+            return describe(who);
+         });
+         c.role = Role.TEXT;
+         c.value = function():String
+         {
+            var at:int = legend.party.getMemberIndex(who.id);
+            return at >= 0 ? Loc.t("heroes.in_party", {number: at + 1}) : null;
+         };
+         c.activate = function():void
+         {
+            details(r, who);
+         };
+         c.remove = function():void
+         {
+            take(r, who);
+         };
+         return c;
+      }
+
+      /** Opens a hero's details as clicking their icon does. */
+      private static function details(r:GuiRoster, who:IEntityDef):void
+      {
+         var slot:IGuiCharacterIconSlot = shownSlot(r, who);
+         if (slot)
+            slot.press();
+         else
+            r.dispatchEvent(new GuiRosterEvent(GuiRosterEvent.DISPLAY_CHARACTER_DETAILS, who, null));
+      }
+
+      /** The hero's icon in the roster rows, when the game shows it. */
+      private static function shownSlot(r:GuiRoster, who:IEntityDef):IGuiCharacterIconSlot
+      {
+         for (var row:int = 0; ; row++)
+         {
+            var icons:GuiCharacterIconSlots = r.getRosterRow(row);
+            if (!icons)
+               return null;
+            if (!icons.visible)
+               continue;
+            for (var i:int = 0; i < icons.numSlots; i++)
+            {
+               var s:IGuiCharacterIconSlot = icons.getGuiCharacterIconSlot(i);
+               if (s && s.character == who && s.movieClip.visible)
+                  return s;
+            }
+         }
+         return null;
+      }
+
+      override public function perform(action:String):Boolean
+      {
+         var r:GuiRoster = roster;
+         if (!r)
+            return false;
+         var who:IEntityDef = focusedHero;
+         switch (action)
+         {
+            case Action.SPACE:
+               if (!who)
+                  return false;
+               if (legend.party.hasMemberId(who.id))
+                  take(r, who);
+               else
+                  add(r, who);
+               return true;
+            case Action.MOVE_UP:
+            case Action.MOVE_DOWN:
+               return reorder(r, who, action == Action.MOVE_UP ? -1 : 1);
+         }
+         return false;
+      }
+
+      /** The hero focused, in either list. */
+      private function get focusedHero():IEntityDef
+      {
+         if (focused is IEntityDef)
+            return IEntityDef(focused);
+         var slot:IGuiCharacterIconSlot = focused as IGuiCharacterIconSlot;
+         return slot ? slot.character : null;
+      }
+
+      /** Adds a hero to the end of the party, within its size and class limits. */
+      private function add(r:GuiRoster, who:IEntityDef):void
+      {
+         var party:IPartyDef = legend.party;
+         if (party.numMembers >= r.partyRow.numSlots)
+         {
+            Speech.say(Loc.t("heroes.party_full"));
+            return;
+         }
+         var tag:String = who.entityClass.partyTagDisplay;
+         var limit:int = who.entityClass.getPartyTagLimit(legend.roster.classes.meta);
+         var same:int = 0;
+         for (var i:int = 0; i < party.numMembers; i++)
+            if (party.getMember(i).entityClass.partyTagDisplay == tag)
+               same++;
+         if (same >= limit)
+         {
+            Speech.say(Loc.t("heroes.class_full", {count: limit, cls: tag}));
+            return;
+         }
+         if (r.addPartyCharacter(who, null))
+            Speech.say(Loc.t("heroes.added", {name: Text.clean(who.name), number: party.getMemberIndex(who.id) + 1}));
+      }
+
+      /** Takes a hero out of the party; the game says when one is required. */
+      private function take(r:GuiRoster, who:IEntityDef):void
+      {
+         if (!who || !legend.party.hasMemberId(who.id))
+            return;
+         if (r.removePartyCharacter(who))
+            Speech.say(Loc.t("heroes.removed", {name: Text.clean(who.name)}));
+      }
+
+      /** Swaps a party member with the one before or after them, following them with focus. */
+      private function reorder(r:GuiRoster, who:IEntityDef, step:int):Boolean
+      {
+         var party:IPartyDef = legend.party;
+         if (!who || !(focused is IGuiCharacterIconSlot) || !party.hasMemberId(who.id))
+            return false;
+         var at:int = party.getMemberIndex(who.id);
+         var to:int = at + step;
+         if (to < 0 || to >= party.numMembers)
+         {
+            Speech.say(Loc.t(step < 0 ? "heroes.first" : "heroes.last"));
+            return true;
+         }
+         if (!r.addPartyCharacter(who, party.getMember(to)))
+            return true;
+         focusRequest = r.partyRow.getGuiCharacterIconSlot(to);
+         focusQuietly = true;
+         Speech.say(Loc.t("heroes.moved", {name: Text.clean(who.name), number: to + 1}));
+         return true;
+      }
+
+      override public function back():Boolean
+      {
+         var p:GuiProvingGrounds = pg;
+         if (!p)
+            return false;
+         p.back();
+         return true;
+      }
+   }
+}

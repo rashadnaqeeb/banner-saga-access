@@ -59,9 +59,21 @@ package bsa.screens
          if (!layer)
             return null;
          var g:GuiConvoBase = layer is GuiConvoBase ? GuiConvoBase(layer) : UiScan.find(layer, GuiConvoBase) as GuiConvoBase;
-         if (!g || !UiScan.shown(g) || !g.convo || g.convo.finished)
+         if (!g || !UiScan.shown(g) || !g.convo)
             return null;
          return g;
+      }
+
+      /** Ended, but the box is still fading out: nothing more to say. */
+      private function get ended():Boolean
+      {
+         var g:GuiConvoBase = gui;
+         return !g || g.convo.finished || g.convo.readyToFinish;
+      }
+
+      override public function get loading():Boolean
+      {
+         return ended;
       }
 
       override public function isActive():Boolean
@@ -88,7 +100,8 @@ package bsa.screens
 
       override public function tick():void
       {
-         update(gui);
+         if (!ended)
+            update(gui);
       }
 
       /**
@@ -145,7 +158,7 @@ package bsa.screens
       {
          var groups:Vector.<Group> = new Vector.<Group>();
          var g:GuiConvoBase = gui;
-         if (!g)
+         if (!g || ended)
             return groups;
          update(g);
          // Nothing until the first line is up, so it's heard first.

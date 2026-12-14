@@ -344,7 +344,8 @@ package bsa.ui
          if (perform(action))
             return true;
          return [Action.NEXT, Action.PREV, Action.NEXT_GROUP, Action.PREV_GROUP, Action.FIRST, Action.LAST,
-            Action.DECREASE, Action.INCREASE, Action.ACTIVATE, Action.SPACE, Action.DELETE, Action.BACK].indexOf(action) >= 0;
+            Action.DECREASE, Action.INCREASE, Action.ACTIVATE, Action.SPACE, Action.DELETE, Action.BACK, Action.MOVE_UP, Action.MOVE_DOWN,
+            Action.PAGE_NEXT, Action.PAGE_PREV].indexOf(action) >= 0;
       }
 
       /** Returns false when the action is left to the game. */
@@ -357,8 +358,10 @@ package bsa.ui
          }
          switch (action)
          {
-            case Action.NEXT: move(1); return true;
-            case Action.PREV: move(-1); return true;
+            case Action.NEXT:
+            case Action.MOVE_DOWN: move(1); return true;
+            case Action.PREV:
+            case Action.MOVE_UP: move(-1); return true;
             case Action.NEXT_GROUP: group(1); return true;
             case Action.PREV_GROUP: group(-1); return true;
             case Action.FIRST: jump(0); return true;
