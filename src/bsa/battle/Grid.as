@@ -1,5 +1,6 @@
 package bsa.battle
 {
+   import bsa.core.Settings;
    import bsa.loc.Loc;
    import engine.ability.def.AbilityDefLevel;
    import engine.battle.ability.def.BattleAbilityDef;
@@ -77,15 +78,16 @@ package bsa.battle
       public static function directions(fromX:int, fromY:int, x:int, y:int):String
       {
          var out:Array = [];
+         var full:Boolean = Settings.on(Settings.LONG_DIRECTIONS);
          if (y < fromY)
-            out.push(Loc.t("battle.north", {count: fromY - y}));
+            out.push(full ? Loc.t("battle.north_long", {count: fromY - y}) : Loc.t("battle.north", {count: fromY - y}));
          if (y > fromY)
-            out.push(Loc.t("battle.south", {count: y - fromY}));
+            out.push(full ? Loc.t("battle.south_long", {count: y - fromY}) : Loc.t("battle.south", {count: y - fromY}));
          if (x > fromX)
-            out.push(Loc.t("battle.east", {count: x - fromX}));
+            out.push(full ? Loc.t("battle.east_long", {count: x - fromX}) : Loc.t("battle.east", {count: x - fromX}));
          if (x < fromX)
-            out.push(Loc.t("battle.west", {count: fromX - x}));
-         return out.length ? out.join(" ") : Loc.t("battle.here");
+            out.push(full ? Loc.t("battle.west_long", {count: fromX - x}) : Loc.t("battle.west", {count: fromX - x}));
+         return out.length ? Loc.list(out) : Loc.t("battle.here");
       }
 
       /** The way to the nearest of a rectangle's tiles. */

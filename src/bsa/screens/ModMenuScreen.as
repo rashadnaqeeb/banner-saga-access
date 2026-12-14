@@ -64,7 +64,10 @@ package bsa.screens
          var announce:Group = new Group(Loc.t("mod_menu.announce"));
          for each (var key:String in Settings.ANNOUNCE)
             announce.add(toggle(key));
-         return Vector.<Group>([announce]);
+         var battle:Group = new Group(Loc.t("mod_menu.battle"));
+         for each (key in Settings.BATTLE)
+            battle.add(toggle(key));
+         return Vector.<Group>([announce, battle]);
       }
 
       private function toggle(key:String):Control

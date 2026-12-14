@@ -6,8 +6,7 @@ package bsa.core
 
    /**
     * The player's mod settings, kept in bsa_settings.json next to bsa.log.
-    * Every setting is on until the player turns it off; only changes are
-    * written.
+    * Settings are on unless listed in OFF, until the player changes them.
     */
    public class Settings
    {
@@ -25,6 +24,14 @@ package bsa.core
       public static const DESCRIPTION:String = "description";
 
       public static const ANNOUNCE:Array = [ROLE, VALUE, SELECTED, UNAVAILABLE, POSITION, DESCRIPTION];
+
+      /** Battle directions as words ("3 north") rather than letters ("3n"). */
+      public static const LONG_DIRECTIONS:String = "long_directions";
+
+      public static const BATTLE:Array = [LONG_DIRECTIONS];
+
+      /** Settings that start off. */
+      private static const OFF:Array = [LONG_DIRECTIONS];
 
       private static var values:Object = {};
 
@@ -55,7 +62,7 @@ package bsa.core
 
       public static function on(key:String):Boolean
       {
-         return values[key] !== false;
+         return key in values ? values[key] == true : OFF.indexOf(key) < 0;
       }
 
       public static function toggle(key:String):void

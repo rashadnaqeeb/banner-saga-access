@@ -14,7 +14,8 @@ done yet.
 - F1: the keys that work where you are, one group per kind. F1 or Escape closes it.
 - Ctrl+M: the mod's settings. For now these choose which parts of a control
   are spoken: its type, value, selected state, unavailable state, position
-  and description. Ctrl+M or Escape closes them.
+  and description; and, for battles, Long directions ("3 north, 4 west"
+  rather than "3n, 4w", off by default). Ctrl+M or Escape closes them.
 
 ## Outside battles
 
