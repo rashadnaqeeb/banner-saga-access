@@ -40,6 +40,9 @@ package bsa.screens
       /** Continue was pressed and its button is gone: focus waits there for what comes next. */
       private var advancing:Boolean;
 
+      /** Answers were showing at the last build. */
+      private var offering:Boolean;
+
       private static const ADVANCE:Object = {};
 
       public function ConvoScreen(stage:Stage)
@@ -129,6 +132,7 @@ package bsa.screens
             lines = [];
             shown = null;
             answered = null;
+            offering = false;
          }
          var chosen:ConvoOptionDef = convo.selectedOption;
          if (chosen && chosen != answered)
@@ -185,6 +189,7 @@ package bsa.screens
          if (current && !current.answer && next && list.controls.length)
             list.controls[list.controls.length - 1].activate = function():void
             {
+               advancing = true;
                next.press();
             };
          var first:Control;
@@ -199,12 +204,19 @@ package bsa.screens
                   first ||= added;
                }
             }
-         // Answers came up for the same line: they're what comes next.
-         if (advancing && first)
+         // Answers came up for the line already heard (after Continue, Enter
+         // on the line, or the game's own key): focus and read the first.
+         // Answers that come with a new line wait below it, as the line is spoken.
+         var line:Object = lines[lines.length - 1];
+         var heard:Boolean = g._text && g._text.visible && Text.clean(g._text.text) == shown;
+         if (first && !offering && heard && focusRequest == null
+            && (advancing || focused == line || focused == ADVANCE))
          {
             advancing = false;
             focusRequest = first.id;
+            focusQuietly = false;
          }
+         offering = first != null;
          if (next || advancing)
          {
             // End does what Continue does, and can lead on to more.
