@@ -65,7 +65,6 @@
   "heroes.injured": "injured",
   "heroes.slot": "{number}, {hero}",
   "heroes.empty": "empty",
-  "heroes.in_party": "in party, {number}",
   "heroes.party_full": "Party full",
   "heroes.class_full": "{cls} limit reached, {count}",
   "heroes.added": "{name} added, {number}",

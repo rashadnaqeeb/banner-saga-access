@@ -27,7 +27,7 @@ package bsa.screens
    import game.gui.pages.GuiProvingGrounds;
 
    /**
-    * The Heroes tent: the battle party in turn order, then every hero.
+    * The Heroes tent: the battle party in turn order, then the heroes not in it.
     * Enter opens a hero's details (HeroDetailsScreen). Space adds a hero to
     * the end of the party or takes them out, Delete takes a party member
     * out, and Shift+Up / Shift+Down move a party member earlier or later in
@@ -102,13 +102,8 @@ package bsa.screens
             party.add(partySlot(r, row.getGuiCharacterIconSlot(i), i));
          groups.push(party);
          var all:Group = new Group(Loc.game("roster"));
-         var list:IEntityListDef = l.roster;
-         for (var n:int = 0; n < list.numEntityDefs; n++)
-         {
-            var who:IEntityDef = list.getEntityDef(n);
-            if (who && who.combatant)
-               all.add(rosterHero(r, who));
-         }
+         for each (var who:IEntityDef in benched(l))
+            all.add(rosterHero(r, who));
          groups.push(all);
          var bar:Group = new Group();
          var p:GuiProvingGrounds = pg;
@@ -138,6 +133,20 @@ package bsa.screens
          }
          groups.push(bar);
          return groups;
+      }
+
+      /** The heroes who could fight but aren't in the party, in roster order. */
+      private static function benched(l:ILegend):Vector.<IEntityDef>
+      {
+         var out:Vector.<IEntityDef> = new Vector.<IEntityDef>();
+         var list:IEntityListDef = l.roster;
+         for (var n:int = 0; n < list.numEntityDefs; n++)
+         {
+            var who:IEntityDef = list.getEntityDef(n);
+            if (who && who.combatant && !l.party.hasMemberId(who.id))
+               out.push(who);
+         }
+         return out;
       }
 
       /** "Gunnulf, Rank 1 Warhawk", and injured if so. */
@@ -176,18 +185,9 @@ package bsa.screens
             return describe(who);
          });
          c.role = Role.TEXT;
-         c.value = function():String
-         {
-            var at:int = legend.party.getMemberIndex(who.id);
-            return at >= 0 ? Loc.t("heroes.in_party", {number: at + 1}) : null;
-         };
          c.activate = function():void
          {
             details(r, who);
-         };
-         c.remove = function():void
-         {
-            take(r, who);
          };
          return c;
       }
@@ -281,8 +281,24 @@ package bsa.screens
             Speech.say(Loc.t("heroes.class_full", {count: limit, cls: tag}));
             return;
          }
-         if (r.addPartyCharacter(who, null))
-            Speech.say(Loc.t("heroes.added", {name: Text.clean(who.name), number: party.getMemberIndex(who.id) + 1}));
+         // Added from the roster, they leave it: focus goes on to the next
+         // hero there, read after the news.
+         var next:IEntityDef = focused == who ? neighbour(who) : null;
+         if (!r.addPartyCharacter(who, null))
+            return;
+         Speech.say(Loc.t("heroes.added", {name: Text.clean(who.name), number: party.getMemberIndex(who.id) + 1}));
+         if (next)
+            focusRequest = next;
+      }
+
+      /** The hero after this one in the roster list, else the one before. */
+      private function neighbour(who:IEntityDef):IEntityDef
+      {
+         var list:Vector.<IEntityDef> = benched(legend);
+         var at:int = list.indexOf(who);
+         if (at < 0 || list.length < 2)
+            return null;
+         return list[at + 1 < list.length ? at + 1 : at - 1];
       }
 
       /** Takes a hero out of the party; the game says when one is required. */
