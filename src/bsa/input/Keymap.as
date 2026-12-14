@@ -36,6 +36,10 @@ package bsa.input
     *   T                  the turn order
     * The game's own number keys and Ctrl+Left / Right are blocked.
     *
+    * Everywhere:
+    *   F1                 the keys that work here
+    *   Ctrl+M             the mod's settings
+    *
     *   Ctrl+Shift+R       reload the mod (development)
     *   Ctrl+Shift+D       log the screen (development)
     */
@@ -116,6 +120,18 @@ package bsa.input
       public static function once(action:String):Boolean
       {
          return [Action.ACTIVATE, Action.SPACE, Action.END_TURN, Action.HORN].indexOf(action) >= 0;
+      }
+
+      /** The mod's own keys that work over any screen, or null. */
+      public static function global(e:KeyboardEvent):String
+      {
+         if (e.altKey)
+            return null;
+         if (e.keyCode == Keyboard.F1 && !e.ctrlKey && !e.shiftKey)
+            return Action.HELP;
+         if (e.keyCode == Keyboard.M && e.ctrlKey && !e.shiftKey)
+            return Action.MOD_MENU;
+         return null;
       }
 
       /** The development action for a key press, or null. */

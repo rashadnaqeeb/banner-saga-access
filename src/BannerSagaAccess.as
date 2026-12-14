@@ -3,6 +3,7 @@ package
    import bsa.battle.Battle;
    import bsa.core.Game;
    import bsa.core.Log;
+   import bsa.core.Settings;
    import bsa.core.Speech;
    import bsa.dev.DevCommands;
    import bsa.dev.DevDump;
@@ -44,6 +45,7 @@ package
          Log.info("Banner Saga Access loaded");
          Game.init(stage_);
          Loc.init();
+         Settings.load();
          DevMute.load();
          Speech.start();
          Speech.say(Loc.t("mod.loaded"));

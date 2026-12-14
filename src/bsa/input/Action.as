@@ -78,6 +78,12 @@ package bsa.input
 
       public static const SCAN_JUMP:String = "jump";
 
+      /** The keys that work here (F1). */
+      public static const HELP:String = "help";
+
+      /** The mod's settings (Ctrl+M). */
+      public static const MOD_MENU:String = "modmenu";
+
       /** Development: reload the mod from disk. */
       public static const RELOAD:String = "reload";
 

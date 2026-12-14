@@ -109,7 +109,9 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   Loc, Speech, the Navigator and dev commands; `bsaShutdown` undoes every
   hook so a hot reload leaves nothing doubled.
 - `bsa/core/`: `Log`, `Speech` (the helper process), `Game` (the game's
-  wrapper, config and locale), `Text` (whitespace and HTML cleanup).
+  wrapper, config and locale), `Text` (whitespace and HTML cleanup),
+  `Settings` (the player's mod settings, in `bsa_settings.json` next to
+  `bsa.log`).
 - `bsa/loc/Loc`: every spoken string (see Localization).
 - `bsa/input/`: `Action` (navigation action ids, also the dev command
   names) and `Keymap` (which key is which action; the only place keys live).
@@ -118,7 +120,12 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   game's buttons and text on the display list).
 - `bsa/screens/`: `Screen` (base), `ScreenManager` (every screen is
   registered here; picks the active one), `PanelScreen`, `GenericScreen` and
-  the bespoke screens.
+  the bespoke screens. `ModMenuScreen` (Ctrl+M) and `HelpScreen` (F1) sit
+  over everything; the Navigator opens them. F1 lists the screen's
+  `help()` sections, then the list keys that apply to the focused control
+  (unless `listKeys` is false), then the keys that work everywhere: a
+  screen with keys of its own adds them in `help()`. Dev commands `help`
+  and `modmenu` toggle them.
 - `bsa/battle/`: battles, modelled on soc-access. `Battle` (live game state and
   what the player may do), `Grid` (the straightened board, reach, threats),
   `Cursor` (the tile and how it's spoken), `Scanner`, `Orders` (everything the

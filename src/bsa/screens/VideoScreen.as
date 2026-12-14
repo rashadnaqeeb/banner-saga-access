@@ -48,6 +48,16 @@ package bsa.screens
          return page != null;
       }
 
+      override public function get listKeys():Boolean
+      {
+         return false;
+      }
+
+      override public function help():Array
+      {
+         return [{name: Loc.t("help.screen"), lines: [Loc.t("help.skip_video")]}];
+      }
+
       override public function get emptyText():String
       {
          return "";

@@ -9,6 +9,13 @@ battles, conversations, travel, camps and towns, the map, the market and the
 Heroes tent are playable; war battles and the end-of-chapter screens aren't
 done yet.
 
+## Everywhere
+
+- F1: the keys that work where you are, one group per kind. F1 or Escape closes it.
+- Ctrl+M: the mod's settings. For now these choose which parts of a control
+  are spoken: its type, value, selected state, unavailable state, position
+  and description. Ctrl+M or Escape closes them.
+
 ## Outside battles
 
 Lists work the same everywhere: Up and Down move, Tab and Shift+Tab move

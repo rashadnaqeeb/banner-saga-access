@@ -6,6 +6,8 @@ package bsa.ui
    import bsa.input.Keymap;
    import bsa.loc.Loc;
    import bsa.screens.DialogScreen;
+   import bsa.screens.HelpScreen;
+   import bsa.screens.ModMenuScreen;
    import bsa.screens.Screen;
    import bsa.screens.ScreenManager;
    import flash.display.Stage;
@@ -301,6 +303,14 @@ package bsa.ui
             }
             return;
          }
+         var overlay:String = Keymap.global(e);
+         if (overlay)
+         {
+            swallow(e);
+            if (!repeated)
+               toggle(overlay);
+            return;
+         }
          var action:String = screen ? screen.action(e) || Keymap.nav(e) : Keymap.nav(e);
          if (!action)
             return;
@@ -335,9 +345,66 @@ package bsa.ui
          e.preventDefault();
       }
 
+      /** Opens or closes the F1 help or the mod menu, over whatever is showing. */
+      private function toggle(action:String):void
+      {
+         Speech.keyPressed();
+         try
+         {
+            if (action == Action.HELP)
+               HelpScreen.sections = HelpScreen.sections ? null : help();
+            else
+            {
+               ModMenuScreen.open = !ModMenuScreen.open;
+               HelpScreen.sections = null;
+            }
+            refresh();
+         }
+         catch (err:Error)
+         {
+            Log.error("overlay failed", err);
+         }
+      }
+
+      /** The keys that work now: the screen's own, the list keys, and the ones that work everywhere. */
+      private function help():Array
+      {
+         var out:Array = screen ? screen.help() : [];
+         if (!screen || screen.listKeys)
+         {
+            var lines:Array = [];
+            var c:Control = current;
+            var filled:int = 0;
+            for each (var g:Group in groups)
+               if (g.controls.length)
+                  filled++;
+            if (c && groups[gi].controls.length > 1)
+               lines.push(Loc.t("help.up_down"), Loc.t("help.home_end"));
+            if (filled > 1)
+               lines.push(Loc.t("help.tab"));
+            if (c && c.activate != null)
+               lines.push(Loc.t("help.enter"));
+            if (c && c.adjust != null)
+               lines.push(Loc.t("help.left_right"));
+            if (c && screen && screen.spaceActivates)
+               lines.push(Loc.t("help.space"));
+            if (c && c.remove != null)
+               lines.push(Loc.t("help.delete"));
+            lines.push(Loc.t("help.escape"));
+            out.push({name: Loc.t("help.menus"), lines: lines});
+         }
+         out.push({name: Loc.t("help.everywhere"), lines: [Loc.t("help.f1"), Loc.t("help.ctrl_m")]});
+         return out;
+      }
+
       /** Runs an action from the dev command file, as a key press would. */
       public function run(action:String):Boolean
       {
+         if (action == Action.HELP || action == Action.MOD_MENU)
+         {
+            toggle(action);
+            return true;
+         }
          Speech.keyPressed();
          if (refresh())
             return true;

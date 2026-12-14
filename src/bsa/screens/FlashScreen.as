@@ -2,6 +2,7 @@ package bsa.screens
 {
    import bsa.core.Text;
    import bsa.input.Action;
+   import bsa.loc.Loc;
    import bsa.ui.Control;
    import bsa.ui.Group;
    import bsa.ui.UiScan;
@@ -85,6 +86,16 @@ package bsa.screens
       }
 
       /** Enter and Space: the game's own key for moving on, Escape. */
+      override public function get listKeys():Boolean
+      {
+         return false;
+      }
+
+      override public function help():Array
+      {
+         return [{name: Loc.t("help.screen"), lines: [Loc.t("help.next_slide")]}];
+      }
+
       override public function perform(action:String):Boolean
       {
          if (action != Action.ACTIVATE && action != Action.SPACE)

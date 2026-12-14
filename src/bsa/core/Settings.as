@@ -1,0 +1,82 @@
+package bsa.core
+{
+   import flash.filesystem.File;
+   import flash.filesystem.FileMode;
+   import flash.filesystem.FileStream;
+
+   /**
+    * The player's mod settings, kept in bsa_settings.json next to bsa.log.
+    * Every setting is on until the player turns it off; only changes are
+    * written.
+    */
+   public class Settings
+   {
+      /** The parts of a control's announcement the player can silence, in the order they're spoken. */
+      public static const ROLE:String = "role";
+
+      public static const VALUE:String = "value";
+
+      public static const SELECTED:String = "selected";
+
+      public static const UNAVAILABLE:String = "unavailable";
+
+      public static const POSITION:String = "position";
+
+      public static const DESCRIPTION:String = "description";
+
+      public static const ANNOUNCE:Array = [ROLE, VALUE, SELECTED, UNAVAILABLE, POSITION, DESCRIPTION];
+
+      private static var values:Object = {};
+
+      private static function get file():File
+      {
+         return File.applicationStorageDirectory.resolvePath("bsa_settings.json");
+      }
+
+      public static function load():void
+      {
+         values = {};
+         if (!file.exists)
+            return;
+         try
+         {
+            var stream:FileStream = new FileStream();
+            stream.open(file, FileMode.READ);
+            var text:String = stream.readUTFBytes(stream.bytesAvailable);
+            stream.close();
+            values = JSON.parse(text) || {};
+         }
+         catch (e:Error)
+         {
+            Log.error("settings unreadable", e);
+            values = {};
+         }
+      }
+
+      public static function on(key:String):Boolean
+      {
+         return values[key] !== false;
+      }
+
+      public static function toggle(key:String):void
+      {
+         values[key] = !on(key);
+         save();
+      }
+
+      private static function save():void
+      {
+         try
+         {
+            var stream:FileStream = new FileStream();
+            stream.open(file, FileMode.WRITE);
+            stream.writeUTFBytes(JSON.stringify(values));
+            stream.close();
+         }
+         catch (e:Error)
+         {
+            Log.error("settings not saved", e);
+         }
+      }
+   }
+}

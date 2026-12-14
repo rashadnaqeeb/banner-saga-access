@@ -386,6 +386,11 @@ package bsa.screens
          }
       }
 
+      override public function help():Array
+      {
+         return picking ? [] : [{name: title, lines: [Loc.t("help.page_hero")]}];
+      }
+
       override public function perform(action:String):Boolean
       {
          var d:GuiPgDetails = details;

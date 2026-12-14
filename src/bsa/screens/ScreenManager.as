@@ -49,6 +49,8 @@ package bsa.screens
          register(new TutorialScreen(stage));
          register(new LoadingScreen(stage));
          register(new DialogScreen(stage));
+         register(new ModMenuScreen(stage));
+         register(new HelpScreen(stage));
       }
 
       public function register(s:Screen):void

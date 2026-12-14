@@ -132,6 +132,22 @@ package bsa.screens
          return null;
       }
 
+      /**
+       * The screen's own keys for the F1 help, as sections of already
+       * localized lines: [{name, lines}]. The usual list keys are added
+       * after them unless listKeys is false.
+       */
+      public function help():Array
+      {
+         return [];
+      }
+
+      /** Whether the usual list keys (Up and Down, Tab, Enter...) apply here, for the F1 help. */
+      public function get listKeys():Boolean
+      {
+         return true;
+      }
+
       public function isActive():Boolean
       {
          return false;

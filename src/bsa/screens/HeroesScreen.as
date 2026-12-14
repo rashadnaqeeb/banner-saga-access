@@ -222,6 +222,13 @@ package bsa.screens
          return null;
       }
 
+      override public function help():Array
+      {
+         if (!focusedHero)
+            return [];
+         return [{name: title, lines: [Loc.t("help.party_toggle"), Loc.t("help.party_move")]}];
+      }
+
       override public function perform(action:String):Boolean
       {
          var r:GuiRoster = roster;
