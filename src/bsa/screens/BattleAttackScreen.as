@@ -27,7 +27,10 @@ package bsa.screens
       /** Willpower added to each attack, by ability tag name. */
       private var stars:Object = {};
 
+      /** The target and turn the willpower was added for: another attacker starts afresh. */
       private var starsFor:IBattleEntity;
+
+      private var starsTurn:Object;
 
       public function BattleAttackScreen(stage:Stage, battle:BattleScreen)
       {
@@ -109,9 +112,10 @@ package bsa.screens
 
       override public function build():Vector.<Group>
       {
-         if (starsFor != battle.target)
+         if (starsFor != battle.target || starsTurn != Battle.turn)
          {
             starsFor = battle.target;
+            starsTurn = Battle.turn;
             stars = {};
          }
          var g:Group = new Group();
