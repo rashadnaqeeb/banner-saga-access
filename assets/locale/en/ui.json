@@ -299,7 +299,6 @@
   "battle.bonus_gained": "{names} affected by {source}, {change} {stat}",
   "battle.bonus_change": "{names}: {source}, {change} {stat}",
   "battle.bonus": "bonus",
-  "battle.response": "{name}'s {ability}",
   "battle.effect_on": "{name} affected by {effects}",
   "battle.effect_off": "{effects} ends on {name}",
   "battle.objective_done": "Objective complete: {name}",

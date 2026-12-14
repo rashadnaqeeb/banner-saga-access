@@ -296,6 +296,20 @@ package bsa.battle
          return {name: all.length ? Loc.andList(all) : Loc.t("battle.bonus"), how: "same"};
       }
 
+      /**
+       * The name of an ability set off by another. Responses often have none
+       * of their own; they're named after the passive behind them
+       * (abl_returnthefavor_response is pas_returnthefavor, Return the Favor).
+       */
+      private static function responseName(id:String, name:String):String
+      {
+         if (Units.named(name))
+            return Text.plain(name);
+         var m:Array = id ? id.match(/^_?abl_(.+?)(_response)?$/) : null;
+         var passive:String = m ? Game.locale.translate(LocaleCategory.ABILITY, "pas_" + m[1], true) : null;
+         return Units.named(passive) ? Text.plain(passive) : null;
+      }
+
       private function objectives():void
       {
          if (!board._scenario)
@@ -390,8 +404,9 @@ package bsa.battle
                say(Loc.t(targets.length ? "battle.uses_on" : "battle.uses",
                   {name: who, ability: Text.plain(a.def.name), target: Loc.andList(targets)}));
             // Set off by something else: Return the Favor answering an attack.
-            else if (a.parent && Units.named(a.def.name))
-               say(Loc.t("battle.response", {name: who, ability: Text.plain(a.def.name)}));
+            else if (a.parent && responseName(a.def.id, a.def.name))
+               say(Loc.t(targets.length ? "battle.uses_on" : "battle.uses",
+                  {name: who, ability: responseName(a.def.id, a.def.name), target: Loc.andList(targets)}));
          }
          catch (err:Error)
          {
