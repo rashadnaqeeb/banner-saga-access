@@ -126,7 +126,7 @@ package bsa.screens
          return false;
       }
 
-      /** What to say when the screen has nothing to move to, or null for the usual. */
+      /** What to say when the screen has nothing to move to (empty for silence), or null for the usual. */
       public function get emptyText():String
       {
          return null;

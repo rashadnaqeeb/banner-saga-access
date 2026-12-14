@@ -404,7 +404,7 @@ package bsa.ui
       /** Nothing to move to: say why, as silence would sound like the game had stopped. */
       private function empty():void
       {
-         if (screen && screen.emptyText)
+         if (screen && screen.emptyText != null)
             Speech.say(screen.emptyText);
          else
             Speech.say(screen && screen.loading || UiScan.loading() ? Loc.t("nav.loading") : Loc.t("nav.empty"));

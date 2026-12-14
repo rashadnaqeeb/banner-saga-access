@@ -108,10 +108,10 @@ package bsa.screens
          return p && (!p.scene || !p.scene.ready || p.wiping);
       }
 
-      /** A cutscene: nothing to choose until it ends. */
+      /** A cutscene: nothing to choose until it ends, and nothing said for the keys. */
       override public function get emptyText():String
       {
-         return loading ? null : Loc.t("scene.cutscene");
+         return loading ? null : "";
       }
 
       /** Silent while the scene loads, then announced afresh once it's ready. */

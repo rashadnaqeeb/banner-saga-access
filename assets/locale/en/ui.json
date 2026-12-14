@@ -42,7 +42,6 @@
   "caravan.day": "Day {day}",
   "caravan.up": "{name} {value}, up {change}",
   "caravan.down": "{name} {value}, down {change}",
-  "scene.cutscene": "The scene is playing",
   "scene.talk": "Talk to {name}",
 
   "map.caravan": "Your caravan, nearest {place}",
