@@ -16,9 +16,9 @@ package bsa.story
    public class Scenery
    {
       /**
-       * Said without F2: only the serpent's stage, which opens chapter 5 (a
-       * conversation backdrop, see ConvoScreen). Settlements are F2 only:
-       * they come back after every battle and visit.
+       * Said without F2: the serpent's stage, which opens chapter 5 (a
+       * conversation backdrop, see ConvoScreen), and godstones (GODSTONE).
+       * Settlements are F2 only: they come back after every battle and visit.
        */
       public static const AUTO:Array = ["stg_snake"];
 
@@ -27,6 +27,12 @@ package bsa.story
        * announcement), by battle scene: Ludin's first sight of the dredge.
        */
       private static const BATTLE_INTROS:Object = {btl_vedrfell: "vedrfell_dredge"};
+
+      /** Godstone scenes ("cls_godstone_hridvaldyr"): visited once, so said by themselves. */
+      private static const GODSTONE:String = "cls_godstone";
+
+      /** Godstones described this launch. */
+      private var godstones:Object = {};
 
       /** The scene showing, by id, and whether it's a battle. */
       private var id:String;
@@ -63,6 +69,14 @@ package bsa.story
             if (BATTLE_INTROS[id])
                Speech.say(Loc.t("cine." + BATTLE_INTROS[id]), true);
             return;
+         }
+         // A godstone, said once a launch: on arrival, or before the
+         // conversation that some open with straight away.
+         if (id.indexOf(GODSTONE) == 0 && !godstones[id] && (showing.key == "scene" || showing.key == "convo"))
+         {
+            godstones[id] = true;
+            if (text)
+               Speech.say(text, true);
          }
          if (showing.key != "scene" && showing.key != "map")
             return;
