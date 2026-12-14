@@ -335,7 +335,7 @@
   "battle.breaks": "{name} breaks {target}'s armor",
   "battle.uses": "{name} uses {ability}",
   "battle.uses_on": "{name} uses {ability} on {target}",
-  "battle.hits": "{text}, {count} hits",
+  "battle.hits": "{count} hits",
   "battle.times": "{text}, {count} times",
   "tutorial.tut_battle_intro_mode": "You've arrived just in time. The Chieftain and his men are now looking at a tougher fight than they bargained for. Battle takes place on a board of square tiles. The arrow keys move a cursor from tile to tile. To find things, Comma reads your units, Period the enemies, and Slash what's on the ground, nearest to the cursor first; with Shift, they go back. J jumps the cursor to what you last heard.",
   "tutorial.tut_battle_initiative_mode": "Units act in turn, in the order of initiative. Press T on the board to read it. It's your turn to act!",

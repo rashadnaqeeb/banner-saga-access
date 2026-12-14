@@ -34,9 +34,9 @@ package bsa.battle
     *
     * An ability and everything it sets off (each blow of Bloody Flail, a
     * Return the Favor answering each one) is a chain, said once it has all
-    * resolved: who used what on whom and how many hits landed, who moved,
-    * what the targets lost in all, the responses with how often they came,
-    * then everyone else's changes.
+    * resolved: who used what on whom, allies joining in on the same target,
+    * who moved, what the targets lost in all and in how many hits, the
+    * responses with how often they came, then everyone else's changes.
     */
    public class Narrator
    {
@@ -73,6 +73,9 @@ package bsa.battle
 
       /** Closing a chain: moves are said first, stats still held. */
       private var movesOnly:Boolean;
+
+      /** Closing a chain: blows each unit took, said with its losses when more than one. */
+      private var hitCounts:Dictionary;
 
       /** Closing a chain: whose willpower spent is their own doing, though the turn may have passed on. */
       private var spender:IBattleEntity;
@@ -284,12 +287,13 @@ package bsa.battle
       {
          var c:Object = chain;
          chain = null;
-         var hits:int = 0;
-         for each (var t:IBattleEntity in c.targets)
-            hits += c.hits[t] || 0;
-         say(hits > 1 ? Loc.t("battle.hits", {text: c.lead, count: hits}) : c.lead);
+         say(c.lead);
+         // Allies joining in (Alette's arrow at Mark Prey's target) belong to the move itself.
+         for each (var j:Object in c.assists)
+            say(times(j));
          for each (var w:Object in c.words)
             say(times(w));
+         hitCounts = c.hits;
          // Where the ability took anyone (Run Through's charge), then what it did.
          movesOnly = true;
          compare();
@@ -301,6 +305,7 @@ package bsa.battle
                say(times(r));
          });
          spender = null;
+         hitCounts = null;
          // Bonuses the chain changed belong to it, not after the next turn.
          for each (var b:Object in bonuses)
             b.age = 1;
@@ -311,6 +316,17 @@ package bsa.battle
       private static function times(o:Object):String
       {
          return o.count > 1 ? Loc.t("battle.times", {text: o.text, count: o.count}) : o.text;
+      }
+
+      /** Another unit of the caster's side acting on one of the chain's targets. */
+      private function joins(a:IBattleAbility):Boolean
+      {
+         if (a.caster == chain.caster || a.caster.team != chain.caster.team)
+            return false;
+         for each (var t:IBattleEntity in a.targetSet.targets)
+            if (chain.targets.indexOf(t) >= 0)
+               return true;
+         return false;
       }
 
       /** Adds a line to the chain's list, or counts it again. */
@@ -396,6 +412,8 @@ package bsa.battle
       private function changed(e:IBattleEntity, old:Object, now:Object):void
       {
          var parts:Array = [];
+         if (hitCounts && hitCounts[e] > 1)
+            parts.push(Loc.t("battle.hits", {count: hitCounts[e]}));
          for each (var type:StatType in [StatType.STRENGTH, StatType.ARMOR, StatType.WILLPOWER])
          {
             var key:String = type.name.toLowerCase();
@@ -583,12 +601,13 @@ package bsa.battle
             // (Embolden on a kill) are still said.
             if (chain && a.parent && a.caster == chain.caster && !responseName(a.def.id, a.def.name))
                return;
+            // An ally of the caster acting on the same target joins the move; anything else answers it.
             if (chain)
-               tally(chain.responses, text);
+               tally(joins(a) ? chain.assists : chain.responses, text);
             // Only an ability the game is still resolving has anything to wait for.
             else if (manager.numIncompleteAbilities > 0)
-               chain = {lead: text, caster: a.caster, targets: hit, hits: new Dictionary(), words: [], responses: [],
-                  started: getTimer()};
+               chain = {lead: text, caster: a.caster, targets: hit, hits: new Dictionary(), words: [], assists: [],
+                  responses: [], started: getTimer()};
             else
                say(text);
          }
