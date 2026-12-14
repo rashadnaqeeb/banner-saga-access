@@ -1,6 +1,7 @@
 package bsa.screens
 {
    import bsa.core.Text;
+   import bsa.loc.Loc;
    import bsa.ui.Control;
    import bsa.ui.Group;
    import flash.display.Stage;
@@ -30,12 +31,40 @@ package bsa.screens
       {
          var groups:Vector.<Group> = super.build();
          var info:GuiMapInfo = panel as GuiMapInfo;
-         if (info && groups.length)
-            groups[0].controls.unshift(Control.text(info._textBody, function():String
+         if (!info)
+            return groups;
+         if (!groups.length)
+            groups.push(new Group());
+         var body:Control = Control.text(info._textBody, function():String
+         {
+            return Text.clean(info._textBody.text);
+         });
+         // Enter on the description closes it too.
+         body.activate = info.closeMapInfo;
+         groups[0].controls.unshift(body);
+         // The game hides its Close button once it takes the keyboard for a gamepad.
+         if (!info._button_close.visible)
+         {
+            var close:Control = new Control(CLOSE, function():String
             {
-               return Text.clean(info._textBody.text);
-            }));
+               return Loc.game("close");
+            });
+            close.activate = info.closeMapInfo;
+            groups[0].add(close);
+         }
          return groups;
+      }
+
+      private static const CLOSE:Object = {};
+
+      /** Escape closes it, whether or not the game shows its Close button. */
+      override public function back():Boolean
+      {
+         var info:GuiMapInfo = panel as GuiMapInfo;
+         if (!info)
+            return false;
+         info.closeMapInfo();
+         return true;
       }
 
       /** Opens on the description, so it's read with the name. */
