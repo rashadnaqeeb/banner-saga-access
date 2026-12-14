@@ -2,6 +2,7 @@ package
 {
    import bsa.battle.Battle;
    import bsa.core.ExitGuard;
+   import bsa.core.MouseMode;
    import bsa.core.Game;
    import bsa.core.Log;
    import bsa.core.Settings;
@@ -50,6 +51,7 @@ package
          DevMute.load();
          Speech.start();
          ExitGuard.start();
+         MouseMode.start();
          Speech.say(Loc.t("mod.loaded"));
          stage_.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, true, 1000);
          nav = new Navigator(stage_, new ScreenManager(stage_));
@@ -63,6 +65,7 @@ package
          commands = null;
          DevMute.keep();
          ExitGuard.stop();
+         MouseMode.stop();
          if (nav)
             nav.dispose();
          nav = null;

@@ -262,6 +262,11 @@ like words, and literal text in a spoken position (`Speech.say("...")`,
   key for them.
 
 ### Game bugs to work around
+- The game takes the keyboard for a gamepad (`KeyboardGpDevice`): any key it
+  sees switches it to gamepad mode (`PlatformInput.lastInputGp`), which hides
+  Close, Exit and Options buttons on about 20 screens and words tutorials for
+  the gamepad. `bsa.core.MouseMode` switches it straight back unless a real
+  gamepad did it.
 - Buttons that act on release (`setUpFunction`: the save list and market items)
   ignore `press()` when the mouse has moved since it last went down on them.
   Call what their handler calls (`SaveLoadScreen.choose`).
