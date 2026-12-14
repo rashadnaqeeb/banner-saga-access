@@ -22,6 +22,7 @@ package bsa.screens
          register(new StartScreen(stage));
          register(new SceneScreen(stage));
          register(new FlashScreen(stage));
+         register(new VideoScreen(stage));
          register(new MapScreen(stage));
          register(new MapInfoScreen(stage));
          register(new HeroesScreen(stage));

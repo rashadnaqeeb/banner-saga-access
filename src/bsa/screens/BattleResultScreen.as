@@ -3,6 +3,8 @@ package bsa.screens
    import bsa.battle.Battle;
    import bsa.core.Game;
    import bsa.core.Speech;
+   import flash.display.DisplayObjectContainer;
+   import game.gui.page.WarResolutionPage;
    import bsa.core.Text;
    import bsa.loc.Loc;
    import bsa.ui.Control;
@@ -31,9 +33,17 @@ package bsa.screens
          super(stage);
       }
 
+      /** A battle's results, on the battle's page, or a war's, on a page of its own. */
+      private static function get page():DisplayObjectContainer
+      {
+         var layer:DisplayObjectContainer = UiScan.activeLayer(Game.wrapper.stage);
+         return layer is WarResolutionPage ? layer : Battle.page;
+      }
+
       private static function get gui():GuiMatchResolution
       {
-         var g:GuiMatchResolution = Battle.page ? UiScan.find(Battle.page, GuiMatchResolution) : null;
+         var p:DisplayObjectContainer = page;
+         var g:GuiMatchResolution = p ? UiScan.find(p, GuiMatchResolution) : null;
          return g && g.victoryOrDefeatMovieClip && g.listener ? g : null;
       }
 
@@ -75,7 +85,7 @@ package bsa.screens
 
       override public function isActive():Boolean
       {
-         return gui != null && UiScan.activeLayer(stage) == Battle.page;
+         return gui != null && UiScan.activeLayer(stage) == page;
       }
 
       override public function tick():void
