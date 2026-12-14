@@ -286,7 +286,7 @@
   "battle.now_in_range": "In range: {names}",
   "battle.loses": "loses {amount} {stat}, {left} left",
   "battle.gains": "gains {amount} {stat}, now {left}",
-  "battle.falls": "falls",
+  "battle.falls": "defeated",
   "battle.destroyed": "destroyed",
   "battle.effect_on": "{name} affected by {effects}",
   "battle.effect_off": "{effects} ends on {name}",
