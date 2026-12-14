@@ -34,6 +34,12 @@
   "screen.main_menu": "Main menu",
   "start.buy": "Buy {title}",
 
+  "convo.line": "{speaker}: {text}",
+
+  "scene.caravan": "Caravan",
+  "scene.stat": "{name} {value}",
+  "scene.talk": "Talk to {name}",
+
   "news.saga3_steam": "The Banner Saga 3 on Steam",
   "news.stoic_store": "Stoic store",
   "news.discord": "The Banner Saga Discord",

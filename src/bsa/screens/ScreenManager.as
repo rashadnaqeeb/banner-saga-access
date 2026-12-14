@@ -16,6 +16,7 @@ package bsa.screens
       {
          register(new GenericScreen(stage));
          register(new StartScreen(stage));
+         register(new SceneScreen(stage));
          register(new OptionsScreen(stage));
          register(new AudioOptionsScreen(stage));
          register(new PanelScreen(stage, GuiSagaOptionsDifficulty, "options_difficulty", "$difficulty"));
@@ -29,6 +30,7 @@ package bsa.screens
          register(new BattleAttackScreen(stage, battle));
          register(new BattleUnitScreen(stage, battle));
          register(new BattleResultScreen(stage));
+         register(new ConvoScreen(stage));
          register(new TutorialScreen(stage));
          register(new DialogScreen(stage));
       }

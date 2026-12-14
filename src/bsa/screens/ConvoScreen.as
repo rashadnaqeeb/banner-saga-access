@@ -1,0 +1,212 @@
+package bsa.screens
+{
+   import bsa.core.Game;
+   import bsa.core.Speech;
+   import bsa.core.Text;
+   import bsa.loc.Loc;
+   import bsa.ui.Control;
+   import bsa.ui.Group;
+   import bsa.ui.UiScan;
+   import engine.saga.convo.Convo;
+   import engine.saga.convo.def.ConvoOptionDef;
+   import flash.display.DisplayObject;
+   import flash.display.DisplayObjectContainer;
+   import flash.display.Stage;
+   import game.gui.ButtonWithIndex;
+   import game.gui.GuiConvoBase;
+   import game.gui.GuiPoppeningChoice;
+
+   /**
+    * A conversation: the full-screen ones with portraits (ConvoPage) and the
+    * pop-up ones on the travel screen (PoppeningPage), both a GuiConvoBase.
+    * One list that reads like a transcript: what has been said in this
+    * conversation, the current line, then the answers or Continue. Each new
+    * line is spoken as it appears and focus rests on it silently, so Down
+    * reaches the answers and Up reads back.
+    */
+   public class ConvoScreen extends Screen
+   {
+      /** Lines said so far in this conversation, oldest first: {text}. */
+      private var lines:Array = [];
+
+      private var convo:Convo;
+
+      /** The text last seen in the conversation's text box. */
+      private var shown:String;
+
+      /** The answer last recorded, so it's recorded once. */
+      private var answered:ConvoOptionDef;
+
+      public function ConvoScreen(stage:Stage)
+      {
+         super(stage);
+      }
+
+      override public function get key():String
+      {
+         return "convo";
+      }
+
+      override public function get priority():int
+      {
+         return 30;
+      }
+
+      /** The conversation's box, when it's on the top layer with a conversation running. */
+      private function get gui():GuiConvoBase
+      {
+         var layer:DisplayObjectContainer = UiScan.activeLayer(stage);
+         if (!layer)
+            return null;
+         var g:GuiConvoBase = layer is GuiConvoBase ? GuiConvoBase(layer) : UiScan.find(layer, GuiConvoBase) as GuiConvoBase;
+         if (!g || !UiScan.shown(g) || !g.convo || g.convo.finished)
+            return null;
+         return g;
+      }
+
+      override public function isActive():Boolean
+      {
+         return gui != null;
+      }
+
+      override public function get instance():Object
+      {
+         var g:GuiConvoBase = gui;
+         return g ? g.convo : null;
+      }
+
+      /** Lines are spoken as they appear (update), not by the navigator. */
+      override public function announces(previous:Screen):Boolean
+      {
+         return false;
+      }
+
+      override public function get remembersFocus():Boolean
+      {
+         return false;
+      }
+
+      override public function tick():void
+      {
+         update(gui);
+      }
+
+      /**
+       * Records what the conversation box shows now: a new line is spoken
+       * and focused, an answer just chosen is kept in the transcript.
+       */
+      private function update(g:GuiConvoBase):void
+      {
+         if (!g)
+            return;
+         if (g.convo != convo)
+         {
+            convo = g.convo;
+            lines = [];
+            shown = null;
+            answered = null;
+         }
+         var chosen:ConvoOptionDef = convo.selectedOption;
+         if (chosen && chosen != answered)
+         {
+            answered = chosen;
+            var answer:Object = {text: optionText(chosen), answer: true};
+            lines.push(answer);
+            focusRequest = answer;
+            focusQuietly = true;
+         }
+         var text:String = g._text && g._text.visible ? Text.clean(g._text.text) : "";
+         if (!text || text == shown)
+            return;
+         shown = text;
+         // The game shows the chosen answer in the box for a moment.
+         if (chosen && text == optionText(chosen))
+            return;
+         // Pop-ups are narration: the game shows a name only for a speaker.
+         var speaker:String = g._textName && g._textName.visible ? Text.clean(g._textName.text) : "";
+         var line:Object = {text: speaker ? Loc.t("convo.line", {speaker: speaker, text: text}) : text};
+         lines.push(line);
+         Speech.say(line.text, true);
+         focusRequest = line;
+         focusQuietly = true;
+      }
+
+      private function optionText(o:ConvoOptionDef):String
+      {
+         return Text.plain(o.getOptionText(convo.def, convo.suffix));
+      }
+
+      override public function initialFocus(groups:Vector.<Group>):Object
+      {
+         return lines.length ? lines[lines.length - 1] : null;
+      }
+
+      override public function build():Vector.<Group>
+      {
+         var groups:Vector.<Group> = new Vector.<Group>();
+         var g:GuiConvoBase = gui;
+         if (!g)
+            return groups;
+         update(g);
+         // Nothing until the first line is up, so it's heard first.
+         if (!lines.length)
+            return groups;
+         var list:Group = new Group();
+         for each (var line:Object in lines)
+            list.add(transcriptLine(line));
+         var current:Object = lines.length ? lines[lines.length - 1] : null;
+         var next:ButtonWithIndex = advanceButton(g);
+         // Enter on the current line moves on when there's nothing to choose.
+         if (current && !current.answer && next && list.controls.length)
+            list.controls[list.controls.length - 1].activate = function():void
+            {
+               next.press();
+            };
+         if (!convo.selectedOption)
+            for (var i:int = 0; i < g.choiceCount; i++)
+            {
+               var choice:GuiPoppeningChoice = g.choices[i];
+               if (choice.visible)
+                  list.add(choiceControl(choice, i));
+            }
+         if (next)
+            // End does what Continue does, and can lead on to more.
+            list.add(Control.fromButton(next, function():String
+            {
+               return Loc.game("continue");
+            }));
+         groups.push(list);
+         return groups;
+      }
+
+      /** Continue or End, whichever is showing. */
+      private static function advanceButton(g:GuiConvoBase):ButtonWithIndex
+      {
+         if (g._buttonNext && g._buttonNext.visible)
+            return g._buttonNext;
+         if (g._buttonEnd && g._buttonEnd.visible)
+            return g._buttonEnd;
+         return null;
+      }
+
+      private static function transcriptLine(line:Object):Control
+      {
+         return Control.text(line, function():String
+         {
+            return line.text;
+         });
+      }
+
+      private function choiceControl(choice:GuiPoppeningChoice, index:int):Control
+      {
+         var opt:ConvoOptionDef = choice.opt;
+         var c:Control = Control.fromButton(choice, function():String
+         {
+            return opt ? optionText(opt) : Text.clean(choice._text.text);
+         });
+         c.id = opt || choice;
+         c.tooltip = null;
+         return c;
+      }
+   }
+}
