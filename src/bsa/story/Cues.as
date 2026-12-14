@@ -55,45 +55,83 @@ package bsa.story
          // Chapters 1 and 3: Hakon, from Strand to Ridgehorn, left to right.
          wld_ridgehorn: [
             [0, "ridge_strand", "region"],
+            [957, "ridge_bridge"],
             [1900, "ridge_vedrfell", 2792],
             [2900, "ridge_hills", "region"],
+            [4257, "ridge_mountain", "region"],
             [6100, "ridge_valley", 6968],
+            [7000, "ridge_ridgeway", "region"],
             [8300, "ridge_godstone", 9112],
+            [9200, "ridge_peak", "region"],
             [10304, "ridge_snow"],
-            [11300, "ridge_fortress", 13415]
+            [11300, "ridge_fortress", 13415],
+            [11857, "ridge_figures"],
+            [12357, "ridge_walls", 13415]
          ],
          // Chapter 3: leaving Ridgehorn, then the pass to Grofheim.
          wld_grofheim: [
-            [0, "grof_leave", "region"]
+            [0, "grof_leave", "region"],
+            [951, "grof_mist", "region"]
          ],
          wld_grofheim_2: [
-            [0, "grof_pass", "region"]
+            [0, "grof_pass", "region"],
+            [1000, "grof_slabs", "region"]
          ],
          // Chapter 2: Rook, from Skogr to Frostvellr.
          wld_einartoft_1: [
             [0, "skogr_forest", "region"],
+            [400, "skogr_pines", "region"],
+            [599, "skogr_home", 1364],
+            [1400, "skogr_leave", "region"],
+            [1649, "skogr_meadow", 2185],
             [2200, "skogr_woods", "region"],
-            [4900, "frost_coast", 5921]
+            [2649, "skogr_village", 3709],
+            [3750, "frost_forest", "region"],
+            [4900, "frost_coast", 5921],
+            [5351, "frost_snow"]
          ],
          // Chapter 4: Rook, across the frozen sea to Einartoft.
          wld_einartoft_2: [
             [0, "ice_sea", "region"],
+            [2070, "ice_shore"],
+            [3370, "ice_rough", "region"],
             [4600, "ice_slab"],
+            [5970, "ice_open"],
             [7400, "wyrmtoe", 8868],
             [8900, "snow_hills", "region"],
+            [10370, "snow_marek", 11724],
+            [11750, "snow_pines", "region"],
+            [14570, "snow_valley", "region"],
             [15600, "hill_godstone", 16415],
-            [19200, "bridge_ahead", 21132]
+            [16670, "snow_village", 17645],
+            [19200, "bridge_ahead", 21132],
+            [20070, "bridge_far", 21132]
          ],
          // Chapter 6: south from Einartoft to Boersgard.
          wld_boersgard: [
             [0, "pass_south", "region"],
+            [2298, "pass_shelf", "region"],
+            [3398, "pass_open", "region"],
+            [4398, "pass_summertrail", 5098],
+            [5600, "pass_valley", "region"],
+            [5998, "pass_village", 6560],
+            [7198, "pass_pines", "region"],
             [8000, "dundr", 8797],
             [8900, "green_land", "region"],
             [9900, "haukrtorp", 10567],
+            [10898, "south_hill", "region"],
+            [11800, "south_streams", "region"],
             [13400, "sigrholm", 14759],
             [15000, "forest_plain", "region"],
+            [17098, "south_pinewood", "region"],
             [19000, "plain_village", 19890],
-            [26000, "boersgard", 28045]
+            [19898, "south_river", "region"],
+            [21198, "south_bjorulf", 22044],
+            [22100, "south_mountains", "region"],
+            [22898, "south_reynivik", 24211],
+            [24300, "south_plain", "region"],
+            [26400, "boersgard", "region"],
+            [27298, "south_boersgard", 28045]
          ]
       };
 

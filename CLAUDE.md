@@ -247,6 +247,10 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   Roads run left to right (wld_ridgehorn, wld_grofheim*) or right to left
   (the rest); the road's own locations (`close_*`, `depart_*`, `vo_*`,
   `pop_*`) give distances: decode the scene's `landscape.travel(s).locations`.
+  The road is a Catmull-Rom spline through `splinex`: position 0 is its
+  second point (the first and last only shape the curve). A view at a
+  position puts the camera on that point and shifts each layer by
+  `x * (1 - speed)` for parallax.
 - The promote banner's plus button only folds it away; promoting is
   `GuiPromoteBanner.doPress(false)`.
 - Party edits go through `GuiRoster.addPartyCharacter` (append with `null`,

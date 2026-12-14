@@ -14,8 +14,9 @@ package bsa.story
     * A landmark line is said as the caravan passes its point. Arriving
     * mid-road (a load, leaving camp or a town, a chapter starting mid-road)
     * says the landmark passed whose stop is still ahead, else the stretch
-    * line ("region") the caravan is in, even if said before: it says where
-    * the caravan is. Passing a line says it once per game loaded. Nothing is said while another screen (a pop-up, a
+    * line ("region") the caravan is in. Every line is said once per game
+    * loaded, so opening the map or camping and coming back repeats nothing;
+    * F2 says the line for where the caravan is at any time. Nothing is said while another screen (a pop-up, a
     * battle) covers the road; passed lines wait for it to close.
     */
    public class Road
@@ -32,7 +33,7 @@ package bsa.story
 
       private var pending:Array = [];
 
-      /** The line to say on arriving, said again even if heard before. */
+      /** The line to say on arriving, if not heard yet. */
       private var arrival:String;
 
       /** Lines said, by road and key, for the game loaded. */
@@ -71,14 +72,14 @@ package bsa.story
          }
          last = Math.max(last, pos);
          if (arrival)
-            say(arrival, true);
+            say(arrival);
          arrival = null;
          for each (var key:String in pending)
             say(key);
          pending = [];
       }
 
-      /** On the road at pos: what's coming into view, else the stretch it's in, said even if heard before. */
+      /** On the road at pos: what's coming into view, else the stretch it's in. */
       private function arrive(lines:Array, pos:Number):void
       {
          Log.info("road: " + road + " at " + int(pos));
@@ -113,10 +114,10 @@ package bsa.story
          return key ? Loc.t("cine." + key) : null;
       }
 
-      private function say(key:String, again:Boolean = false):void
+      private function say(key:String):void
       {
          var id:String = road + ":" + key;
-         if (said[id] && !again)
+         if (said[id])
             return;
          said[id] = true;
          Speech.say(Loc.t("cine." + key), true);
