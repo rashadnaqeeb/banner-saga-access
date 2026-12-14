@@ -8,7 +8,10 @@ package bsa.battle
    import engine.battle.board.model.BattleBoard;
    import engine.battle.board.model.IBattleBoardTrigger;
    import engine.battle.board.model.IBattleEntity;
+   import engine.battle.board.IsoBattleRectangleUtils;
    import engine.battle.board.view.BattleBoardView;
+   import engine.landscape.view.DisplayObjectWrapper;
+   import flash.geom.Point;
    import engine.battle.fsm.BattleTurn;
    import engine.tile.Tile;
    import engine.tile.def.TileRect;
@@ -22,6 +25,15 @@ package bsa.battle
 
       /** The board the cursor is on; a new one starts it afresh. */
       private var board:BattleBoard;
+
+      /**
+       * The cursor's tile on screen, for anyone watching: a copy of the
+       * game's own hover-tile graphic, which it only shows in gamepad mode.
+       */
+      private var marker:DisplayObjectWrapper;
+
+      /** The board view the marker is drawn on. */
+      private var markerView:BattleBoardView;
 
       /** The last jump: where it landed, where it came from, and whether Backspace has been pressed since. */
       private var jumped:Object;
@@ -128,18 +140,71 @@ package bsa.battle
          Speech.say(describe());
       }
 
-      /** Shows the tile on screen too, for anyone watching. */
+      /** Shows the tile on screen too, for anyone watching: centered and marked. */
       private function look():void
       {
          try
          {
             if (Grid.tile(x, y) && BattleBoardView.instance)
                BattleBoardView.instance.centerOnBoardPoint(x + 0.5, y + 0.5);
+            mark();
          }
          catch (e:Error)
          {
             Log.error("board camera failed", e);
          }
+      }
+
+      private function mark():void
+      {
+         var v:BattleBoardView = BattleBoardView.instance;
+         if (v != markerView)
+            unmark();
+         if (!v || !v.isoOverlay || !Grid.tile(x, y))
+         {
+            if (marker)
+               marker.visible = false;
+            return;
+         }
+         if (!marker)
+         {
+            var asset:String = v.board.assets.mouse_hover_tile;
+            // The game keeps one of these for its own hover; room for ours too.
+            v.bitmapPool.addPool(asset, 1, 2);
+            marker = v.bitmapPool.pop(asset);
+            if (!marker)
+               return;
+            marker.name = "bsa_cursor";
+            markerView = v;
+            v.isoOverlay.addChild(marker);
+         }
+         marker.visible = true;
+         var p:Point = IsoBattleRectangleUtils.getIsoPointScreenPoint(v.units, x + 0.5, y + 0.5);
+         marker.x = int(p.x - marker.width / 2);
+         marker.y = int(p.y - marker.height / 2);
+      }
+
+      /** Takes the marker off the board. */
+      public function dispose():void
+      {
+         unmark();
+      }
+
+      private function unmark():void
+      {
+         if (!marker)
+            return;
+         try
+         {
+            marker.removeFromParent();
+            markerView.bitmapPool.reclaim(marker);
+         }
+         catch (e:Error)
+         {
+            Log.error("cursor marker cleanup failed", e);
+         }
+         marker = null;
+         markerView = null;
       }
 
       /** An ability is being aimed at tiles, and this one is in its range. */

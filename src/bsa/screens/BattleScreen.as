@@ -87,6 +87,7 @@ package bsa.screens
       override public function dispose():void
       {
          narrator.dispose();
+         cursor.dispose();
       }
 
       override public function tick():void
