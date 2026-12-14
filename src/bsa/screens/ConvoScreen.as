@@ -45,6 +45,9 @@ package bsa.screens
 
       private static const ADVANCE:Object = {};
 
+      /** Heads the answers, and takes focus when they come up. */
+      private static const CHOICE:Object = {};
+
       public function ConvoScreen(stage:Stage)
       {
          super(stage);
@@ -199,20 +202,24 @@ package bsa.screens
                var choice:GuiPoppeningChoice = g.choices[i];
                if (choice.visible)
                {
+                  if (!first)
+                     list.add(Control.text(CHOICE, function():String
+                     {
+                        return Loc.t("convo.choice");
+                     }));
                   // Not "first ||= list.add(...)": that skips the add once first is set.
                   var added:Control = list.add(choiceControl(choice, i));
                   first ||= added;
                }
             }
          // Answers came up (with a new line, after Continue, Enter on the
-         // line, or the game's own key): "Choice", then the first is focused
-         // and read, behind the line.
+         // line, or the game's own key): focus goes to "Choice" above them,
+         // read behind the line, so an Enter meant to move on picks nothing.
          var heard:Boolean = g._text && g._text.visible && Text.clean(g._text.text) == shown;
          if (first && !offering && heard)
          {
             advancing = false;
-            Speech.say(Loc.t("convo.choice"), true);
-            focusRequest = first.id;
+            focusRequest = CHOICE;
             focusQuietly = false;
          }
          offering = first != null;
