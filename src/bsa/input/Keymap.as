@@ -18,9 +18,9 @@ package bsa.input
     *   Escape             back
     *
     * In battles, on the board:
-    *   Arrows             move the cursor; with Shift, to the next tile that differs
+    *   Arrows             move the cursor
     *   Enter              move there, attack, choose a target, open the acting unit's actions
-    *   Backspace          go back to where the cursor was before the last jump
+    *   Backspace          go back to where the cursor was before the last jump (J, Space, A, the turn order)
     * and anywhere in the battle:
     *   , . /              scanner: your units, enemies, things on the ground, nearest
     *                      first; with Shift, the previous one
@@ -76,10 +76,6 @@ package bsa.input
             return e.keyCode == Keyboard.LEFT || e.keyCode == Keyboard.RIGHT ? Action.BLOCKED : null;
          switch (e.keyCode)
          {
-            case Keyboard.UP: return e.shiftKey ? Action.SKIP_UP : null;
-            case Keyboard.DOWN: return e.shiftKey ? Action.SKIP_DOWN : null;
-            case Keyboard.LEFT: return e.shiftKey ? Action.SKIP_LEFT : null;
-            case Keyboard.RIGHT: return e.shiftKey ? Action.SKIP_RIGHT : null;
             case Keyboard.COMMA: return e.shiftKey ? Action.PREV_ALLY : Action.NEXT_ALLY;
             case Keyboard.PERIOD: return e.shiftKey ? Action.PREV_ENEMY : Action.NEXT_ENEMY;
             case Keyboard.SLASH: return e.shiftKey ? Action.PREV_GROUND : Action.NEXT_GROUND;

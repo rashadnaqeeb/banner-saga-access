@@ -23,6 +23,9 @@ package bsa.battle
       /** The board the cursor is on; a new one starts it afresh. */
       private var board:BattleBoard;
 
+      /** The last jump: where it landed, where it came from, and whether Backspace has been pressed since. */
+      private var jumped:Object;
+
       /** Puts the cursor on a new board: on the acting unit, else the first of the player's. */
       public function sync():void
       {
@@ -55,6 +58,53 @@ package bsa.battle
          say();
       }
 
+      /** Goes to a unit, remembering where from for Backspace. */
+      public function jumpTo(e:IBattleEntity):void
+      {
+         var fromX:int = x;
+         var fromY:int = y;
+         place(e);
+         jumpFrom(fromX, fromY);
+         look();
+         say();
+      }
+
+      /** Goes to a tile, remembering where from for Backspace. */
+      public function jump(toX:int, toY:int):void
+      {
+         var fromX:int = x;
+         var fromY:int = y;
+         x = toX;
+         y = toY;
+         jumpFrom(fromX, fromY);
+         look();
+         say();
+      }
+
+      /** Jumps in a row go back to where the first one started. */
+      private function jumpFrom(fromX:int, fromY:int):void
+      {
+         if (jumped && !jumped.returned && jumped.x == fromX && jumped.y == fromY)
+         {
+            fromX = jumped.fromX;
+            fromY = jumped.fromY;
+         }
+         jumped = {x: x, y: y, fromX: fromX, fromY: fromY, returned: false};
+      }
+
+      /** Back to where the cursor was before the last jump; again, back to the jump. */
+      public function back():void
+      {
+         if (!jumped)
+         {
+            Speech.say(Loc.t("battle.scan_none"));
+            return;
+         }
+         var to:Object = jumped;
+         jumped = {x: to.fromX, y: to.fromY, fromX: x, fromY: y, returned: true};
+         move(to.fromX, to.fromY);
+      }
+
       public function move(toX:int, toY:int):void
       {
          x = toX;
@@ -71,25 +121,6 @@ package bsa.battle
             return;
          }
          move(x + dx, y + dy);
-      }
-
-      /** Goes on to the next tile that differs from this one, or to the edge. */
-      public function skip(dx:int, dy:int):void
-      {
-         if (!Grid.contains(x + dx, y + dy))
-         {
-            Speech.say(Loc.t("battle.edge"));
-            return;
-         }
-         var from:String = signature(x, y);
-         do
-         {
-            x += dx;
-            y += dy;
-         }
-         while (signature(x, y) == from && Grid.contains(x + dx, y + dy));
-         look();
-         say();
       }
 
       public function say():void
@@ -109,21 +140,6 @@ package bsa.battle
          {
             Log.error("board camera failed", e);
          }
-      }
-
-      private static function signature(x:int, y:int):String
-      {
-         var e:IBattleEntity = Grid.at(x, y);
-         if (e)
-            return e.id;
-         if (Grid.blocked(x, y))
-            return "#";
-         var t:Tile = Grid.landing(x, y);
-         var parts:Array = [t ? Grid.moveCost(Battle.actor, Grid.steps(t)) : "", aimed(x, y), deployable(x, y),
-            t && Battle.canStrike ? Units.names(Grid.targetsFrom(t)) : ""];
-         for each (var g:IBattleBoardTrigger in Grid.triggers(x, y))
-            parts.push(g.id);
-         return parts.join(":");
       }
 
       /** An ability is being aimed at tiles, and this one is in its range. */

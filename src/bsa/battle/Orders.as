@@ -222,7 +222,7 @@ package bsa.battle
             return;
          }
          var i:int = list.indexOf(Grid.at(cursor.x, cursor.y, turn._ability != null));
-         cursor.go(list[i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length]);
+         cursor.jumpTo(list[i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length]);
       }
 
       /** Why an ability can't be used now, in the game's words, or null when it can. */

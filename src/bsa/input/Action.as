@@ -39,14 +39,6 @@ package bsa.input
 
       /* Battles; the keys are in Keymap.battle. */
 
-      public static const SKIP_UP:String = "skipup";
-
-      public static const SKIP_DOWN:String = "skipdown";
-
-      public static const SKIP_LEFT:String = "skipleft";
-
-      public static const SKIP_RIGHT:String = "skipright";
-
       public static const NEXT_ALLY:String = "ally";
 
       public static const PREV_ALLY:String = "prevally";

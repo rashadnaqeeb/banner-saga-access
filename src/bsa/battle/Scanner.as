@@ -35,7 +35,7 @@ package bsa.battle
 
       private var originY:int;
 
-      /** Where the last jump put the cursor, and where it came from. */
+      /** Where the last jump put the cursor. */
       private var jumped:Object;
 
       public function Scanner(cursor:Cursor)
@@ -71,21 +71,8 @@ package bsa.battle
             Speech.say(Loc.t("battle.scan_none"));
             return;
          }
-         jumped = {x: r.x, y: r.y, fromX: cursor.x, fromY: cursor.y};
-         cursor.move(r.x, r.y);
-      }
-
-      /** Puts the cursor back where it was before the last jump. */
-      public function back():void
-      {
-         if (!jumped)
-         {
-            Speech.say(Loc.t("battle.scan_none"));
-            return;
-         }
-         var to:Object = jumped;
-         jumped = {x: to.fromX, y: to.fromY, fromX: cursor.x, fromY: cursor.y};
-         cursor.move(to.fromX, to.fromY);
+         jumped = {x: r.x, y: r.y};
+         cursor.jump(r.x, r.y);
       }
 
       private function result():Object

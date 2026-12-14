@@ -263,7 +263,7 @@ package bsa.screens
          c.role = Role.TEXT;
          c.activate = function():void
          {
-            cursor.go(e);
+            cursor.jumpTo(e);
             focusRequest = BOARD;
             focusQuietly = true;
          };
@@ -371,7 +371,7 @@ package bsa.screens
             case Action.NEXT: cursor.step(0, 1); return true;
             case Action.DECREASE: cursor.step(-1, 0); return true;
             case Action.INCREASE: cursor.step(1, 0); return true;
-            case Action.DELETE: scanner.back(); return true;
+            case Action.DELETE: cursor.back(); return true;
             case Action.ACTIVATE: orders.act(); return true;
          }
          return false;
@@ -381,10 +381,6 @@ package bsa.screens
       {
          switch (action)
          {
-            case Action.SKIP_UP: cursor.skip(0, -1); return true;
-            case Action.SKIP_DOWN: cursor.skip(0, 1); return true;
-            case Action.SKIP_LEFT: cursor.skip(-1, 0); return true;
-            case Action.SKIP_RIGHT: cursor.skip(1, 0); return true;
             case Action.SPACE: actor(); return true;
             case Action.NEXT_ALLY: scanner.item(Scanner.ALLIES, 1); return true;
             case Action.PREV_ALLY: scanner.item(Scanner.ALLIES, -1); return true;
@@ -412,7 +408,7 @@ package bsa.screens
       {
          var e:IBattleEntity = Battle.deploying ? Battle.fsm.interact : Battle.actor;
          if (e && Battle.present(e))
-            cursor.go(e);
+            cursor.jumpTo(e);
          else
             cursor.say();
       }

@@ -35,9 +35,9 @@ south-west corner. The cursor goes anywhere, whatever the acting unit can reach.
 
 On the board:
 
-- Arrows: move the cursor. With Shift, go on to the next tile that differs.
+- Arrows: move the cursor.
 - Enter: move there, attack, choose a target, or open the acting unit's actions.
-- Backspace: go back to where the cursor was before the last jump.
+- Backspace: go back to where the cursor was before it jumped with J, Space, A, or Enter in the turn order. Again: back to the jump.
 - Escape: take back what you're aiming or your waypoints, else open the options.
 - Tab: actions, turn order, tutorial hint, objectives, battle log.
 
