@@ -342,10 +342,21 @@ package bsa.battle
          }
          else
          {
-            if (e && turn._ability.targetSet.hasTarget(e) && (chosen == e || Battle.restricted))
+            // Enter confirms only on the target just chosen; anywhere else it chooses.
+            if (e && turn._ability.targetSet.hasTarget(e))
             {
-               confirm();
-               return;
+               if (chosen == e)
+               {
+                  confirm();
+                  return;
+               }
+               // A tutorial picks its targets itself: choosing one again would drop it.
+               if (Battle.restricted)
+               {
+                  chosen = e;
+                  Speech.say(aimedText());
+                  return;
+               }
             }
             if (!e || !turn._inRange[e])
             {
