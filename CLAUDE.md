@@ -183,6 +183,9 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   people, morale) from the saga's variables, outside battles.
 - Mouse wording in the game's hints and dialogs is replaced through
   `bsa.loc.Reword` (TUTORIAL and GUI tokens, `tutorial.<token>` strings).
+  The mod's own strings are as short as they can be, with the key fact first
+  (speech is linear): "50 left", not "now 50". Game text is never edited
+  without a strong reason.
   Reword only what contradicts the mod's keys, keeping the game's own text
   and flavour everywhere else; never trim the game's text for length. A hint
   teaches a key once: don't repeat a key an earlier hint already taught.
