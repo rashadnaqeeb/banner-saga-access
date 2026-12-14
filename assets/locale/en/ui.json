@@ -75,7 +75,7 @@
   "details.kills": "{kills} kills",
   "details.kills_to_promote": "{kills} of {needed} kills to promote",
   "details.of": "{value} of {max}",
-  "details.no_less": "No points to take back",
+  "details.no_less": "No points added",
   "details.no_more": "No points left",
   "details.bio": "Bio",
   "details.item": "Item: {item}",
@@ -91,7 +91,7 @@
   "market.buy": "Buy supplies",
   "market.amount": "{supplies} for {renown} renown",
   "market.none": "None",
-  "market.no_more": "Can't buy more",
+  "market.no_more": "Max",
   "market.line": "{label} {value}",
   "market.price": "{price} renown",
 
