@@ -63,7 +63,7 @@ package bsa.story
          {
             var change:int = now[key] - before[key];
             if (change)
-               parts.push(Loc.t(change > 0 ? "caravan.gain" : "caravan.loss", {name: name(key), change: (change > 0 ? "+" : "") + change, value: now[key]}));
+               parts.push(Loc.t("caravan.change", {name: name(key), change: (change > 0 ? "+" : "") + change, value: now[key]}));
          }
          // Each on its own, queued behind whatever is being read.
          for each (var part:String in parts)

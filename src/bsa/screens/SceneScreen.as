@@ -125,11 +125,18 @@ package bsa.screens
          return loading ? null : "";
       }
 
-      /** Silent while the scene loads, then announced afresh once it's ready. */
+      /**
+       * Silent while the scene loads, then announced afresh once it's ready.
+       * A town's places are switched on a moment after it's ready (Skogr), so
+       * their coming is a new instance too: the scene is announced then, on
+       * the first place, rather than on the caravan's status before them.
+       */
       override public function get instance():Object
       {
          var p:ScenePage = page;
-         return p && p.scene && p.scene.ready ? p.scene : null;
+         if (!p || !p.scene || !p.scene.ready)
+            return null;
+         return places().length || talkies(p).length ? p.scene : p;
       }
 
       /** The scene's clickable places, enabled ones only. */
@@ -303,9 +310,9 @@ package bsa.screens
       private static function status(t:GuiTravelTop):Group
       {
          var g:Group = new Group(Loc.t("scene.caravan"));
-         g.add(stat("days", function():int
+         g.add(Control.text("days", function():String
          {
-            return CaravanWatch.day();
+            return Loc.t("caravan.day", {day: CaravanWatch.day()});
          }));
          for each (var key:String in [SagaVar.VAR_SUPPLIES, SagaVar.VAR_SUPPLY_DAYS, SagaVar.VAR_RENOWN, SagaVar.VAR_NUM_PEASANTS,
                SagaVar.VAR_NUM_FIGHTERS, SagaVar.VAR_NUM_VARL])
@@ -334,12 +341,5 @@ package bsa.screens
          });
       }
 
-      private static function stat(token:String, value:Function):Control
-      {
-         return Control.text(token, function():String
-         {
-            return Loc.t("scene.stat", {name: Loc.game(token), value: value()});
-         });
-      }
    }
 }
