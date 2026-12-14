@@ -40,6 +40,59 @@ package bsa.story
          ]
       };
 
+      /**
+       * Travel scenes, keyed by the scene file's name: [distance along the
+       * road, key, "region" for a line about a whole stretch]. Distances are
+       * the game's (its road locations are a guide: Vedrfell's stop is at
+       * 2792 on wld_ridgehorn). Landmarks come a little before their stop,
+       * as they come into view. See Road.
+       */
+      public static const ROADS:Object = {
+         // Chapters 1 and 3: Hakon, from Strand to Ridgehorn, left to right.
+         wld_ridgehorn: [
+            [0, "ridge_strand", "region"],
+            [1900, "ridge_vedrfell"],
+            [2750, "ridge_hills", "region"],
+            [6100, "ridge_valley"],
+            [8300, "ridge_godstone"],
+            [10304, "ridge_snow"],
+            [11300, "ridge_fortress"]
+         ],
+         // Chapter 3: leaving Ridgehorn, then the pass to Grofheim.
+         wld_grofheim: [
+            [0, "grof_leave", "region"]
+         ],
+         wld_grofheim_2: [
+            [0, "grof_pass", "region"]
+         ],
+         // Chapter 2: Rook, from Skogr to Frostvellr.
+         wld_einartoft_1: [
+            [0, "skogr_forest", "region"],
+            [2400, "skogr_woods", "region"],
+            [4900, "frost_coast"]
+         ],
+         // Chapter 4: Rook, across the frozen sea to Einartoft.
+         wld_einartoft_2: [
+            [0, "ice_sea", "region"],
+            [4600, "ice_slab"],
+            [7400, "wyrmtoe"],
+            [9000, "snow_hills", "region"],
+            [15600, "hill_godstone"],
+            [19200, "bridge_ahead"]
+         ],
+         // Chapter 6: south from Einartoft to Boersgard.
+         wld_boersgard: [
+            [0, "pass_south", "region"],
+            [8000, "dundr"],
+            [9270, "green_land", "region"],
+            [9900, "haukrtorp"],
+            [13400, "sigrholm"],
+            [16200, "forest_plain", "region"],
+            [19000, "plain_village"],
+            [26000, "boersgard"]
+         ]
+      };
+
       public static const SCENES:Array = [
          // Behind the start menu: after the menu has been announced, which would cut it off.
          {happening: "music_intro", action: "CARAVAN", once: true, lines: [[5000, "title"]]},
@@ -56,6 +109,10 @@ package bsa.story
          // Animations on the road.
          {happening: "grofheim_anim", action: "ANIM_PLAY", lines: [[0, "grofheim"]]},
          {happening: "start_lightning", action: "ANIM_PLAY", lines: [[0, "ridgehorn"]]},
+         // Chapter 4: the earthquake shakes the mountains, far, then middle, then near.
+         {happening: "quake2", action: "ANIM_PLAY", lines: [[0, "quake_far"]]},
+         {happening: "quake1", action: "ANIM_PLAY", lines: [[0, "quake_mid"]]},
+         {happening: "quake3", action: "ANIM_PLAY", lines: [[0, "quake_near"]]},
 
          // Einartoft: the hall, built from who is still alive.
          {happening: "meeting_chat1", action: "WAIT", lines: [

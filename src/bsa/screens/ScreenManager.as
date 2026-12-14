@@ -3,6 +3,7 @@ package bsa.screens
    import bsa.core.Log;
    import bsa.story.CaravanWatch;
    import bsa.story.Cinema;
+   import bsa.story.Road;
    import flash.display.Stage;
    import game.gui.GuiSagaOptionsDifficulty;
 
@@ -19,6 +20,9 @@ package bsa.screens
 
       /** Describes the story's in-engine scenes and reads its speech bubbles. */
       private var cinema:Cinema = new Cinema();
+
+      /** Describes the land the caravan crosses. */
+      private var road:Road = new Road();
 
       public function ScreenManager(stage:Stage)
       {
@@ -83,6 +87,15 @@ package bsa.screens
          catch (e:Error)
          {
             Log.error("cinema failed", e);
+         }
+         try
+         {
+            var showing:Screen = active();
+            road.tick(showing != null && showing.key == "scene");
+         }
+         catch (e:Error)
+         {
+            Log.error("road failed", e);
          }
          for each (var s:Screen in screens)
          {

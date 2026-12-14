@@ -86,7 +86,10 @@ reloads). Dev runs must never reach the user's ears or screen reader. The
 game's `saga_start=<happening>` argument changes where New Game starts
 (`3_vedrfell` reaches a checkpoint save after one conversation; `bk_tutorial_ludin`,
 `bk_tutorial_rook` and `bk_battle` go to battles); pass it on as
-`devcmd.py launch saga_start=bk_battle`. New games leave test saves: delete them.
+`devcmd.py launch saga_start=bk_battle`. New games leave test saves: delete them
+in the game's profile picker (New Game, then Delete on the profile, then Yes).
+Removing the folders under `save/saga1/` isn't enough: the game restores them
+from its cloud saves on the next launch.
 Always end a test run with `devcmd.py quit`, never by killing the game: the
 game saves its options with the launch's sound off and windowed size, and quit
 puts the player's copy back. launch refuses while the game is running (it's
@@ -215,6 +218,12 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   are dropped when the scene changes. `saga.sceneUrl` is null while a scene
   loads. Speech bubbles are read by `SceneScreen` and `Narrator`, not here.
   Dev launches pass `vid=false`; add `vid=true` to test videos.
+- Travel scenes (`bsa.story.Road`, `Cues.ROADS`): lines are tied to distance
+  along the road (`saga.travelLocator.travel_position`), not time. A
+  "region" line is also said on arriving mid-stretch; each line once per
+  game loaded; nothing while another screen covers the road. Roads run
+  left to right (wld_ridgehorn, wld_grofheim*) or right to left (the rest);
+  the road's own locations (`close_*`, `vo_*`, `pop_*`) give distances.
 - The promote banner's plus button only folds it away; promoting is
   `GuiPromoteBanner.doPress(false)`.
 - Party edits go through `GuiRoster.addPartyCharacter` (append with `null`,
