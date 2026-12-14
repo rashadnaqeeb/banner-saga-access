@@ -127,8 +127,7 @@ package
          if (held)
             line = "key " + line.substr(5);
          // "key <name>": a key press inside the game, through the mod's and
-         // the game's own keyboard handlers, as if typed. The runtime drops
-         // made-up presses of D, E and F, so those can't be tested this way.
+         // the game's own keyboard handlers, as if typed.
          var m:Array = line.match(/^key (\w+)$/);
          if (m)
          {

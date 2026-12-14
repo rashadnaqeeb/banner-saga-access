@@ -13,6 +13,7 @@ package bsa.ui
    import flash.display.Stage;
    import flash.events.Event;
    import flash.events.KeyboardEvent;
+   import flash.ui.Keyboard;
    import flash.text.TextField;
    import flash.text.TextFieldType;
    import flash.utils.Dictionary;
@@ -66,6 +67,12 @@ package bsa.ui
       private var heldKey:uint = 0;
 
       private var heldAt:int = 0;
+
+      /** Keys whose key-down has been seen, until they come up. */
+      private var down:Object = {};
+
+      /** The last key-up handled: the same event reaches both listeners. */
+      private var lastUp:KeyboardEvent;
 
       public function Navigator(stage:Stage, screens:ScreenManager)
       {
@@ -279,12 +286,22 @@ package bsa.ui
 
       private function onKeyUp(e:KeyboardEvent):void
       {
+         if (e == lastUp)
+            return;
+         lastUp = e;
+         // The runtime never delivers key-downs of D and E (real or made up),
+         // only their key-ups: those stand in for the press.
+         if (!down[e.keyCode] && (e.keyCode == Keyboard.D || e.keyCode == Keyboard.E))
+            onKeyDown(new KeyboardEvent(KeyboardEvent.KEY_DOWN, true, true, e.charCode, e.keyCode, e.keyLocation,
+               e.ctrlKey, e.altKey, e.shiftKey));
+         delete down[e.keyCode];
          if (e.keyCode == heldKey)
             heldKey = 0;
       }
 
       private function onKeyDown(e:KeyboardEvent):void
       {
+         down[e.keyCode] = true;
          var now:int = getTimer();
          var repeated:Boolean = e.keyCode == heldKey && now - heldAt < REPEAT_MS;
          heldKey = e.keyCode;

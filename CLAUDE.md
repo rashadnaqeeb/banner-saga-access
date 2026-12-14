@@ -91,7 +91,9 @@ Always end a test run with `devcmd.py quit`, never by killing the game: the
 game saves its options with the launch's sound off and windowed size, and quit
 puts the player's copy back. launch refuses while the game is running (it's
 the player's), and quit only closes a game launch started.
-The runtime drops made-up `key` presses of D, E and F.
+The runtime never delivers key-downs of D and E, real or made up, only their
+key-ups; the Navigator treats a key-up with no key-down as the press, so `key d`
+and `key e` work too.
 
 Never send keystrokes to the desktop (osascript/System Events): the game is
 usually not frontmost and the keys land in whatever app the user is in.
