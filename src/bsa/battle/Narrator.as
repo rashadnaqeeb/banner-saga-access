@@ -157,7 +157,15 @@ package bsa.battle
       {
          // Until the first turn, units are still being set up.
          var settled:Boolean = turn != null;
-         for each (var e:IBattleEntity in board.entities)
+         // A walk past allies turns bonuses like Shield Wall on and off at
+         // every step: stats wait until everyone has stopped, then the net
+         // change is said once.
+         var walking:Boolean = false;
+         var e:IBattleEntity;
+         for each (e in board.entities)
+            if (e.mobility && e.mobility.moving)
+               walking = true;
+         for each (e in board.entities)
          {
             if (!e.stats)
                continue;
@@ -176,6 +184,15 @@ package bsa.battle
             {
                now.x = old.x;
                now.y = old.y;
+            }
+            if (old && walking)
+            {
+               now.strength = old.strength;
+               now.armor = old.armor;
+               now.willpower = old.willpower;
+               now.effects = old.effects;
+               now.bonuses = old.bonuses;
+               now.mods = old.mods;
             }
             seen[e] = now;
             if (!old)
