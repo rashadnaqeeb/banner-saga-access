@@ -2,6 +2,7 @@ package bsa.screens
 {
    import bsa.core.Log;
    import bsa.story.CaravanWatch;
+   import bsa.story.Cinema;
    import flash.display.Stage;
    import game.gui.GuiSagaOptionsDifficulty;
 
@@ -15,6 +16,9 @@ package bsa.screens
 
       /** Says what changes in the caravan, whatever the screen. */
       private var caravan:CaravanWatch = new CaravanWatch();
+
+      /** Describes the story's in-engine scenes and reads its speech bubbles. */
+      private var cinema:Cinema = new Cinema();
 
       public function ScreenManager(stage:Stage)
       {
@@ -72,6 +76,14 @@ package bsa.screens
          {
             Log.error("caravan watch failed", e);
          }
+         try
+         {
+            cinema.tick();
+         }
+         catch (e:Error)
+         {
+            Log.error("cinema failed", e);
+         }
          for each (var s:Screen in screens)
          {
             try
@@ -87,6 +99,7 @@ package bsa.screens
 
       public function dispose():void
       {
+         cinema.dispose();
          for each (var s:Screen in screens)
             s.dispose();
       }

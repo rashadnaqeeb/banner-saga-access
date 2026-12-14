@@ -206,6 +206,15 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   marker is `Saga.getMapSplinePoint` on the caravan's map spline, plus the
   spline layer's offset, the same space as the locations' rects plus their
   layer's offset.
+- Scene descriptions (`bsa.story`): `Cues` says when each `cine.<key>` string
+  is said. Videos are timed on the subtitle sequence's clock
+  (`config.ccs.subtitle.sequence.elapsed`, from playback start; `VideoScreen`).
+  In-engine scenes are timed from an action starting in a happening:
+  `CineLog` stands in for `Saga.slog`, which every action reports its start
+  to (instant ones too), and `Cinema` starts the matching beats; timed lines
+  are dropped when the scene changes. `saga.sceneUrl` is null while a scene
+  loads. Speech bubbles are read by `SceneScreen` and `Narrator`, not here.
+  Dev launches pass `vid=false`; add `vid=true` to test videos.
 - The promote banner's plus button only folds it away; promoting is
   `GuiPromoteBanner.doPress(false)`.
 - Party edits go through `GuiRoster.addPartyCharacter` (append with `null`,
