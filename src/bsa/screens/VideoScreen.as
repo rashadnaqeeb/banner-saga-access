@@ -10,8 +10,9 @@ package bsa.screens
 
    /**
     * A video. The game's own keys work (Escape skips, Space pauses, Left and
-    * Right seek); the mod says so when it starts, reads the subtitles as they
-    * change, and is otherwise quiet.
+    * Right seek); the mod says so when it starts and is otherwise quiet. The
+    * videos are voiced in English only, so subtitles are read as they change
+    * when the game is in another language.
     */
    public class VideoScreen extends Screen
    {
@@ -55,7 +56,7 @@ package bsa.screens
       override public function tick():void
       {
          var p:VideoPage = page;
-         if (!p)
+         if (!p || Loc.language == Loc.FALLBACK)
          {
             said = null;
             return;
