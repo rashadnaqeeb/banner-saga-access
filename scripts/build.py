@@ -5,7 +5,8 @@
   python3 -I scripts/build.py mod        check strings, compile src/ into build/BannerSagaAccess.swf
   python3 -I scripts/build.py install    mod + copy it and its string tables into the game
                                           (then Ctrl+Shift+R in game; no patch, no restart)
-  python3 -I scripts/build.py speech     build the speech helper for this platform
+  python3 -I scripts/build.py speech     build the speech helpers: this platform's, and the
+                                          Windows one wherever MinGW-w64 is installed
   python3 -I scripts/build.py patch      build the patched game SWF (boot hook)
   python3 -I scripts/build.py deploy     install + patch + speech helper into the game
   python3 -I scripts/build.py restore    put the game's original SWF back
@@ -14,6 +15,7 @@ The game directory is found automatically for Steam installs; set
 BSA_GAME_DIR to the directory holding app.game-saga1.air.swf to override.
 """
 import hashlib
+import re
 import os
 import platform
 import shutil
@@ -58,6 +60,19 @@ def sha256(path):
     return h.hexdigest()
 
 
+def steam_libraries():
+    """Windows Steam library folders: the default installs, plus those libraryfolders.vdf lists."""
+    libs = []
+    for base in (r"C:\Program Files (x86)\Steam", r"C:\Program Files\Steam"):
+        libs.append(base)
+        vdf = os.path.join(base, "steamapps", "libraryfolders.vdf")
+        if os.path.exists(vdf):
+            with open(vdf, encoding="utf-8", errors="replace") as f:
+                for m in re.finditer(r'"path"\s+"([^"]+)"', f.read()):
+                    libs.append(m.group(1).replace("\\\\", "\\"))
+    return list(dict.fromkeys(libs))
+
+
 def game_dir():
     env = os.environ.get("BSA_GAME_DIR")
     candidates = [env] if env else []
@@ -65,8 +80,11 @@ def game_dir():
         candidates.append(os.path.expanduser(
             "~/Library/Application Support/Steam/steamapps/common/tbs/The Banner Saga.app/Contents/Resources"))
     if WINDOWS:
-        for base in (r"C:\Program Files (x86)\Steam", r"C:\Program Files\Steam"):
-            candidates.append(os.path.join(base, "steamapps", "common", "The Banner Saga"))
+        # Steam keeps one install folder name across platforms ("tbs" on the Mac); the
+        # store name is a fallback. Every Steam library is searched, not just C:.
+        for lib in steam_libraries():
+            for name in ("tbs", "The Banner Saga"):
+                candidates.append(os.path.join(lib, "steamapps", "common", name))
     for c in candidates:
         if c and os.path.exists(os.path.join(c, GAME_SWF)):
             return c
@@ -149,17 +167,42 @@ def cmd_mod():
                      "-output", os.path.join(BUILD, MOD_SWF), os.path.join(src, "BannerSagaAccess.as")])
 
 
+def speech_dir(windows):
+    return os.path.join(BUILD, "speech", "windows" if windows else "macos")
+
+
+def mingw():
+    """A MinGW-w64 compiler for 64-bit Windows: Homebrew's cross compiler, or gcc on Windows."""
+    return shutil.which("x86_64-w64-mingw32-gcc") or (shutil.which("gcc") if WINDOWS else None)
+
+
 def cmd_speech():
-    out = os.path.join(BUILD, "speech")
-    os.makedirs(out, exist_ok=True)
+    built = False
     if MAC:
+        out = speech_dir(False)
+        os.makedirs(out, exist_ok=True)
         pr = os.path.join(TOOLS, "prism", "prism-macos-universal")
         run(["clang", "-O2", "-Wall", "-arch", "arm64", "-arch", "x86_64", "-mmacosx-version-min=11.0",
              "-I" + os.path.join(pr, "include"), os.path.join(ROOT, "speech", "bsa_speech.c"),
              "-L" + os.path.join(pr, "dynamic", "release", "lib"), "-lprism",
              "-Wl,-rpath,@executable_path", "-o", os.path.join(out, "bsa_speech")])
         shutil.copy2(os.path.join(pr, "dynamic", "release", "lib", "libprism.dylib"), out)
-    else:
+        built = True
+    gcc = mingw()
+    if gcc:
+        # Linked straight against prism.dll, which sits next to the helper; Prism's
+        # other DLLs are shims for programs written against Tolk and the like.
+        out = speech_dir(True)
+        os.makedirs(out, exist_ok=True)
+        pr = os.path.join(TOOLS, "prism", "prism-windows-x64")
+        dll = os.path.join(pr, "dynamic", "release", "bin", "prism.dll")
+        run([gcc, "-O2", "-Wall", "-I" + os.path.join(pr, "include"), os.path.join(ROOT, "speech", "bsa_speech.c"),
+             dll, "-static-libgcc", "-o", os.path.join(out, "bsa_speech.exe")])
+        shutil.copy2(dll, out)
+        built = True
+    elif WINDOWS:
+        sys.exit("The Windows speech helper needs MinGW-w64 (gcc), or build it on the Mac with Homebrew's mingw-w64")
+    if not built:
         sys.exit("Speech helper build for this platform isn't set up yet")
 
 
@@ -225,10 +268,12 @@ def cmd_deploy():
     with open(os.path.join(gdir, STAMP), "w") as f:
         f.write(sha256(patched) + "\n")
     dest = os.path.join(gdir, "bsa")
-    speech = os.path.join(BUILD, "speech")
+    speech = speech_dir(WINDOWS)
     if os.path.exists(speech):
         for f in os.listdir(speech):
             shutil.copy2(os.path.join(speech, f), dest)
+    else:
+        print("no speech helper built for this platform; run build.py speech")
     print("deployed to", gdir)
 
 

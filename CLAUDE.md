@@ -11,8 +11,10 @@ Target platforms: macOS and Windows (the game is the same Adobe AIR build on bot
 - **macOS install**: `~/Library/Application Support/Steam/steamapps/common/tbs/The Banner Saga.app/Contents/Resources`
   (the AIR application directory). Loose data in `tbs/assets` (zlib-compressed AMF3
   `.json.z` files, PNGs, FMOD banks). `ZenoSaga1.app` next to it is Stoic's editor.
-- **Windows install**: assumed `<Steam>\steamapps\common\The Banner Saga` — not yet
-  verified. Set `BSA_GAME_DIR` if detection fails.
+- **Windows install**: not verified (the game isn't installed in the VM).
+  `build.py` looks for `steamapps\common\tbs` (the Mac's folder name; Steam
+  usually keeps one) and `The Banner Saga` in every Steam library
+  `libraryfolders.vdf` lists. Set `BSA_GAME_DIR` if detection fails.
 - **No signature check**: a modified SWF launches fine.
 - **NativeProcess works** (`extendedDesktop` profile), which is how speech gets out.
 - Main class `GameMainDesktop` → `GameApplicationDesktopAir` → `GuiApplication`;
@@ -45,6 +47,10 @@ Regenerate with `python3 -I scripts/build.py stubs` after a game update.
    On macOS Prism only has VoiceOver and AVSpeech built in; other screen readers
    ship Prism plugins at `~/Library/Application Support/<app>/prism/lib*PrismPlugin.dylib`,
    which the helper loads (each plugin ranks itself) before picking the best backend.
+   On Windows Prism reaches NVDA, JAWS and the rest itself. `bsa_speech.exe` is
+   cross-compiled with MinGW-w64 (Homebrew's `mingw-w64` on the Mac, or gcc on
+   Windows) against `prism.dll`, which ships next to it; Prism's other DLLs
+   (tolk, SRAL...) are shims and aren't needed. Checked in the VM: "ready NVDA".
 
 ### Why stubs
 The Royale compiler resolves **none** of the game's definitions when given the
@@ -68,7 +74,7 @@ the mod runs against the real classes.
 ```
 python3 -I scripts/build.py install   # check strings, compile, copy mod + string tables into the game
 python3 -I scripts/build.py deploy    # install + patch game SWF + speech helper
-python3 -I scripts/build.py speech    # build the helper (macOS only so far)
+python3 -I scripts/build.py speech    # build the helpers: build/speech/macos, build/speech/windows
 python3 -I scripts/build.py restore   # put the original game SWF back
 ```
 Mod-only changes: `build.py install`, then Ctrl+Shift+R in game (or
@@ -361,7 +367,7 @@ like words, and literal text in a spoken position (`Speech.say("...")`,
 - Windows equivalents: `%APPDATA%\TheBannerSaga\Local Store\` (unverified).
 
 ## Open items
-- Windows: build `bsa_speech.exe` (MSVC in the VM or mingw), verify game path.
+- Windows: verify the game path and a full deploy on a real install.
 - Distribution: end users won't have Java/FFDec; ship a per-game-version
   binary patch of the SWF (never the patched SWF itself) plus the mod files.
 - macOS: helper binaries need quarantine removal or notarization when shipped.

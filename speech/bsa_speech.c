@@ -94,7 +94,13 @@ int main(void) {
     prism_shutdown(ctx);
     return 1;
   }
-  (void)prism_backend_initialize(backend);
+  // The best backend usually comes initialized already.
+  PrismError init = prism_backend_initialize(backend);
+  if (init != PRISM_OK && init != PRISM_ERROR_ALREADY_INITIALIZED) {
+    char code[16];
+    snprintf(code, sizeof code, "%d", (int)init);
+    log_line("error prism initialize", code);
+  }
   log_line("ready", prism_backend_name(backend));
 
   static char line[MAX_LINE];
