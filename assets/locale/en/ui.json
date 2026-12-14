@@ -300,7 +300,7 @@
   "battle.bonus_change": "{names}: {source}, {change} {stat}",
   "battle.bonus": "bonus",
   "battle.effect_on": "{name}: {effects} gained",
-  "battle.effect_off": "{effects} ends on {name}",
+  "battle.effect_off": "{name}: {effects} lost",
   "battle.objective_done": "Objective complete: {name}",
   "result.renown": "{count} renown",
   "result.item": "Found {name}: {text}",
