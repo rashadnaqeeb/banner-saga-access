@@ -42,21 +42,25 @@ package bsa.story
 
       /**
        * Travel scenes, keyed by the scene file's name: [distance along the
-       * road, key, "region" for a line about a whole stretch]. Distances are
-       * the game's (its road locations are a guide: Vedrfell's stop is at
-       * 2792 on wld_ridgehorn). Landmarks come a little before their stop,
-       * as they come into view. See Road.
+       * road, key, and either "region" for a line about a whole stretch, or
+       * for a landmark the stop it leads to]. Distances are the game's road
+       * locations (close_* stops, depart_* where the road resumes after
+       * one). Landmarks come a little before their stop, as they come into
+       * view, and arriving anywhere before the stop says them again. A
+       * stretch starts between a stop and where the road resumes after it,
+       * so coming back from the town or camp says the new stretch. A line
+       * with neither (weather) is only said in passing. See Road.
        */
       public static const ROADS:Object = {
          // Chapters 1 and 3: Hakon, from Strand to Ridgehorn, left to right.
          wld_ridgehorn: [
             [0, "ridge_strand", "region"],
-            [1900, "ridge_vedrfell"],
-            [2750, "ridge_hills", "region"],
-            [6100, "ridge_valley"],
-            [8300, "ridge_godstone"],
+            [1900, "ridge_vedrfell", 2792],
+            [2900, "ridge_hills", "region"],
+            [6100, "ridge_valley", 6968],
+            [8300, "ridge_godstone", 9112],
             [10304, "ridge_snow"],
-            [11300, "ridge_fortress"]
+            [11300, "ridge_fortress", 13415]
          ],
          // Chapter 3: leaving Ridgehorn, then the pass to Grofheim.
          wld_grofheim: [
@@ -68,28 +72,28 @@ package bsa.story
          // Chapter 2: Rook, from Skogr to Frostvellr.
          wld_einartoft_1: [
             [0, "skogr_forest", "region"],
-            [2400, "skogr_woods", "region"],
-            [4900, "frost_coast"]
+            [2200, "skogr_woods", "region"],
+            [4900, "frost_coast", 5921]
          ],
          // Chapter 4: Rook, across the frozen sea to Einartoft.
          wld_einartoft_2: [
             [0, "ice_sea", "region"],
             [4600, "ice_slab"],
-            [7400, "wyrmtoe"],
-            [9000, "snow_hills", "region"],
-            [15600, "hill_godstone"],
-            [19200, "bridge_ahead"]
+            [7400, "wyrmtoe", 8868],
+            [8900, "snow_hills", "region"],
+            [15600, "hill_godstone", 16415],
+            [19200, "bridge_ahead", 21132]
          ],
          // Chapter 6: south from Einartoft to Boersgard.
          wld_boersgard: [
             [0, "pass_south", "region"],
-            [8000, "dundr"],
-            [9270, "green_land", "region"],
-            [9900, "haukrtorp"],
-            [13400, "sigrholm"],
-            [16200, "forest_plain", "region"],
-            [19000, "plain_village"],
-            [26000, "boersgard"]
+            [8000, "dundr", 8797],
+            [8900, "green_land", "region"],
+            [9900, "haukrtorp", 10567],
+            [13400, "sigrholm", 14759],
+            [15000, "forest_plain", "region"],
+            [19000, "plain_village", 19890],
+            [26000, "boersgard", 28045]
          ]
       };
 

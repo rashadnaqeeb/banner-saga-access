@@ -220,11 +220,15 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   loads. Speech bubbles are read by `SceneScreen` and `Narrator`, not here.
   Dev launches pass `vid=false`; add `vid=true` to test videos.
 - Travel scenes (`bsa.story.Road`, `Cues.ROADS`): lines are tied to distance
-  along the road (`saga.travelLocator.travel_position`), not time. A
-  "region" line is also said on arriving mid-stretch; each line once per
-  game loaded; nothing while another screen covers the road. Roads run
-  left to right (wld_ridgehorn, wld_grofheim*) or right to left (the rest);
-  the road's own locations (`close_*`, `vo_*`, `pop_*`) give distances.
+  along the road (`saga.travelLocator.travel_position`), not time. Passed
+  lines are said once per game loaded; nothing while another screen covers
+  the road. Arriving mid-road (a load, leaving camp or a town) says where
+  the caravan is: a landmark whose stop (`close_*`) is still ahead, else the
+  stretch's "region" line. Leaving a town, the game puts the caravan at its
+  `depart_*` location, so a new stretch starts between the stop and that.
+  Roads run left to right (wld_ridgehorn, wld_grofheim*) or right to left
+  (the rest); the road's own locations (`close_*`, `depart_*`, `vo_*`,
+  `pop_*`) give distances: decode the scene's `landscape.travel(s).locations`.
 - The promote banner's plus button only folds it away; promoting is
   `GuiPromoteBanner.doPress(false)`.
 - Party edits go through `GuiRoster.addPartyCharacter` (append with `null`,

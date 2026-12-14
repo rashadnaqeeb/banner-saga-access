@@ -11,10 +11,11 @@ package bsa.story
     * come along the road (saga.travelLocator.travel_position), never by
     * time: the caravan stops for events and camps, and its speed changes.
     *
-    * A landmark line is said as the caravan passes its point. A stretch
-    * line ("region") is also said on arriving anywhere along its stretch,
-    * after a load or a chapter starting mid-road. Each line is said once
-    * per game loaded. Nothing is said while another screen (a pop-up, a
+    * A landmark line is said as the caravan passes its point. Arriving
+    * mid-road (a load, leaving camp or a town, a chapter starting mid-road)
+    * says the landmark passed whose stop is still ahead, else the stretch
+    * line ("region") the caravan is in, even if said before: it says where
+    * the caravan is. Passing a line says it once per game loaded. Nothing is said while another screen (a pop-up, a
     * battle) covers the road; passed lines wait for it to close.
     */
    public class Road
@@ -30,6 +31,9 @@ package bsa.story
       private var last:Number = -1;
 
       private var pending:Array = [];
+
+      /** The line to say on arriving, said again even if heard before. */
+      private var arrival:String;
 
       /** Lines said, by road and key, for the game loaded. */
       private var said:Object = {};
@@ -66,27 +70,38 @@ package bsa.story
                   pending.push(line[1]);
          }
          last = Math.max(last, pos);
+         if (arrival)
+            say(arrival, true);
+         arrival = null;
          for each (var key:String in pending)
             say(key);
          pending = [];
       }
 
-      /** On the road at pos: the stretch it's in, if not said yet. */
+      /** On the road at pos: what's coming into view, else the stretch it's in, if not said yet. */
       private function arrive(lines:Array, pos:Number):void
       {
-         var region:String = null;
+         var region:Array = null;
+         var ahead:Array = null;
          for each (var line:Array in lines)
-            if (line[2] == "region" && line[0] <= pos)
-               region = line[1];
+            if (line[0] <= pos)
+            {
+               if (line[2] == "region")
+                  region = line;
+               else if (line[2] is Number && pos < line[2])
+                  ahead = line;
+            }
+         var here:Array = ahead || region;
          Log.info("road: " + road + " at " + int(pos));
          last = pos;
-         pending = region ? [region] : [];
+         pending = [];
+         arrival = here ? here[1] : null;
       }
 
-      private function say(key:String):void
+      private function say(key:String, again:Boolean = false):void
       {
          var id:String = road + ":" + key;
-         if (said[id])
+         if (said[id] && !again)
             return;
          said[id] = true;
          Speech.say(Loc.t("cine." + key), true);
@@ -97,6 +112,7 @@ package bsa.story
          road = null;
          last = -1;
          pending = [];
+         arrival = null;
       }
 
       private static function roadOf(url:String):String
