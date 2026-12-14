@@ -183,6 +183,9 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   people, morale) from the saga's variables, outside battles.
 - Mouse wording in the game's hints and dialogs is replaced through
   `bsa.loc.Reword` (TUTORIAL and GUI tokens, `tutorial.<token>` strings).
+  Reword only what contradicts the mod's keys, keeping the game's own text
+  and flavour everywhere else; never trim the game's text for length. A hint
+  teaches a key once: don't repeat a key an earlier hint already taught.
 
 ### Story scenes
 - A scene's places are `LandscapeSpriteDef` clickables
@@ -210,7 +213,7 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
 - Scripted tutorials (`SceneControllerConfig.restrictInput`) advance on any
   interact or waypoint event, so never fire one the tutorial doesn't allow
   (`Battle.mayChoose`, `markedTile`). Their mouse wording is replaced by
-  `tutorial.<token>` strings (`TutorialScreen.REWORDED`).
+  `tutorial.<token>` strings (`bsa.loc.Reword`).
 - `BattleAbility.getStatChange` is a trial run that sets `board.fake`; only call
   it when `Battle.canAct`, and ignore everything seen while `fake` is set.
 - Screens can take keys first (`action`, `perform`), move focus
