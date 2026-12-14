@@ -30,12 +30,14 @@ package bsa.ui
          var found:Vector.<IGuiGpNavButton> = new Vector.<IGuiGpNavButton>();
          collect(activeLayer(stage), found);
          var screen:Rectangle = new Rectangle(0, 0, stage.stageWidth, stage.stageHeight);
-         found = found.filter(function(b:IGuiGpNavButton, i:int, v:*):Boolean
+         var onScreen:Vector.<IGuiGpNavButton> = new Vector.<IGuiGpNavButton>();
+         for each (var b:IGuiGpNavButton in found)
          {
             var r:Rectangle = DisplayObject(b).getBounds(stage);
-            return r.width > 0 && r.height > 0 && screen.intersects(r);
-         });
-         return inReadingOrder(found, stage);
+            if (r.width > 0 && r.height > 0 && screen.intersects(r))
+               onScreen.push(b);
+         }
+         return inReadingOrder(onScreen, stage);
       }
 
       /**

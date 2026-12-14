@@ -201,6 +201,8 @@ package bsa.screens
             };
             g.add(horn);
          }
+         for each (var def:LandscapeSpriteDef in clickables())
+            g.add(clickable(def));
          g.add(button("battle_options", Loc.game("options"), function():void
          {
             Game.config.pageManager.showOptions();
@@ -286,14 +288,12 @@ package bsa.screens
          if (Battle.board._scenario)
             for each (var o:BattleObjective in Battle.board._scenario.objectives)
                g.add(objective(o));
-         for each (var def:LandscapeSpriteDef in clickables())
-            g.add(clickable(def));
          return g;
       }
 
       /**
        * What the battle's scene lets you click besides the board: in training
-       * battles, the trainer, who gives advice.
+       * battles, the trainer, who ends the training.
        */
       private static function clickables():Vector.<LandscapeSpriteDef>
       {
@@ -311,7 +311,7 @@ package bsa.screens
       {
          var c:Control = new Control(def, function():String
          {
-            return def.nameId == "click_human" ? Loc.t("battle.trainer") : SceneScreen.placeName(def);
+            return def.nameId == "click_human" ? Loc.game("training_exit") : SceneScreen.placeName(def);
          });
          c.activate = function():void
          {

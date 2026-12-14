@@ -81,6 +81,12 @@ package bsa.screens
          return ended;
       }
 
+      /** Before the first line and after the last, keys have nothing to say. */
+      override public function get emptyText():String
+      {
+         return "";
+      }
+
       override public function isActive():Boolean
       {
          return gui != null;

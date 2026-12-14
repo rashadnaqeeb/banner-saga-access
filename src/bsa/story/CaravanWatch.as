@@ -8,6 +8,8 @@ package bsa.story
    import engine.saga.Saga;
    import engine.saga.SagaVar;
    import engine.saga.vars.IVariable;
+   import engine.saga.vars.IVariableBag;
+   import bsa.ui.UiScan;
 
    /**
     * Says what changes in the caravan as it happens, wherever the player is
@@ -26,13 +28,16 @@ package bsa.story
 
       private var caravan:Caravan;
 
+      private var bag:IVariableBag;
+
       private var seen:Object;
 
       public function tick():void
       {
          var saga:Saga = Game.config ? Game.config.saga : null;
          var c:Caravan = saga ? saga.caravan as Caravan : null;
-         if (!c || !c.vars)
+         // Loading (a save, a new chapter) replaces everything: start afresh after.
+         if (!c || !c.vars || UiScan.loading())
          {
             caravan = null;
             seen = null;
@@ -41,10 +46,12 @@ package bsa.story
          var now:Object = values(saga, c);
          var before:Object = seen;
          seen = now;
-         // Another caravan (the story changes hands): nothing has changed.
-         if (c != caravan)
+         // Another caravan (the story changes hands), or a save loaded into
+         // it: nothing has changed.
+         if (c != caravan || c.vars != bag)
          {
             caravan = c;
+            bag = c.vars;
             return;
          }
          if (!before || Battle.running)
