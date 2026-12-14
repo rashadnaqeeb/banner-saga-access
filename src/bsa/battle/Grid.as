@@ -74,7 +74,7 @@ package bsa.battle
          return Loc.t("battle.coords", {x: x - left, y: bottom - y});
       }
 
-      /** "2n 3e", or "here". */
+      /** "2 N, 3 E", or "here". */
       public static function directions(fromX:int, fromY:int, x:int, y:int):String
       {
          var out:Array = [];

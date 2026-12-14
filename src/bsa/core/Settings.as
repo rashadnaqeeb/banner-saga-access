@@ -25,7 +25,7 @@ package bsa.core
 
       public static const ANNOUNCE:Array = [ROLE, VALUE, SELECTED, UNAVAILABLE, POSITION, DESCRIPTION];
 
-      /** Battle directions as words ("3 north") rather than letters ("3n"). */
+      /** Battle directions as words ("3 north") rather than letters ("3 N"). */
       public static const LONG_DIRECTIONS:String = "long_directions";
 
       public static const BATTLE:Array = [LONG_DIRECTIONS];
