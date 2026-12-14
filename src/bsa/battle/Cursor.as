@@ -245,15 +245,17 @@ package bsa.battle
          return cost > 0 ? Loc.t("battle.willpower_cost", {count: cost}) : null;
       }
 
-      /** Which way a large unit would stand from here, when not the usual south and east. */
+      /** Which corner of a large unit this tile would be, when not the usual north-west. */
       private function spans(landing:Tile):String
       {
          if (landing.x == x && landing.y == y)
             return null;
          var r:TileRect = Grid.rectAt(Battle.actor, landing);
-         return Loc.t("battle.spans", {
-            ns: Loc.t(y > r.front ? "battle.span_north" : "battle.span_south"),
-            ew: Loc.t(x > r.left ? "battle.span_west" : "battle.span_east")});
+         var south:Boolean = y > r.front;
+         var east:Boolean = x > r.left;
+         if (south)
+            return east ? Loc.t("battle.corner_se") : Loc.t("battle.corner_sw");
+         return east ? Loc.t("battle.corner_ne") : Loc.t("battle.corner_nw");
       }
    }
 }
