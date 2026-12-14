@@ -1,6 +1,7 @@
 package bsa.battle
 {
    import bsa.core.Game;
+   import engine.battle.ability.def.BattleAbilityTargetRule;
    import engine.battle.board.model.BattleBoard;
    import engine.battle.board.model.IBattleEntity;
    import engine.battle.fsm.BattleFsm;
@@ -216,6 +217,16 @@ package bsa.battle
          if (turn._ability || !planning)
             return turn._inRange[e] != null;
          return e.alive && e.attackable && e.team != actor.team && e.rect && Grid.strikes(actor, actor.rect, e.rect);
+      }
+
+      /**
+       * The ability being aimed is for the fallen. Otherwise they're nothing:
+       * units walk over them, so the cursor leaves them out.
+       */
+      public static function get aimingAtFallen():Boolean
+      {
+         var t:BattleTurn = turn;
+         return t && t._ability && t._ability.def.targetRule == BattleAbilityTargetRule.DEAD;
       }
 
       /** What's in sight and in range (see hits), nearest first. */

@@ -228,7 +228,7 @@ package bsa.battle
          if (!Battle.board)
             return "";
          var aiming:Boolean = Battle.turn && Battle.turn._ability != null;
-         var e:IBattleEntity = Grid.at(x, y, aiming);
+         var e:IBattleEntity = Grid.at(x, y, Battle.aimingAtFallen);
          var parts:Array = [];
          if (e && Battle.marked(e) || !e && standsMarked(x, y))
             parts.push(Loc.t("battle.marked"));

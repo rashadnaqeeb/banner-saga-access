@@ -76,7 +76,7 @@ package bsa.battle
          if (!ready())
             return;
          var aiming:Boolean = Battle.turn._ability != null;
-         var e:IBattleEntity = Grid.at(cursor.x, cursor.y, aiming);
+         var e:IBattleEntity = Grid.at(cursor.x, cursor.y, Battle.aimingAtFallen);
          if (aiming)
             aim(e);
          else if (!e)
@@ -221,7 +221,7 @@ package bsa.battle
             Speech.say(Loc.t("battle.no_targets"));
             return;
          }
-         var i:int = list.indexOf(Grid.at(cursor.x, cursor.y, turn._ability != null));
+         var i:int = list.indexOf(Grid.at(cursor.x, cursor.y, Battle.aimingAtFallen));
          cursor.jumpTo(list[i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length]);
       }
 
