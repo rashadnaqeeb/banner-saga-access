@@ -193,7 +193,11 @@ package bsa.screens
             {
                var choice:GuiPoppeningChoice = g.choices[i];
                if (choice.visible)
-                  first ||= list.add(choiceControl(choice, i));
+               {
+                  // Not "first ||= list.add(...)": that skips the add once first is set.
+                  var added:Control = list.add(choiceControl(choice, i));
+                  first ||= added;
+               }
             }
          // Answers came up for the same line: they're what comes next.
          if (advancing && first)
