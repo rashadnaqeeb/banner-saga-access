@@ -8,7 +8,11 @@ package bsa.screens
    import bsa.ui.Control;
    import bsa.ui.Group;
    import bsa.ui.UiScan;
+   import engine.entity.def.IEntityDef;
+   import engine.saga.Saga;
    import engine.saga.convo.Convo;
+   import engine.saga.convo.ConvoCursor;
+   import engine.saga.convo.def.ConvoDef;
    import engine.saga.convo.def.ConvoOptionDef;
    import flash.display.DisplayObject;
    import flash.display.DisplayObjectContainer;
@@ -46,6 +50,9 @@ package bsa.screens
 
       /** What this conversation's painted backdrop looks like, for F2, or null. */
       public var backdrop:String;
+
+      /** The camera's side at the last line with a speaker: 0 faces marks 1 and 3, 1 faces 2 and 4. */
+      private var stageIndex:int = -1;
 
       private static const ADVANCE:Object = {};
 
@@ -119,7 +126,7 @@ package bsa.screens
 
       override public function help():Array
       {
-         return [{name: Loc.t("help.screen"), lines: [Loc.t("help.answer_number")]}];
+         return [{name: Loc.t("help.screen"), lines: [Loc.t("help.answer_number"), Loc.t("help.shift_f2")]}];
       }
 
       override public function get remembersFocus():Boolean
@@ -148,6 +155,7 @@ package bsa.screens
             shown = null;
             answered = null;
             offering = false;
+            stageIndex = -1;
             describeBackdrop();
          }
          var chosen:ConvoOptionDef = convo.selectedOption;
@@ -184,9 +192,70 @@ package bsa.screens
       private function describeBackdrop():void
       {
          var id:String = Scenery.idOf(convo.sceneUrl);
-         backdrop = id && Loc.has("backdrop." + id) ? Loc.t("backdrop." + id) : null;
+         backdrop = id && Loc.has("backdrop." + id) ? Loc.t("convo.backdrop", {text: Loc.t("backdrop." + id)}) : null;
          if (backdrop && Scenery.AUTO.indexOf(id) >= 0)
             Speech.say(backdrop, true);
+      }
+
+      /** F2: who stands where as the camera shows them now, then the backdrop. */
+      public function describe():String
+      {
+         var who:String = convo ? staging() : null;
+         if (!backdrop)
+            return who;
+         return who ? Loc.t("convo.described", {backdrop: backdrop, staging: who}) : backdrop;
+      }
+
+      /**
+       * Who stands where (ConvoView): marks 1 and 3 face marks 2 and 4. The
+       * camera faces the speaker's side, mark 1 or 2 at the left or right and
+       * mark 3 or 4 in the middle, and shows the other side from behind.
+       */
+      private function staging():String
+      {
+         var def:ConvoDef = convo.def;
+         var c:ConvoCursor = convo.cursor;
+         var mark:int = c ? (c.camera ? c.cameraMarkFacing : def.getMarkFromUnit(c.speakerId)) : 0;
+         if (mark > 0)
+            stageIndex = ConvoDef.getCameraStageIndexForMarkDst(mark);
+         if (stageIndex < 0)
+         {
+            var a:String = names(def, [1, 3]);
+            var b:String = names(def, [2, 4]);
+            return a && b ? Loc.t("convo.sides", {one: a, other: b}) : null;
+         }
+         var near:int = stageIndex == 0 ? 1 : 2;
+         var parts:Array = [];
+         var side:String = names(def, [near]);
+         if (side)
+            parts.push(Loc.t(near == 1 ? "convo.at_left" : "convo.at_right", {names: side}));
+         var middle:String = names(def, [near + 2]);
+         if (middle)
+            parts.push(Loc.t("convo.at_middle", {names: middle}));
+         var behind:String = names(def, stageIndex == 0 ? [2, 4] : [1, 3]);
+         return Loc.list([parts.length ? Loc.t("convo.facing", {who: Loc.list(parts)}) : null,
+            behind ? Loc.t("convo.behind", {names: behind}) : null]);
+      }
+
+      /** The names of the cast on some marks. */
+      private static function names(def:ConvoDef, marks:Array):String
+      {
+         var saga:Saga = Game.config ? Game.config.saga : null;
+         var out:Array = [];
+         for each (var m:int in marks)
+            for each (var id:String in def.getUnitsFromMark(m))
+            {
+               var who:IEntityDef = saga ? saga.getCastMember(id) : null;
+               if (who && who.name)
+                  out.push(Text.clean(who.name));
+            }
+         return out.length ? Loc.andList(out) : null;
+      }
+
+      /** The character speaking now, for Shift+F2, or null. */
+      public function get speaker():IEntityDef
+      {
+         return convo && convo.cursor ? convo.cursor.speaker : null;
       }
 
       private function optionText(o:ConvoOptionDef):String

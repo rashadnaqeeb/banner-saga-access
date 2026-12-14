@@ -225,6 +225,12 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   are dropped when the scene changes. `saga.sceneUrl` is null while a scene
   loads. Speech bubbles are read by `SceneScreen` and `Narrator`, not here.
   Dev launches pass `vid=false`; add `vid=true` to test videos.
+- Conversations: F2 starts with who stands where (`ConvoScreen.staging`, after
+  `ConvoView`): the convo's marks 1 and 3 face marks 2 and 4; the camera
+  faces the speaker's side (`cursor.cameraMarkFacing` if a camera is set,
+  else the speaker's mark), mark 1 or 2 at the left or right and 3 or 4 in
+  the middle, the other side seen from behind. Shift+F2 describes
+  `cursor.speaker`'s portrait.
 - F2 on a screen about a hero (`Screen.subject`: Heroes tent, hero details,
   a unit's details in battle) says their portrait (`hero.<id>`), else their
   kind (`unit.<class>`: dredge types, human and varl fighters). Portraits and
@@ -238,8 +244,9 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   else the battlefield (`battlefield.<scene id>`, from the board's own scene:
   `saga.sceneUrl` isn't updated for battle scenes), else the place
   (`place.<scene id>`: towns, villages, godstones, camps, the map), else the
-  road's line for where the caravan is. Only scenes a chapter opens on
-  (`Scenery.AUTO`) are also said by themselves. Written from renders of the
+  road's line for where the caravan is. Places are never said by themselves
+  (they come back after every battle); only the serpent's stage that opens
+  chapter 5 is (`Scenery.AUTO`). Written from renders of the
   scene layers (`landscape.layers[].layerSprites`: bmp at offset, scale);
   `click_*` art is a highlight mask, and layers a scene's setup happening
   turns off (`ENABLE_LAYER` with prereqs) aren't there on arrival.

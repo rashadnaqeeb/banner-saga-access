@@ -11,13 +11,16 @@ package bsa.story
     * What a place or battlefield looks like: "place.<scene id>" for towns,
     * villages, godstones, camps and the map, "battlefield.<scene id>" for
     * battles. F2 reads the one showing (see ScreenManager.description).
-    * Scenes that open a chapter (AUTO) are also said by themselves, once a
-    * visit, queued after their announcement.
+    * A place listed in AUTO would also be said by itself, once a visit.
     */
    public class Scenery
    {
-      /** Said without F2: the scenes chapters open on (the serpent's is a conversation backdrop, see ConvoScreen). */
-      public static const AUTO:Array = ["vlg_strand", "vlg_boersgard", "stg_snake"];
+      /**
+       * Said without F2: only the serpent's stage, which opens chapter 5 (a
+       * conversation backdrop, see ConvoScreen). Settlements are F2 only:
+       * they come back after every battle and visit.
+       */
+      public static const AUTO:Array = ["stg_snake"];
 
       /** The scene showing, by id, and whether it's a battle. */
       private var id:String;

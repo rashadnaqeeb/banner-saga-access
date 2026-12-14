@@ -1,6 +1,7 @@
 package bsa.screens
 {
    import bsa.core.Log;
+   import bsa.core.Text;
    import bsa.loc.Loc;
    import engine.entity.def.IEntityDef;
    import bsa.story.CaravanWatch;
@@ -142,7 +143,19 @@ package bsa.screens
          if (hero)
             return hero;
          var convo:ConvoScreen = showing as ConvoScreen;
-         return (convo ? convo.backdrop : null) || scenery.text || road.text || Loc.t("nav.no_description");
+         return (convo ? convo.describe() : null) || scenery.text || road.text || Loc.t("nav.no_description");
+      }
+
+      /** Shift+F2: the portrait of who is speaking in a conversation. */
+      public function speakerDescription():String
+      {
+         var convo:ConvoScreen = active() as ConvoScreen;
+         var who:IEntityDef = convo ? convo.speaker : null;
+         var text:String = who ? portrait(who) : null;
+         if (!text)
+            return Loc.t("nav.no_description");
+         // Named first, so the description matches a name in the staging F2 gives.
+         return who.name ? Loc.t("convo.line", {speaker: Text.clean(who.name), text: text}) : text;
       }
 
       /**

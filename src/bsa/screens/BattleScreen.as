@@ -429,6 +429,7 @@ package bsa.screens
             cursor.jumpTo(e);
          else
             cursor.say();
+         scanner.reset();
       }
 
       /** Who could attack the unit under the cursor, of either side, or the acting one if it stood there. */

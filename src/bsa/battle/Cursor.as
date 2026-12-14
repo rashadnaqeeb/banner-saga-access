@@ -272,24 +272,30 @@ package bsa.battle
          }
          else if (e.attackable && e.team != Battle.actor.team)
          {
+            parts.push(reachText(e));
             if (Battle.hits(e))
-            {
-               parts.push(Loc.t("battle.in_range"));
                for each (var tag:BattleAbilityTag in [BattleAbilityTag.ATTACK_STR, BattleAbilityTag.ATTACK_ARM])
                {
                   var a:Object = Units.attack(tag, e);
                   if (a)
                      parts.push(Units.attackText(tag, a));
                }
-            }
-            else
-            {
-               var cost:int = Grid.reach(e);
-               if (cost >= 0)
-                  parts.push(Loc.t("battle.in_reach"), willpower(cost));
-            }
          }
          return Loc.list(parts);
+      }
+
+      /**
+       * Whether the acting unit can attack an enemy: "in range" from where
+       * it stands, "in reach" with the willpower a walk there costs, or null.
+       */
+      public static function reachText(e:IBattleEntity):String
+      {
+         if (!Battle.canStrike || !e.attackable || !Battle.actor || e.team == Battle.actor.team)
+            return null;
+         if (Battle.hits(e))
+            return Loc.t("battle.in_range");
+         var cost:int = Grid.reach(e);
+         return cost >= 0 ? Loc.list([Loc.t("battle.in_reach"), willpower(cost)]) : null;
       }
 
       private function ground(aiming:Boolean):String

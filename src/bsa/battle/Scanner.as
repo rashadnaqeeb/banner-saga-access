@@ -13,7 +13,9 @@ package bsa.battle
     * Lists what's on the board without walking it, nearest first: your units,
     * the enemies, and things on the ground, each list on its own key. Every
     * press scans afresh. The lists are ordered from where the cursor was when
-    * the player last moved it themselves; jumping to a result keeps the order.
+    * the player last moved it themselves; jumping to a result keeps the order,
+    * and Space (to the acting unit) starts it over. Enemies say whether the
+    * acting unit can reach them.
     */
    public class Scanner
    {
@@ -84,6 +86,15 @@ package bsa.battle
          return i < 0 ? null : found[i];
       }
 
+      /** Starts the lists over from where the cursor is now (Space, on the acting unit). */
+      public function reset():void
+      {
+         originX = cursor.x;
+         originY = cursor.y;
+         jumped = null;
+         current = {};
+      }
+
       /** Starts over from the cursor if the player has moved it since. */
       private function anchor():void
       {
@@ -127,7 +138,7 @@ package bsa.battle
          var out:Array = [];
          for each (var e:IBattleEntity in Battle.entities())
             if (Battle.isUnit(e) && (Battle.isEnemy(e) ? enemies : allies))
-               out.push(entry(e.id, Loc.list([Units.sided(e), Units.condition(e)]), e.rect));
+               out.push(entry(e.id, Loc.list([Units.sided(e), Units.condition(e), enemies ? Cursor.reachText(e) : null]), e.rect));
          return out;
       }
 

@@ -380,9 +380,9 @@ package bsa.ui
          Speech.keyPressed();
          try
          {
-            if (action == Action.DESCRIBE)
+            if (action == Action.DESCRIBE || action == Action.DESCRIBE_SPEAKER)
             {
-               Speech.say(screens.description());
+               Speech.say(action == Action.DESCRIBE ? screens.description() : screens.speakerDescription());
                return;
             }
             if (action == Action.HELP)
@@ -434,7 +434,7 @@ package bsa.ui
       /** Runs an action from the dev command file, as a key press would. */
       public function run(action:String):Boolean
       {
-         if (action == Action.HELP || action == Action.MOD_MENU || action == Action.DESCRIBE)
+         if (action == Action.HELP || action == Action.MOD_MENU || action == Action.DESCRIBE || action == Action.DESCRIBE_SPEAKER)
          {
             toggle(action);
             return true;

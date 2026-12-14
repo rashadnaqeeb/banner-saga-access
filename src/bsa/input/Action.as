@@ -84,6 +84,9 @@ package bsa.input
       /** What the scene looks like (F2). */
       public static const DESCRIBE:String = "describe";
 
+      /** What the character speaking looks like (Shift+F2). */
+      public static const DESCRIBE_SPEAKER:String = "speaker";
+
       /** The mod's settings (Ctrl+M). */
       public static const MOD_MENU:String = "modmenu";
 
