@@ -246,6 +246,13 @@ package bsa.battle
             return;
          }
          var turn:BattleTurn = Battle.turn;
+         // Choosing it again would start it over and drop its targets, which a tutorial can't recover from.
+         if (turn._ability && turn._ability.def.root == d.root)
+         {
+            Speech.say(Loc.list([Text.plain(d.name), chosen ? aimedText()
+               : Loc.t("battle.choose_target", {count: Battle.inRange().length})]));
+            return;
+         }
          var hud:BattleHudPage = Battle.hud;
          turn.attackMode = false;
          if (!turn.move.committed)
