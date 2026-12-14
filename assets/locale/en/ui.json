@@ -42,7 +42,7 @@
   "caravan.day": "Day {day}",
   "caravan.change": "{name} {change}, now {value}",
   "caravan.morale": "Morale",
-  "video.title": "Video. Escape skips, Space pauses.",
+  "video.title": "Video. Escape skips.",
   "scene.talk": "Talk to {name}",
 
   "map.caravan": "Your caravan, nearest {place}",

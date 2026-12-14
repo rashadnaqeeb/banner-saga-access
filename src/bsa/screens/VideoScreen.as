@@ -9,7 +9,7 @@ package bsa.screens
    import game.gui.page.VideoPage;
 
    /**
-    * A video. The game's own keys work (Escape skips, Space pauses, Left and
+    * A video. The game's own keys work (Escape skips, Left and
     * Right seek); the mod says so when it starts and is otherwise quiet. The
     * videos are voiced in English only, so subtitles are read as they change
     * when the game is in another language.
