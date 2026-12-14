@@ -219,6 +219,24 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   are dropped when the scene changes. `saga.sceneUrl` is null while a scene
   loads. Speech bubbles are read by `SceneScreen` and `Narrator`, not here.
   Dev launches pass `vid=false`; add `vid=true` to test videos.
+- F2 on a screen about a hero (`Screen.subject`: Heroes tent, hero details,
+  a unit's details in battle) says their portrait (`hero.<id>`), else their
+  kind (`unit.<class>`: dredge types, human and varl fighters). Portraits and
+  sprites are `.clips` files (zlib): clips of frames whose sheets are zlib
+  ARGB (or PNG), with child clips placed per frame; see
+  `engine.anim.def.AnimClipDef/AnimFrames/AnimFrame.readBytes`. A hero's
+  portrait is its cast `appearance`, else its class's
+  `appearances[appearance_index]` in `common/character/character_classes`.
+- F2 (`ScreenManager.description`) otherwise says what's showing looks like: the
+  conversation's backdrop (`backdrop.<stage id>`, from `convo.sceneUrl`),
+  else the battlefield (`battlefield.<scene id>`, from the board's own scene:
+  `saga.sceneUrl` isn't updated for battle scenes), else the place
+  (`place.<scene id>`: towns, villages, godstones, camps, the map), else the
+  road's line for where the caravan is. Only scenes a chapter opens on
+  (`Scenery.AUTO`) are also said by themselves. Written from renders of the
+  scene layers (`landscape.layers[].layerSprites`: bmp at offset, scale);
+  `click_*` art is a highlight mask, and layers a scene's setup happening
+  turns off (`ENABLE_LAYER` with prereqs) aren't there on arrival.
 - Travel scenes (`bsa.story.Road`, `Cues.ROADS`): lines are tied to distance
   along the road (`saga.travelLocator.travel_position`), not time. Passed
   lines are said once per game loaded; nothing while another screen covers

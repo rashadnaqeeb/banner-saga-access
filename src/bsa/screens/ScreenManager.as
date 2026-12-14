@@ -1,9 +1,12 @@
 package bsa.screens
 {
    import bsa.core.Log;
+   import bsa.loc.Loc;
+   import engine.entity.def.IEntityDef;
    import bsa.story.CaravanWatch;
    import bsa.story.Cinema;
    import bsa.story.Road;
+   import bsa.story.Scenery;
    import flash.display.Stage;
    import game.gui.GuiSagaOptionsDifficulty;
 
@@ -23,6 +26,9 @@ package bsa.screens
 
       /** Describes the land the caravan crosses. */
       private var road:Road = new Road();
+
+      /** Describes places and battlefields as they come up. */
+      private var scenery:Scenery = new Scenery();
 
       public function ScreenManager(stage:Stage)
       {
@@ -97,6 +103,14 @@ package bsa.screens
          {
             Log.error("road failed", e);
          }
+         try
+         {
+            scenery.tick(active());
+         }
+         catch (e:Error)
+         {
+            Log.error("scenery failed", e);
+         }
          for each (var s:Screen in screens)
          {
             try
@@ -118,6 +132,33 @@ package bsa.screens
       }
 
       /** The screen showing now, or null. */
+      /** F2: what the main menu's painting, the hero the screen is about, the conversation's backdrop, the battlefield, the place or the road looks like. */
+      public function description():String
+      {
+         var showing:Screen = active();
+         if (showing is StartScreen)
+            return Loc.t("cine.title");
+         var hero:String = showing && showing.subject ? portrait(showing.subject) : null;
+         if (hero)
+            return hero;
+         var convo:ConvoScreen = showing as ConvoScreen;
+         return (convo ? convo.backdrop : null) || scenery.text || road.text || Loc.t("nav.no_description");
+      }
+
+      /**
+       * A hero's portrait ("hero.<id>"; Iver after losing his arm keeps his
+       * shield portrait), else what their kind looks like ("unit.<class>":
+       * the dredge types, and the human and varl fighters), or null.
+       */
+      private static function portrait(who:IEntityDef):String
+      {
+         var id:String = who.id == "iver_armloss" ? "iver_shield" : who.id;
+         if (Loc.has("hero." + id))
+            return Loc.t("hero." + id);
+         var cls:String = who.entityClass ? who.entityClass.id : null;
+         return cls && Loc.has("unit." + cls) ? Loc.t("unit." + cls) : null;
+      }
+
       public function active():Screen
       {
          for each (var s:Screen in screens)

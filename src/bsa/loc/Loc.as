@@ -64,6 +64,12 @@ package bsa.loc
          Log.info("loc: language " + id + (id != FALLBACK && !table ? " (no translation, using " + FALLBACK + ")" : ""));
       }
 
+      /** Whether the mod has a string for key, for keys built from game ids. */
+      public static function has(key:String):Boolean
+      {
+         return (table && table[key] !== undefined) || fallback[key] !== undefined;
+      }
+
       /** A mod string, with {name} placeholders filled from vars. */
       public static function t(key:String, vars:Object = null):String
       {

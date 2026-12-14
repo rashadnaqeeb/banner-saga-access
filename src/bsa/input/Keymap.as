@@ -38,6 +38,7 @@ package bsa.input
     *
     * Everywhere:
     *   F1                 the keys that work here
+    *   F2                 what the scene, battlefield or conversation backdrop looks like
     *   Ctrl+M             the mod's settings
     *
     *   Ctrl+Shift+R       reload the mod (development)
@@ -129,6 +130,8 @@ package bsa.input
             return null;
          if (e.keyCode == Keyboard.F1 && !e.ctrlKey && !e.shiftKey)
             return Action.HELP;
+         if (e.keyCode == Keyboard.F2 && !e.ctrlKey && !e.shiftKey)
+            return Action.DESCRIBE;
          if (e.keyCode == Keyboard.M && e.ctrlKey && !e.shiftKey)
             return Action.MOD_MENU;
          return null;

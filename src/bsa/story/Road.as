@@ -78,8 +78,17 @@ package bsa.story
          pending = [];
       }
 
-      /** On the road at pos: what's coming into view, else the stretch it's in, if not said yet. */
+      /** On the road at pos: what's coming into view, else the stretch it's in, said even if heard before. */
       private function arrive(lines:Array, pos:Number):void
+      {
+         Log.info("road: " + road + " at " + int(pos));
+         last = pos;
+         pending = [];
+         arrival = where(lines, pos);
+      }
+
+      /** The landmark passed whose stop is still ahead, else the stretch's line. */
+      private static function where(lines:Array, pos:Number):String
       {
          var region:Array = null;
          var ahead:Array = null;
@@ -92,10 +101,16 @@ package bsa.story
                   ahead = line;
             }
          var here:Array = ahead || region;
-         Log.info("road: " + road + " at " + int(pos));
-         last = pos;
-         pending = [];
-         arrival = here ? here[1] : null;
+         return here ? here[1] : null;
+      }
+
+      /** F2 on the road: the line for where the caravan is, or null. */
+      public function get text():String
+      {
+         if (!road || last < 0)
+            return null;
+         var key:String = where(Cues.ROADS[road], last);
+         return key ? Loc.t("cine." + key) : null;
       }
 
       private function say(key:String, again:Boolean = false):void

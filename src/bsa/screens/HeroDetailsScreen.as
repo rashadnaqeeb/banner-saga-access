@@ -79,6 +79,11 @@ package bsa.screens
          return d ? d.selectedCharacter : null;
       }
 
+      override public function get subject():IEntityDef
+      {
+         return hero;
+      }
+
       override public function isActive():Boolean
       {
          if (!details)

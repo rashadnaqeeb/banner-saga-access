@@ -252,6 +252,11 @@ package bsa.screens
          return false;
       }
 
+      override public function get subject():IEntityDef
+      {
+         return focusedHero;
+      }
+
       /** The hero focused, in either list. */
       private function get focusedHero():IEntityDef
       {

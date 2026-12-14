@@ -1,5 +1,6 @@
 package bsa.screens
 {
+   import engine.entity.def.IEntityDef;
    import bsa.ui.Group;
    import flash.display.Stage;
    import flash.events.KeyboardEvent;
@@ -124,6 +125,12 @@ package bsa.screens
       public function get loading():Boolean
       {
          return false;
+      }
+
+      /** The hero this screen is about, whose portrait F2 describes, or null. */
+      public function get subject():IEntityDef
+      {
+         return null;
       }
 
       /** What to say when the screen has nothing to move to (empty for silence), or null for the usual. */

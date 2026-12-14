@@ -374,12 +374,17 @@ package bsa.ui
          e.preventDefault();
       }
 
-      /** Opens or closes the F1 help or the mod menu, over whatever is showing. */
+      /** Opens or closes the F1 help or the mod menu, or says what the scene looks like (F2), over whatever is showing. */
       private function toggle(action:String):void
       {
          Speech.keyPressed();
          try
          {
+            if (action == Action.DESCRIBE)
+            {
+               Speech.say(screens.description());
+               return;
+            }
             if (action == Action.HELP)
                HelpScreen.sections = HelpScreen.sections ? null : help();
             else
@@ -422,14 +427,14 @@ package bsa.ui
             lines.push(Loc.t("help.escape"));
             out.push({name: Loc.t("help.menus"), lines: lines});
          }
-         out.push({name: Loc.t("help.everywhere"), lines: [Loc.t("help.f1"), Loc.t("help.ctrl_m")]});
+         out.push({name: Loc.t("help.everywhere"), lines: [Loc.t("help.f1"), Loc.t("help.f2"), Loc.t("help.ctrl_m")]});
          return out;
       }
 
       /** Runs an action from the dev command file, as a key press would. */
       public function run(action:String):Boolean
       {
-         if (action == Action.HELP || action == Action.MOD_MENU)
+         if (action == Action.HELP || action == Action.MOD_MENU || action == Action.DESCRIBE)
          {
             toggle(action);
             return true;

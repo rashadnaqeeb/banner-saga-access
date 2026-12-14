@@ -4,6 +4,7 @@ package bsa.screens
    import bsa.core.Speech;
    import bsa.core.Text;
    import bsa.loc.Loc;
+   import bsa.story.Scenery;
    import bsa.ui.Control;
    import bsa.ui.Group;
    import bsa.ui.UiScan;
@@ -42,6 +43,9 @@ package bsa.screens
 
       /** Answers were showing at the last build. */
       private var offering:Boolean;
+
+      /** What this conversation's painted backdrop looks like, for F2, or null. */
+      public var backdrop:String;
 
       private static const ADVANCE:Object = {};
 
@@ -144,6 +148,7 @@ package bsa.screens
             shown = null;
             answered = null;
             offering = false;
+            describeBackdrop();
          }
          var chosen:ConvoOptionDef = convo.selectedOption;
          if (chosen && chosen != answered)
@@ -169,6 +174,19 @@ package bsa.screens
          Speech.say(line.text, true);
          focusRequest = line;
          focusQuietly = true;
+      }
+
+      /**
+       * The scene behind a full-screen conversation ("backdrop.<scene id>"),
+       * for F2; said first only if it opens a chapter (Scenery.AUTO). Pop-ups
+       * have none.
+       */
+      private function describeBackdrop():void
+      {
+         var id:String = Scenery.idOf(convo.sceneUrl);
+         backdrop = id && Loc.has("backdrop." + id) ? Loc.t("backdrop." + id) : null;
+         if (backdrop && Scenery.AUTO.indexOf(id) >= 0)
+            Speech.say(backdrop, true);
       }
 
       private function optionText(o:ConvoOptionDef):String

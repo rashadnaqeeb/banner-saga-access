@@ -8,6 +8,7 @@ package bsa.screens
    import bsa.ui.Control;
    import bsa.ui.Group;
    import engine.battle.board.model.IBattleEntity;
+   import engine.entity.def.IEntityDef;
    import flash.display.Stage;
    import flash.events.KeyboardEvent;
 
@@ -93,6 +94,11 @@ package bsa.screens
          {
             return line;
          });
+      }
+
+      override public function get subject():IEntityDef
+      {
+         return battle.inspected ? battle.inspected.def : null;
       }
 
       override public function back():Boolean

@@ -81,6 +81,9 @@ package bsa.input
       /** The keys that work here (F1). */
       public static const HELP:String = "help";
 
+      /** What the scene looks like (F2). */
+      public static const DESCRIBE:String = "describe";
+
       /** The mod's settings (Ctrl+M). */
       public static const MOD_MENU:String = "modmenu";
 
