@@ -48,6 +48,9 @@ package bsa.screens
       /** Heads the answers, and takes focus when they come up. */
       private static const CHOICE:Object = {};
 
+      /** How many answers the game's number keys reach. */
+      private static const KEYED_ANSWERS:int = 6;
+
       public function ConvoScreen(stage:Stage)
       {
          super(stage);
@@ -108,6 +111,11 @@ package bsa.screens
       override public function announces(previous:Screen):Boolean
       {
          return false;
+      }
+
+      override public function help():Array
+      {
+         return [{name: Loc.t("help.screen"), lines: [Loc.t("help.answer_number")]}];
       }
 
       override public function get remembersFocus():Boolean
@@ -269,12 +277,21 @@ package bsa.screens
          });
       }
 
+      /**
+       * An answer, with the number the game's own keys pick it by: answers
+       * are laid out in the order of the cursor's options, and 1 to 6
+       * (ConvoKeyboardHelper) select the option at that place.
+       */
       private function choiceControl(choice:GuiPoppeningChoice, index:int):Control
       {
          var opt:ConvoOptionDef = choice.opt;
          var c:Control = Control.fromButton(choice, function():String
          {
-            return opt ? optionText(opt) : Text.clean(choice._text.text);
+            if (!opt)
+               return Text.clean(choice._text.text);
+            if (index >= KEYED_ANSWERS)
+               return optionText(opt);
+            return Loc.t("convo.answer", {number: index + 1, text: optionText(opt)});
          });
          c.id = opt || choice;
          c.tooltip = null;

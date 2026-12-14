@@ -38,6 +38,7 @@
   "convo.line": "{speaker}: {text}",
   "convo.choice": "Choice",
   "convo.chose": "Chose: {text}",
+  "convo.answer": "{number}: {text}",
 
   "scene.caravan": "Caravan",
   "scene.stat": "{name} {value}",
@@ -173,6 +174,7 @@
   "help.page_hero": "Page Up, Page Down: previous, next hero",
   "help.next_slide": "Enter, Space: next slide",
   "help.skip_video": "Escape: skip",
+  "help.answer_number": "1 to 6: choose that answer",
   "help.board": "Board",
   "help.battle": "Battle",
   "help.arrows": "Arrows: move cursor",
