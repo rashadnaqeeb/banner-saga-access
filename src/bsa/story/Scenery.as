@@ -22,6 +22,12 @@ package bsa.story
        */
       public static const AUTO:Array = ["stg_snake"];
 
+      /**
+       * Story lines said once the battle screen is up (after loading and its
+       * announcement), by battle scene: Ludin's first sight of the dredge.
+       */
+      private static const BATTLE_INTROS:Object = {btl_vedrfell: "vedrfell_dredge"};
+
       /** The scene showing, by id, and whether it's a battle. */
       private var id:String;
 
@@ -47,8 +53,17 @@ package bsa.story
             url = now;
             done = false;
          }
-         if (done || !id || !showing || showing.loading || battle)
+         if (done || !id || !showing || showing.loading)
             return;
+         if (battle)
+         {
+            if (showing.key != "battle")
+               return;
+            done = true;
+            if (BATTLE_INTROS[id])
+               Speech.say(Loc.t("cine." + BATTLE_INTROS[id]), true);
+            return;
+         }
          if (showing.key != "scene" && showing.key != "map")
             return;
          done = true;

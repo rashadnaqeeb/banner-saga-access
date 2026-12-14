@@ -142,9 +142,6 @@ package bsa.story
          {happening: "cin_grofheim", action: "WAIT", lines: [[0, "map_grofheim_1"], [8000, "map_grofheim_2"]]},
          {happening: "cin_part4", action: "WAIT", lines: [[0, "map_part4_1"], [9000, "map_part4_2"]]},
 
-         // Chapter 1: Ludin meets the dredge alone at Vedrfell; said as the battle starts.
-         {happening: "chat_vedrfell", action: "BATTLE", lines: [[0, "vedrfell_dredge"]]},
-
          // Chapter 2: the battle scene has a happening of the same name.
          {scene: "cin_rook_alette", happening: "rook_chat", action: "WAIT", lines: [[0, "rook_alette"]]},
 

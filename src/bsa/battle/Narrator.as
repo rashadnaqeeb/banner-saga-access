@@ -74,6 +74,9 @@ package bsa.battle
       /** Closing a chain: moves are said first, stats still held. */
       private var movesOnly:Boolean;
 
+      /** Closing a chain: whose willpower spent is their own doing, though the turn may have passed on. */
+      private var spender:IBattleEntity;
+
       /** A chain that never reports its end is said after this long. */
       private static const CHAIN_MS:int = 20000;
 
@@ -291,11 +294,13 @@ package bsa.battle
          movesOnly = true;
          compare();
          movesOnly = false;
+         spender = c.caster;
          compare(c.targets, function():void
          {
             for each (var r:Object in c.responses)
                say(times(r));
          });
+         spender = null;
          // Bonuses the chain changed belong to it, not after the next turn.
          for each (var b:Object in bonuses)
             b.age = 1;
@@ -402,7 +407,7 @@ package bsa.battle
             var hurt:int = delta - bonus;
             var left:int = Math.max(0, now[key]);
             // What the acting unit spends is the player's own doing.
-            if (hurt && !(type == StatType.WILLPOWER && hurt < 0 && e == Battle.actor))
+            if (hurt && !(type == StatType.WILLPOWER && hurt < 0 && (e == Battle.actor || e == spender)))
                parts.push(hurt < 0 ? Loc.t("battle.loses", {stat: Units.statName(type), amount: -hurt, left: left})
                   : Loc.t("battle.gains", {stat: Units.statName(type), amount: hurt, left: left}));
             if (bonus && now.alive)
@@ -574,8 +579,9 @@ package bsa.battle
             if (!text)
                return;
             // The rest of the ability itself (Run Through's final attack):
-            // its blows are the hits.
-            if (chain && a.parent && a.caster == chain.caster)
+            // its blows are the hits. The caster's own passives answering it
+            // (Embolden on a kill) are still said.
+            if (chain && a.parent && a.caster == chain.caster && !responseName(a.def.id, a.def.name))
                return;
             if (chain)
                tally(chain.responses, text);
