@@ -8,23 +8,19 @@ package bsa.story
    import engine.saga.Saga;
    import engine.saga.SagaVar;
    import engine.saga.vars.IVariable;
-   import engine.saga.vars.IVariableBag;
 
    /**
     * Says what changes in the caravan as it happens, wherever the player is
-    * (outside battles, which report their own results): a new day, renown
-    * and supplies gained or spent, people joining or lost, morale. Changes
-    * of the same moment are said together, queued behind what's being read.
+    * (outside battles, which report their own results): only what changed,
+    * as "Supplies -10, now 446", and the day when it turns, each said on
+    * its own and queued behind what's being read. The full status is in the
+    * scene's Caravan group.
     */
    public class CaravanWatch
    {
-      /** Caravan variables, in the order they're spoken, with the game's word for each. */
-      private static const COUNTS:Array = [
-         [SagaVar.VAR_RENOWN, "renown"],
-         [SagaVar.VAR_SUPPLIES, "supplies"],
-         [SagaVar.VAR_NUM_PEASANTS, "clansmen"],
-         [SagaVar.VAR_NUM_FIGHTERS, "fighters"],
-         [SagaVar.VAR_NUM_VARL, "varl"]];
+      /** Caravan variables, in the order they're spoken. */
+      private static const COUNTS:Array = [SagaVar.VAR_RENOWN, SagaVar.VAR_SUPPLIES, SagaVar.VAR_NUM_PEASANTS,
+         SagaVar.VAR_NUM_FIGHTERS, SagaVar.VAR_NUM_VARL, SagaVar.VAR_MORALE];
 
       private static const MORALE:Array = [null, "low", "medlow", "med", "medhigh", "high"];
 
@@ -56,34 +52,66 @@ package bsa.story
          var parts:Array = [];
          if (now.day > before.day)
             parts.push(Loc.t("caravan.day", {day: now.day}));
-         for each (var entry:Array in COUNTS)
+         for each (var key:String in COUNTS)
          {
-            var key:String = entry[0];
             var change:int = now[key] - before[key];
             if (change)
-               parts.push(Loc.t(change > 0 ? "caravan.up" : "caravan.down",
-                  {name: Loc.game(entry[1]), value: now[key], change: Math.abs(change)}));
+               parts.push(Loc.t("caravan.change", {name: name(key), change: (change > 0 ? "+" : "") + change, value: now[key]}));
          }
-         if (now.morale != before.morale && now.morale)
-            parts.push(now.morale);
-         if (parts.length)
-            Speech.say(Loc.list(parts), true);
+         // Each on its own, queued behind whatever is being read.
+         for each (var part:String in parts)
+            Speech.say(part, true);
+      }
+
+      /** The word for a caravan variable: the game's own, but for morale, which it has none for. */
+      public static function name(key:String):String
+      {
+         switch (key)
+         {
+            case SagaVar.VAR_RENOWN: return Loc.game("renown");
+            case SagaVar.VAR_SUPPLIES: return Loc.game("supplies");
+            case SagaVar.VAR_NUM_PEASANTS: return Loc.game("clansmen");
+            case SagaVar.VAR_NUM_FIGHTERS: return Loc.game("fighters");
+            case SagaVar.VAR_NUM_VARL: return Loc.game("varl");
+         }
+         return Loc.t("caravan.morale");
+      }
+
+      /** One of the caravan's variables, 0 with no caravan. */
+      public static function value(key:String):int
+      {
+         var c:Caravan = Game.config && Game.config.saga ? Game.config.saga.caravan as Caravan : null;
+         var v:IVariable = c && c.vars ? c.vars.fetch(key, null) : null;
+         return v ? v.asInteger : 0;
+      }
+
+      /** The day, as the travel bar counts it. */
+      public static function day():int
+      {
+         var saga:Saga = Game.config ? Game.config.saga : null;
+         var v:IVariable = saga && saga.global ? saga.global.fetch(SagaVar.VAR_DAY, null) : null;
+         return v ? int(v.asNumber) : 0;
+      }
+
+      /** What the travel bar calls the caravan's morale ("Weak Morale"). */
+      public static function moraleName():String
+      {
+         var c:Caravan = Game.config && Game.config.saga ? Game.config.saga.caravan as Caravan : null;
+         var v:IVariable = c && c.vars ? c.vars.fetch(SagaVar.VAR_MORALE_CATEGORY, null) : null;
+         var n:int = v ? v.asInteger : 0;
+         return Loc.gameOrNull("morale_tt_" + (n >= 1 && n <= 4 ? MORALE[n] : "high"));
       }
 
       private static function values(saga:Saga, c:Caravan):Object
       {
          var out:Object = {};
-         var bag:IVariableBag = c.vars;
-         for each (var entry:Array in COUNTS)
+         for each (var key:String in COUNTS)
          {
-            var v:IVariable = bag.fetch(entry[0], null);
-            out[entry[0]] = v ? v.asInteger : 0;
+            var v:IVariable = c.vars.fetch(key, null);
+            out[key] = v ? v.asInteger : 0;
          }
          var day:IVariable = saga.global ? saga.global.fetch(SagaVar.VAR_DAY, null) : null;
          out.day = day ? int(day.asNumber) : 0;
-         var cat:IVariable = bag.fetch(SagaVar.VAR_MORALE_CATEGORY, null);
-         var n:int = cat ? cat.asInteger : 0;
-         out.morale = Loc.gameOrNull("morale_tt_" + (n >= 1 && n <= 4 ? MORALE[n] : "high"));
          return out;
       }
    }

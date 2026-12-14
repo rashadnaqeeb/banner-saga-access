@@ -3,6 +3,8 @@ package bsa.screens
    import bsa.battle.Battle;
    import bsa.core.Game;
    import bsa.core.Speech;
+   import bsa.story.CaravanWatch;
+   import game.gui.ButtonWithIndex;
    import bsa.core.Text;
    import flash.utils.Dictionary;
    import game.gui.GuiSpeechBubble;
@@ -27,7 +29,6 @@ package bsa.screens
    import engine.saga.SagaVar;
    import engine.saga.vars.IVariable;
    import game.gui.travel.GuiTravelTop;
-   import bsa.ui.Role;
 
    /**
     * A story scene outside battle and conversation: a town, the camp, or the
@@ -106,6 +107,16 @@ package bsa.screens
       {
          var p:ScenePage = page;
          return p && (!p.scene || !p.scene.ready || p.wiping);
+      }
+
+      /**
+       * Announced only when there's somewhere to go or someone to talk to;
+       * on the road, scenes change often and the status is there to review.
+       */
+      override public function announces(previous:Screen):Boolean
+      {
+         var p:ScenePage = page;
+         return p != null && (places().length > 0 || talkies(p).length > 0);
       }
 
       /** A cutscene: nothing to choose until it ends, and nothing said for the keys. */
@@ -283,35 +294,49 @@ package bsa.screens
          });
       }
 
-      /** Days, supplies, renown, clansmen, fighters, varl and morale. */
+      /**
+       * The caravan as it stands: the day, supplies and how many days they
+       * last (the travel bar's number), renown, people and morale.
+       */
       private static function status(t:GuiTravelTop):Group
       {
          var g:Group = new Group(Loc.t("scene.caravan"));
-         g.add(stat(t._textDays, "days"));
-         if (t._banner_supplies)
-            g.add(stat(t._banner_supplies._text, "supplies"));
-         g.add(stat(t._banner_renown._text, "renown"));
-         g.add(stat(t._textNumPeasants, "clansmen"));
-         g.add(stat(t._textNumFighters, "fighters"));
-         g.add(stat(t._textNumVarl, "varl"));
-         var morale:IGuiGpNavButton = UiScan.buttonsIn(t._button_morale)[0];
-         if (morale)
+         g.add(stat("days", function():int
          {
-            var m:Control = Control.fromButton(morale);
-            m.activate = null;
-            m.role = Role.TEXT;
-            g.add(m);
-         }
+            return CaravanWatch.day();
+         }));
+         for each (var key:String in [SagaVar.VAR_SUPPLIES, SagaVar.VAR_SUPPLY_DAYS, SagaVar.VAR_RENOWN, SagaVar.VAR_NUM_PEASANTS,
+               SagaVar.VAR_NUM_FIGHTERS, SagaVar.VAR_NUM_VARL])
+            g.add(variable(key));
+         var morale:IGuiGpNavButton = UiScan.buttonsIn(t._button_morale)[0];
+         var m:Control = Control.text(SagaVar.VAR_MORALE, function():String
+         {
+            return Loc.list([Loc.t("scene.stat", {name: CaravanWatch.name(SagaVar.VAR_MORALE), value: CaravanWatch.value(SagaVar.VAR_MORALE)}),
+               CaravanWatch.moraleName()]);
+         });
+         if (morale is ButtonWithIndex)
+            m.tooltip = function():String
+            {
+               return Text.plain(ButtonWithIndex(morale).buttonTooltipText);
+            };
+         g.add(m);
          return g;
       }
 
-      private static function stat(tf:TextField, token:String):Control
+      private static function variable(key:String):Control
       {
-         if (!tf)
-            return null;
-         return Control.text(tf, function():String
+         return Control.text(key, function():String
          {
-            return Loc.t("scene.stat", {name: Loc.game(token), value: Text.clean(tf.text)});
+            var name:String = key == SagaVar.VAR_SUPPLY_DAYS ? Loc.game("supply_days") : CaravanWatch.name(key);
+            return Loc.t("scene.stat", {name: name, value: CaravanWatch.value(key)});
+         });
+      }
+
+      private static function stat(token:String, value:Function):Control
+      {
+         return Control.text(token, function():String
+         {
+            return Loc.t("scene.stat", {name: Loc.game(token), value: value()});
          });
       }
    }

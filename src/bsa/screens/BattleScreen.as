@@ -15,6 +15,9 @@ package bsa.screens
    import bsa.loc.Loc;
    import bsa.ui.Control;
    import bsa.ui.Group;
+   import game.gui.page.ScenePage;
+   import engine.landscape.view.ILandscapeView;
+   import engine.landscape.def.LandscapeSpriteDef;
    import bsa.ui.Role;
    import bsa.ui.UiScan;
    import engine.battle.ability.def.BattleAbilityDef;
@@ -283,7 +286,38 @@ package bsa.screens
          if (Battle.board._scenario)
             for each (var o:BattleObjective in Battle.board._scenario.objectives)
                g.add(objective(o));
+         for each (var def:LandscapeSpriteDef in clickables())
+            g.add(clickable(def));
          return g;
+      }
+
+      /**
+       * What the battle's scene lets you click besides the board: in training
+       * battles, the trainer, who gives advice.
+       */
+      private static function clickables():Vector.<LandscapeSpriteDef>
+      {
+         var out:Vector.<LandscapeSpriteDef> = new Vector.<LandscapeSpriteDef>();
+         var p:ScenePage = Battle.page;
+         var v:ILandscapeView = p && p.view ? p.view.landscapeView : null;
+         if (v)
+            for each (var def:LandscapeSpriteDef in v.clickableDefs)
+               if (def && v.isClickableEnabled(def))
+                  out.push(def);
+         return out;
+      }
+
+      private static function clickable(def:LandscapeSpriteDef):Control
+      {
+         var c:Control = new Control(def, function():String
+         {
+            return def.nameId == "click_human" ? Loc.t("battle.trainer") : SceneScreen.placeName(def);
+         });
+         c.activate = function():void
+         {
+            Battle.page.controller.landscapeController.performLandscapeClick(def);
+         };
+         return c;
       }
 
       private static function objective(o:BattleObjective):Control

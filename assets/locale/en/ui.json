@@ -40,8 +40,8 @@
   "scene.caravan": "Caravan",
   "scene.stat": "{name} {value}",
   "caravan.day": "Day {day}",
-  "caravan.up": "{name} {value}, up {change}",
-  "caravan.down": "{name} {value}, down {change}",
+  "caravan.change": "{name} {change}, now {value}",
+  "caravan.morale": "Morale",
   "video.title": "Video. Escape skips, Space pauses.",
   "scene.talk": "Talk to {name}",
 
@@ -234,6 +234,7 @@
   "battle.threats_far_only": "Threatened only with willpower by {names}",
   "battle.no_threats": "No threat",
   "battle.complete": "complete",
+  "battle.trainer": "Ask the trainer for advice",
   "battle.continue": "Continue",
   "battle.your_turn": "Your turn: {name}",
   "battle.turn": "Turn: {name}",

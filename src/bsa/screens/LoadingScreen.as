@@ -46,9 +46,11 @@ package bsa.screens
          return UiScan.shown(p) ? p : null;
       }
 
+      /** The loading screen, or nothing at all yet while the game starts. */
       override public function isActive():Boolean
       {
-         return page != null;
+         var w:DisplayObjectContainer = Game.wrapper;
+         return page != null || w != null && UiScan.activeLayer(stage) == w;
       }
 
       /** A new tip is read when it comes up. */
