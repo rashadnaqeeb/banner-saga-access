@@ -49,6 +49,7 @@ package bsa.battle
       /** The battle in which the rank keys were last taught: once a battle. */
       private var rankTaught:Object;
 
+
       public function Orders(cursor:Cursor, attackMenu:Function, actionList:Function)
       {
          this.cursor = cursor;
@@ -398,7 +399,11 @@ package bsa.battle
             Speech.say(Loc.t("battle.busy"));
       }
 
-      /** "Targeting Raider 1 and Raider 2, rank 1 of 2, 1 willpower, Enter again to confirm". */
+      /**
+       * "Targeting Raider 1, 4 damage, rank 1 of 2, 1 willpower, Enter again
+       * to confirm", then the rank's description (what the game's pop-up
+       * says it does).
+       */
       private function aimedText():String
       {
          var a:BattleAbility = Battle.turn._ability;
@@ -417,9 +422,10 @@ package bsa.battle
             teach ? Loc.t("battle.rank_keys") : null,
             more > 0 && targets.length < Battle.turn.numInRange && a.def.targetRule != BattleAbilityTargetRule.SELF
                ? Loc.t("battle.more_targets", {count: more}) : null,
-            Loc.t("battle.confirm")]);
+            Loc.t("battle.confirm"), a.def.descriptionRank ? Text.plain(a.def.descriptionRank) : null]);
       }
 
+      /** The damage number the game shows on its ability pop-up, for the abilities it shows one for. */
       private function damageText(a:BattleAbility):String
       {
          if (!a.def.displayDamageUI || !a.targetSet.targets.length)
@@ -460,7 +466,8 @@ package bsa.battle
          }
          rankTaught = Battle.board;
          Battle.hud.selfAbilityStarsMod(step);
-         Speech.say(Loc.list([rankText(), damageText(Battle.turn._ability), Text.plain(Battle.turn._ability.def.descriptionRank)]));
+         var d:BattleAbilityDef = Battle.turn._ability.def;
+         Speech.say(Loc.list([rankText(), damageText(Battle.turn._ability), d.descriptionRank ? Text.plain(d.descriptionRank) : null]));
       }
 
       public function get canEnd():Boolean
