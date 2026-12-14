@@ -16,6 +16,8 @@ package bsa.battle
    import engine.battle.board.model.BattleBoard;
    import engine.battle.board.model.IBattleBoardTrigger;
    import engine.battle.board.model.IBattleEntity;
+   import engine.core.locale.LocaleCategory;
+   import engine.entity.def.IEntityClassDef;
    import engine.ability.IAbilityDef;
    import engine.stat.def.StatType;
    import engine.stat.model.Stat;
@@ -40,8 +42,10 @@ package bsa.battle
             numbers = new Dictionary(true);
             counts = {};
          }
+         if (!Battle.isUnit(e))
+            return thing(e);
          var text:String = Text.plain(e.name);
-         if (!board || !Battle.isUnit(e))
+         if (!board)
             return text;
          if (!(e in numbers))
          {
@@ -54,6 +58,27 @@ package bsa.battle
                numbers[u] = counts[key(u)] = int(counts[key(u)]) + 1;
          }
          return counts[key(e)] > 1 ? Loc.t("battle.numbered", {name: text, number: numbers[e]}) : text;
+      }
+
+      /** The kinds of object the game places on boards, by a word in their class id. */
+      private static const THINGS:Array = ["pole", "column", "brazier", "rock"];
+
+      /**
+       * An object on the board: the game's own name if it has one, else the
+       * mod's for its kind. Banner Saga 1's objects have no names, and the
+       * game would show a raw id or a placeholder.
+       */
+      private static function thing(e:IBattleEntity):String
+      {
+         var cls:IEntityClassDef = e.def ? e.def.entityClass : null;
+         var id:String = cls ? cls.id : e.def ? e.def.id : e.id;
+         var own:String = Game.locale.translate(LocaleCategory.ENTITY, "ent_" + id, true);
+         if (own)
+            return Text.plain(own);
+         for each (var kind:String in THINGS)
+            if (id && id.indexOf(kind) >= 0)
+               return Loc.t("object." + kind);
+         return Loc.t("object.obstacle");
       }
 
       private static function key(e:IBattleEntity):String
