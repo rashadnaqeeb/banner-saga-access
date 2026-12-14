@@ -293,12 +293,12 @@ package bsa.battle
             say(times(j));
          for each (var w:Object in c.words)
             say(times(w));
-         hitCounts = c.hits;
          // Where the ability took anyone (Run Through's charge), then what it did.
          movesOnly = true;
          compare();
          movesOnly = false;
          spender = c.caster;
+         hitCounts = c.hits;
          compare(c.targets, function():void
          {
             for each (var r:Object in c.responses)
@@ -412,8 +412,6 @@ package bsa.battle
       private function changed(e:IBattleEntity, old:Object, now:Object):void
       {
          var parts:Array = [];
-         if (hitCounts && hitCounts[e] > 1)
-            parts.push(Loc.t("battle.hits", {count: hitCounts[e]}));
          for each (var type:StatType in [StatType.STRENGTH, StatType.ARMOR, StatType.WILLPOWER])
          {
             var key:String = type.name.toLowerCase();
@@ -431,6 +429,9 @@ package bsa.battle
             if (bonus && now.alive)
                holdBonuses(e, type, bonus, old, now);
          }
+         // How many blows it took, with its losses (never on a line of its own).
+         if (parts.length && hitCounts && hitCounts[e] > 1)
+            parts.unshift(Loc.t("battle.hits", {count: hitCounts[e]}));
          var unit:Boolean = Battle.isUnit(e);
          if (old.alive && !now.alive)
             say(Loc.list([Units.sided(e), Loc.list(parts), Loc.t(unit ? "battle.falls" : "battle.destroyed")]));
