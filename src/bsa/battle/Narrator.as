@@ -54,6 +54,12 @@ package bsa.battle
 
       private var bubbles:Dictionary = new Dictionary(true);
 
+      /**
+       * Bonuses that came or went, held one poll so the units one aura
+       * touched at once (Shield Wall) are said together: [{key, text, names, age}].
+       */
+      private var bonuses:Array = [];
+
       private static const WORDS:Object = {};
       WORDS[BattleEntityEvent.MISSED] = "deflect";
       WORDS[BattleEntityEvent.RESISTED] = "resist";
@@ -73,6 +79,7 @@ package bsa.battle
          for (var e:* in seen)
             unlisten(e);
          seen = new Dictionary();
+         bonuses = [];
          if (manager)
             manager.removeEventListener(BattleAbilityEvent.EXECUTING, onAbility);
          manager = null;
@@ -186,6 +193,39 @@ package bsa.battle
                moved(e, now);
             changed(e, old, now);
          }
+         flushBonuses();
+      }
+
+      private function holdBonus(e:IBattleEntity, type:StatType, bonus:int, old:Object, now:Object):void
+      {
+         var from:Object = source(old.sources, now.sources);
+         var change:String = (bonus > 0 ? "+" : "") + bonus;
+         var key:String = from.how + "|" + from.name + "|" + type.name + "|" + change;
+         for each (var b:Object in bonuses)
+            if (b.key == key)
+            {
+               b.names.push(Units.sided(e));
+               return;
+            }
+         bonuses.push({key: key, how: from.how, source: from.name, stat: Units.statName(type), change: change,
+            names: [Units.sided(e)], age: 0});
+      }
+
+      private function flushBonuses():void
+      {
+         var keep:Array = [];
+         for each (var b:Object in bonuses)
+         {
+            if (b.age++ < 1)
+            {
+               keep.push(b);
+               continue;
+            }
+            var args:Object = {names: Loc.andList(b.names), source: b.source, change: b.change, stat: b.stat};
+            say(b.how == "lost" ? Loc.t("battle.bonus_lost", args)
+               : b.how == "gained" ? Loc.t("battle.bonus_gained", args) : Loc.t("battle.bonus_change", args));
+         }
+         bonuses = keep;
       }
 
       private function moved(e:IBattleEntity, now:Object):void
@@ -212,9 +252,8 @@ package bsa.battle
             if (hurt && !(type == StatType.WILLPOWER && hurt < 0 && e == Battle.actor))
                parts.push(hurt < 0 ? Loc.t("battle.loses", {stat: Units.statName(type), amount: -hurt, left: left})
                   : Loc.t("battle.gains", {stat: Units.statName(type), amount: hurt, left: left}));
-            if (bonus)
-               parts.push(Loc.t("battle.bonus_change", {source: source(old.sources, now.sources), stat: Units.statName(type),
-                  change: (bonus > 0 ? "+" : "") + bonus, left: left}));
+            if (bonus && now.alive)
+               holdBonus(e, type, bonus, old, now);
          }
          var unit:Boolean = Battle.isUnit(e);
          if (old.alive && !now.alive)
@@ -231,22 +270,30 @@ package bsa.battle
             say(Loc.t("battle.effect_off", {name: Units.sided(e), effects: Loc.list(lost)}));
       }
 
-      /** What a bonus came from: the effects that came or went, else those there before or now. */
-      private static function source(before:Array, after:Array):String
+      /**
+       * What a bonus came from, {name, how}: the effects that went ("lost"),
+       * else those that came ("gained"), else those there all along ("same").
+       */
+      private static function source(before:Array, after:Array):Object
       {
-         var changed:Array = [];
+         var gone:Array = [];
+         var come:Array = [];
          var n:String;
+         for each (n in before)
+            if (after.indexOf(n) < 0)
+               gone.push(n);
          for each (n in after)
             if (before.indexOf(n) < 0)
-               changed.push(n);
-         for each (n in before)
-            if (after.indexOf(n) < 0 && changed.indexOf(n) < 0)
-               changed.push(n);
-         if (!changed.length)
-            for each (n in before.concat(after))
-               if (changed.indexOf(n) < 0)
-                  changed.push(n);
-         return changed.length ? Loc.andList(changed) : Loc.t("battle.bonus");
+               come.push(n);
+         if (gone.length && !come.length)
+            return {name: Loc.andList(gone), how: "lost"};
+         if (come.length && !gone.length)
+            return {name: Loc.andList(come), how: "gained"};
+         var all:Array = gone.concat(come);
+         if (!all.length)
+            for each (n in before)
+               all.push(n);
+         return {name: all.length ? Loc.andList(all) : Loc.t("battle.bonus"), how: "same"};
       }
 
       private function objectives():void
