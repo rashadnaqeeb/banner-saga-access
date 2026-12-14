@@ -141,9 +141,8 @@ package bsa.battle
             {
                if (f.phase.index >= EffectPhase.REMOVED.index || !named(f.ability.def.name))
                   continue;
-               var n:String = Text.plain(f.ability.def.name);
-               if (out.indexOf(n) < 0)
-                  out.push(n);
+               // One entry per effect: Shield Wall from two neighbours is two.
+               out.push(Text.plain(f.ability.def.name));
             }
          return out;
       }

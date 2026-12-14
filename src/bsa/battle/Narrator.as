@@ -273,27 +273,46 @@ package bsa.battle
       /**
        * What a bonus came from, {name, how}: the effects that went ("lost"),
        * else those that came ("gained"), else those there all along ("same").
+       * Sources repeat a name once per effect, so losing one of two Shield
+       * Walls counts as lost.
        */
       private static function source(before:Array, after:Array):Object
       {
-         var gone:Array = [];
-         var come:Array = [];
-         var n:String;
-         for each (n in before)
-            if (after.indexOf(n) < 0)
-               gone.push(n);
-         for each (n in after)
-            if (before.indexOf(n) < 0)
-               come.push(n);
+         var gone:Array = without(before, after);
+         var come:Array = without(after, before);
          if (gone.length && !come.length)
             return {name: Loc.andList(gone), how: "lost"};
          if (come.length && !gone.length)
             return {name: Loc.andList(come), how: "gained"};
-         var all:Array = gone.concat(come);
+         var all:Array = unique(gone.concat(come));
          if (!all.length)
-            for each (n in before)
-               all.push(n);
+            all = unique(before);
          return {name: all.length ? Loc.andList(all) : Loc.t("battle.bonus"), how: "same"};
+      }
+
+      /** The names in a that b has fewer of, each once. */
+      private static function without(a:Array, b:Array):Array
+      {
+         var rest:Array = b.concat();
+         var out:Array = [];
+         for each (var n:String in a)
+         {
+            var i:int = rest.indexOf(n);
+            if (i >= 0)
+               rest.splice(i, 1);
+            else if (out.indexOf(n) < 0)
+               out.push(n);
+         }
+         return out;
+      }
+
+      private static function unique(a:Array):Array
+      {
+         var out:Array = [];
+         for each (var n:String in a)
+            if (out.indexOf(n) < 0)
+               out.push(n);
+         return out;
       }
 
       /**
