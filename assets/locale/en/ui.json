@@ -36,6 +36,8 @@
   "start.buy": "Buy {title}",
 
   "convo.line": "{speaker}: {text}",
+  "convo.choice": "Choice",
+  "convo.chose": "Chose: {text}",
 
   "scene.caravan": "Caravan",
   "scene.stat": "{name} {value}",

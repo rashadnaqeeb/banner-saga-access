@@ -204,15 +204,14 @@ package bsa.screens
                   first ||= added;
                }
             }
-         // Answers came up for the line already heard (after Continue, Enter
-         // on the line, or the game's own key): focus and read the first.
-         // Answers that come with a new line wait below it, as the line is spoken.
-         var latest:Object = lines[lines.length - 1];
+         // Answers came up (with a new line, after Continue, Enter on the
+         // line, or the game's own key): "Choice", then the first is focused
+         // and read, behind the line.
          var heard:Boolean = g._text && g._text.visible && Text.clean(g._text.text) == shown;
-         if (first && !offering && heard && focusRequest == null
-            && (advancing || focused == latest || focused == ADVANCE))
+         if (first && !offering && heard)
          {
             advancing = false;
+            Speech.say(Loc.t("convo.choice"), true);
             focusRequest = first.id;
             focusQuietly = false;
          }
@@ -253,7 +252,7 @@ package bsa.screens
       {
          return Control.text(line, function():String
          {
-            return line.text;
+            return line.answer ? Loc.t("convo.chose", {text: line.text}) : line.text;
          });
       }
 
