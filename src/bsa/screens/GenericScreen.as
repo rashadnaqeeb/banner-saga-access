@@ -11,6 +11,8 @@ package bsa.screens
    import flash.display.Stage;
    import flash.text.TextField;
    import flash.utils.Dictionary;
+   import flash.utils.getQualifiedClassName;
+   import bsa.core.Log;
 
    /**
     * Fallback for screens without a definition of their own. Scoped to the
@@ -40,8 +42,17 @@ package bsa.screens
          return true;
       }
 
+      /** The layer last logged, so each one that falls back here is logged once. */
+      private var logged:Object;
+
       override public function build():Vector.<Group>
       {
+         var layer:DisplayObjectContainer = UiScan.activeLayer(stage);
+         if (layer != logged)
+         {
+            logged = layer;
+            Log.info("generic: " + (layer ? getQualifiedClassName(layer) + " " + layer.name : "none"));
+         }
          var groups:Vector.<Group> = new Vector.<Group>();
          var byParent:Dictionary = new Dictionary(true);
          var buttons:Vector.<IGuiGpNavButton> = UiScan.buttons(stage);

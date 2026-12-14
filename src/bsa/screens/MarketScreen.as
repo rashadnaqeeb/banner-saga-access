@@ -108,13 +108,20 @@ package bsa.screens
             var per:int = Math.max(1, int(m._textSuppliesPerRenown.text));
             return Loc.t("market.amount", {supplies: add, renown: Math.round(add / per)});
          };
+         // At either end, the reason replaces the value.
+         var refused:String;
          c.adjust = function(step:int):void
          {
             var b:ButtonWithIndex = step < 0 ? m._button_minus : m._button_plus;
+            refused = null;
             if (b.visible && b.enabled)
                b.press();
             else
-               Speech.say(Loc.t(step < 0 ? "market.none" : "market.no_more"));
+               refused = step < 0 ? Loc.t("market.none") : Loc.t("market.no_more");
+         };
+         c.adjusted = function():String
+         {
+            return refused || c.value();
          };
          return c;
       }

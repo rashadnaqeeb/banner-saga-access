@@ -177,12 +177,19 @@ package bsa.screens
             {
                return Loc.t("details.bio");
             }));
+         // The banner itself promotes; its plus button only folds it away.
          if (UiScan.shown(d._promoteBanner))
-            for each (var b:ButtonWithIndex in UiScan.buttonsIn(d._promoteBanner))
-               g.add(Control.fromButton(b, function():String
-               {
-                  return Loc.game("promote");
-               }));
+         {
+            var promote:Control = new Control(d._promoteBanner, function():String
+            {
+               return Loc.game("promote");
+            });
+            promote.activate = function():void
+            {
+               d._promoteBanner.doPress(false);
+            };
+            g.add(promote);
+         }
          var town:ButtonWithIndex = HeroesScreen.pg.getChildByName("button_town") as ButtonWithIndex;
          if (town && town.visible)
             g.add(Control.fromButton(town, function():String
@@ -210,13 +217,20 @@ package bsa.screens
          {
             return numbers(s);
          };
+         // At either end, the reason replaces the value.
+         var refused:String;
          c.adjust = function(step:int):void
          {
             var b:ButtonWithIndex = step < 0 ? s._buttonMinus : s._buttonPlus;
+            refused = null;
             if (b && b.visible && b.enabled)
                b.press();
             else
-               Speech.say(Loc.t(step < 0 ? "details.no_less" : "details.no_more"));
+               refused = step < 0 ? Loc.t("details.no_less") : Loc.t("details.no_more");
+         };
+         c.adjusted = function():String
+         {
+            return refused || c.value();
          };
          return c;
       }

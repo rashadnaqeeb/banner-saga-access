@@ -24,6 +24,7 @@ package bsa.screens
          register(new HeroDetailsScreen(stage));
          register(new AbilitiesScreen(stage));
          register(new BioScreen(stage));
+         register(new PromotionScreen(stage));
          register(new MarketScreen(stage));
          register(new OptionsScreen(stage));
          register(new AudioOptionsScreen(stage));
@@ -40,6 +41,7 @@ package bsa.screens
          register(new BattleResultScreen(stage));
          register(new ConvoScreen(stage));
          register(new TutorialScreen(stage));
+         register(new LoadingScreen(stage));
          register(new DialogScreen(stage));
       }
 

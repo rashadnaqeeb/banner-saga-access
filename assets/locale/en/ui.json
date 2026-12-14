@@ -66,8 +66,10 @@
   "heroes.first": "First already",
   "heroes.last": "Last already",
 
+  "promotion.name": "Name",
+  "promotion.cost": "Costs {renown} renown",
   "details.kills": "{kills} kills",
-  "details.kills_to_promote": "{kills} of {needed} kills to promote",
+  "details.kills_to_promote": "{kills} kills, {needed} needed to promote",
   "details.of": "{value} of {max}",
   "details.no_less": "No points to take back",
   "details.no_more": "No points to spend",

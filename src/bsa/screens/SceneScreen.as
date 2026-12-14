@@ -254,6 +254,18 @@ package bsa.screens
             var rest:String = words.slice(i).join("_");
             s = clickName(l, rest) || Loc.gameOrNull(rest);
          }
+         // A shortened id: "hall" for the great hall.
+         var id:String = words.join("");
+         if (!s && l && id.length >= 4)
+         {
+            clickName(l, id);
+            for (var key:String in clickTokens)
+               if (key.length > id.length && key.substr(key.length - id.length) == id)
+               {
+                  s = clickName(l, key);
+                  break;
+               }
+         }
          return s ? titleCase(s) : words.join(" ");
       }
 
