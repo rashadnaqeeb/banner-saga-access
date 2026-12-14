@@ -7,9 +7,13 @@ package bsa.battle
    import engine.ability.IAbilityDefLevels;
    import engine.battle.ability.def.BattleAbilityDef;
    import engine.battle.ability.def.BattleAbilityTag;
+   import engine.battle.ability.effect.model.Effect;
    import engine.battle.ability.effect.model.EffectPhase;
+   import engine.battle.ability.effect.op.model.Op;
+   import engine.battle.ability.effect.op.model.Op_IntStatMod;
    import engine.battle.ability.effect.model.IEffect;
    import engine.battle.ability.model.BattleAbility;
+   import engine.battle.ability.model.IBattleAbility;
    import engine.battle.ability.model.StatChangeData;
    import engine.ability.def.AbilityDefLevel;
    import engine.battle.ability.def.BattleAbilityDefLevels;
@@ -132,17 +136,33 @@ package bsa.battle
          return text && Text.plain(text).charAt(0) != "{";
       }
 
-      /** Every effect on a unit by name, the unshown ones too (Shield Wall's bonus): what bonuses come from. */
-      public static function sources(e:IBattleEntity):Array
+      /**
+       * What each effect adds to a unit's stats, the unshown ones too (Shield
+       * Wall's bonus): {stat key: {effect name: amount}}. Shield Wall from two
+       * neighbours counts twice. Unnamed effects count as the plain "bonus".
+       */
+      public static function bonuses(e:IBattleEntity):Object
       {
-         var out:Array = [];
+         var out:Object = {};
          if (e.effects)
             for each (var f:IEffect in e.effects.effects)
             {
-               if (f.phase.index >= EffectPhase.REMOVED.index || !named(f.ability.def.name))
+               var fx:Effect = f as Effect;
+               if (!fx || f.phase.index >= EffectPhase.REMOVED.index)
                   continue;
-               // One entry per effect: Shield Wall from two neighbours is two.
-               out.push(Text.plain(f.ability.def.name));
+               // Shield Wall's bonus has no name; the passive that set it off does.
+               var a:IBattleAbility = f.ability;
+               while (a && !named(a.def.name))
+                  a = a.parent;
+               var name:String = a ? Text.plain(a.def.name) : Loc.t("battle.bonus");
+               for each (var op:Op in fx.ops)
+               {
+                  if (!(op is Op_IntStatMod) || !op.def.params.amount)
+                     continue;
+                  var key:String = String(op.def.params.stat).toLowerCase();
+                  var by:Object = out[key] ||= {};
+                  by[name] = (by[name] || 0) + int(op.def.params.amount);
+               }
             }
          return out;
       }

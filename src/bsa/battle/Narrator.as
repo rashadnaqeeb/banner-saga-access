@@ -165,7 +165,7 @@ package bsa.battle
             var now:Object = {strength: e.stats.getValue(StatType.STRENGTH), armor: e.stats.getValue(StatType.ARMOR),
                willpower: e.stats.getValue(StatType.WILLPOWER), alive: e.alive, present: Battle.present(e),
                x: e.rect ? e.rect.left : 0, y: e.rect ? e.rect.front : 0,
-               effects: Battle.isUnit(e) ? Units.effects(e) : [], sources: Units.sources(e), mods: {}};
+               effects: Battle.isUnit(e) ? Units.effects(e) : [], bonuses: Units.bonuses(e), mods: {}};
             for each (var st:StatType in [StatType.STRENGTH, StatType.ARMOR, StatType.WILLPOWER])
             {
                var stat:Stat = e.stats.getStat(st, false);
@@ -196,18 +196,47 @@ package bsa.battle
          flushBonuses();
       }
 
-      private function holdBonus(e:IBattleEntity, type:StatType, bonus:int, old:Object, now:Object):void
+      /**
+       * A bonus that changed, by the effects behind it: one that grew or came
+       * was gained, one that shrank or went was lost (losing one of two
+       * Shield Walls too). Whatever no effect explains is a plain change.
+       */
+      private function holdBonuses(e:IBattleEntity, type:StatType, bonus:int, old:Object, now:Object):void
       {
-         var from:Object = source(old.sources, now.sources);
-         var change:String = (bonus > 0 ? "+" : "") + bonus;
-         var key:String = from.how + "|" + from.name + "|" + type.name + "|" + change;
+         var key:String = type.name.toLowerCase();
+         var before:Object = old.bonuses[key] || {};
+         var after:Object = now.bonuses[key] || {};
+         var names:Object = {};
+         var name:String;
+         for (name in before)
+            names[name] = true;
+         for (name in after)
+            names[name] = true;
+         var explained:int = 0;
+         for (name in names)
+         {
+            var was:int = before[name] || 0;
+            var cur:int = after[name] || 0;
+            if (cur == was)
+               continue;
+            explained += cur - was;
+            holdBonus(e, type, Math.abs(cur) > Math.abs(was) ? "gained" : "lost", name, cur - was); // loc-ok: internal keys
+         }
+         if (bonus != explained)
+            holdBonus(e, type, "same", Loc.t("battle.bonus"), bonus - explained);
+      }
+
+      private function holdBonus(e:IBattleEntity, type:StatType, how:String, source:String, amount:int):void
+      {
+         var change:String = (amount > 0 ? "+" : "") + amount;
+         var key:String = how + "|" + source + "|" + type.name + "|" + change;
          for each (var b:Object in bonuses)
             if (b.key == key)
             {
                b.names.push(Units.sided(e));
                return;
             }
-         bonuses.push({key: key, how: from.how, source: from.name, stat: Units.statName(type), change: change,
+         bonuses.push({key: key, how: how, source: source, stat: Units.statName(type), change: change,
             names: [Units.sided(e)], age: 0});
       }
 
@@ -253,7 +282,7 @@ package bsa.battle
                parts.push(hurt < 0 ? Loc.t("battle.loses", {stat: Units.statName(type), amount: -hurt, left: left})
                   : Loc.t("battle.gains", {stat: Units.statName(type), amount: hurt, left: left}));
             if (bonus && now.alive)
-               holdBonus(e, type, bonus, old, now);
+               holdBonuses(e, type, bonus, old, now);
          }
          var unit:Boolean = Battle.isUnit(e);
          if (old.alive && !now.alive)
@@ -268,51 +297,6 @@ package bsa.battle
             say(Loc.t("battle.effect_on", {name: Units.sided(e), effects: Loc.list(gained)}));
          if (lost.length)
             say(Loc.t("battle.effect_off", {name: Units.sided(e), effects: Loc.list(lost)}));
-      }
-
-      /**
-       * What a bonus came from, {name, how}: the effects that went ("lost"),
-       * else those that came ("gained"), else those there all along ("same").
-       * Sources repeat a name once per effect, so losing one of two Shield
-       * Walls counts as lost.
-       */
-      private static function source(before:Array, after:Array):Object
-      {
-         var gone:Array = without(before, after);
-         var come:Array = without(after, before);
-         if (gone.length && !come.length)
-            return {name: Loc.andList(gone), how: "lost"};
-         if (come.length && !gone.length)
-            return {name: Loc.andList(come), how: "gained"};
-         var all:Array = unique(gone.concat(come));
-         if (!all.length)
-            all = unique(before);
-         return {name: all.length ? Loc.andList(all) : Loc.t("battle.bonus"), how: "same"};
-      }
-
-      /** The names in a that b has fewer of, each once. */
-      private static function without(a:Array, b:Array):Array
-      {
-         var rest:Array = b.concat();
-         var out:Array = [];
-         for each (var n:String in a)
-         {
-            var i:int = rest.indexOf(n);
-            if (i >= 0)
-               rest.splice(i, 1);
-            else if (out.indexOf(n) < 0)
-               out.push(n);
-         }
-         return out;
-      }
-
-      private static function unique(a:Array):Array
-      {
-         var out:Array = [];
-         for each (var n:String in a)
-            if (out.indexOf(n) < 0)
-               out.push(n);
-         return out;
       }
 
       /**
