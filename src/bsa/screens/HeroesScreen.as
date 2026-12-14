@@ -22,6 +22,8 @@ package bsa.screens
    import game.gui.GuiRosterEvent;
    import game.gui.IGuiCharacterIconSlot;
    import game.gui.page.HeroesPage;
+   import game.gui.page.AssembleHeroesPage;
+   import flash.display.MovieClip;
    import game.gui.pages.GuiProvingGrounds;
 
    /**
@@ -64,7 +66,8 @@ package bsa.screens
       public static function get pg():GuiProvingGrounds
       {
          var layer:DisplayObjectContainer = UiScan.activeLayer(Game.wrapper.stage);
-         if (!(layer is HeroesPage))
+         // The Heroes tent, and the same screen before a battle.
+         if (!(layer is HeroesPage || layer is AssembleHeroesPage))
             return null;
          var p:GuiProvingGrounds = UiScan.find(layer, GuiProvingGrounds) as GuiProvingGrounds;
          return UiScan.shown(p) ? p : null;
@@ -113,8 +116,18 @@ package bsa.screens
          {
             return Loc.t("scene.stat", {name: Loc.game("renown"), value: Text.clean(UiScan.label(p.renown))});
          }));
+         var panel:MovieClip = p.getChildByName("readyPanel") as MovieClip;
+         if (panel && UiScan.shown(panel))
+            for each (var ready:ButtonWithIndex in UiScan.buttonsIn(panel))
+               bar.add(Control.fromButton(ready));
+         var options:ButtonWithIndex = p.getChildByName("button_options") as ButtonWithIndex;
+         if (options && UiScan.shown(options))
+            bar.add(Control.fromButton(options, function():String
+            {
+               return Loc.game("options");
+            }));
          var town:ButtonWithIndex = p.getChildByName("button_town") as ButtonWithIndex;
-         if (town && town.visible)
+         if (town && UiScan.shown(town))
          {
             var back:Control = Control.fromButton(town, function():String
             {
