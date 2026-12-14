@@ -39,6 +39,7 @@ package bsa.screens
          register(new BattleAttackScreen(stage, battle));
          register(new BattleUnitScreen(stage, battle));
          register(new BattleResultScreen(stage));
+         register(new BattleEndScreen(stage));
          register(new ConvoScreen(stage));
          register(new TutorialScreen(stage));
          register(new LoadingScreen(stage));
