@@ -46,6 +46,9 @@ package bsa.battle
       /** End turn or Ready was pressed once and waits for the second press. */
       private var ending:Boolean;
 
+      /** The battle in which the rank keys were last taught: once a battle. */
+      private var rankTaught:Object;
+
       public function Orders(cursor:Cursor, attackMenu:Function, actionList:Function)
       {
          this.cursor = cursor;
@@ -406,7 +409,12 @@ package bsa.battle
             targets.push(Grid.coords(t.x, t.y));
          var best:BattleAbilityDef = Battle.actor.highestAvailableAbilityDef(a.def.id) as BattleAbilityDef;
          var more:int = (best ? best.targetCount : a.def.targetCount) - targets.length;
+         // The rank keys, the first time in a battle there's a higher rank to choose.
+         var teach:Boolean = canRankUp(a) && rankTaught != Battle.board;
+         if (teach)
+            rankTaught = Battle.board;
          return Loc.list([Loc.t("battle.targeting", {targets: Loc.andList(targets)}), damageText(a), rankText(),
+            teach ? Loc.t("battle.rank_keys") : null,
             more > 0 && targets.length < Battle.turn.numInRange && a.def.targetRule != BattleAbilityTargetRule.SELF
                ? Loc.t("battle.more_targets", {count: more}) : null,
             Loc.t("battle.confirm")]);
@@ -420,6 +428,18 @@ package bsa.battle
          var last:IBattleEntity = a.targetSet.targets[a.targetSet.targets.length - 1];
          return BattleAbility.getStatChange(a.def, Battle.actor, StatType.STRENGTH, change, last, Battle.turn.move)
             ? Loc.t("battle.damage", {amount: change.amount}) : null;
+      }
+
+      /**
+       * A higher rank can be chosen now: the game's ability pop-up offers a
+       * star above the current rank (GuiAbilityPopup.show), counting only the
+       * ranks the hero has and can afford.
+       */
+      private static function canRankUp(a:BattleAbility):Boolean
+      {
+         var d:BattleAbilityDef = a.def.suppressOptionalStars ? a.def
+            : Battle.actor.highestAvailableAbilityDef(a.def.id) as BattleAbilityDef;
+         return d && d.optionalStars - (a.lowestLevelAllowed - 1) > 0 && a.def.level < d.level;
       }
 
       private function rankText():String
@@ -438,6 +458,7 @@ package bsa.battle
             Speech.say(Loc.t("battle.aim_first"));
             return;
          }
+         rankTaught = Battle.board;
          Battle.hud.selfAbilityStarsMod(step);
          Speech.say(Loc.list([rankText(), damageText(Battle.turn._ability), Text.plain(Battle.turn._ability.def.descriptionRank)]));
       }

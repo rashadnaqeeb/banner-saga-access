@@ -280,6 +280,7 @@
   "battle.confirm": "Enter to confirm",
   "battle.damage": "{amount} damage",
   "battle.rank": "rank {rank} of {max}",
+  "battle.rank_keys": "Minus, Equals change rank",
   "battle.aim_first": "No target",
   "battle.press_again": "{action}? Press again to confirm",
   "battle.horn": "Horn",
