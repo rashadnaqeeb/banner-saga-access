@@ -185,11 +185,7 @@ package bsa.ui
          if (next && !next.remembersFocus && !(screen is DialogScreen))
             delete memory[next.key];
          hover(false);
-         if (screen)
-            screen.showing = false;
          screen = next;
-         if (screen)
-            screen.showing = true;
          instance = screen ? screen.instance : null;
          pendingSelect = null;
          focusId = screen ? memory[screen.key] : null;

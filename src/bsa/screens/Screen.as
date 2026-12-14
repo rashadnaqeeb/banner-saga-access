@@ -17,9 +17,6 @@ package bsa.screens
       /** The id of the focused control, set by the navigator. */
       public var focused:Object;
 
-      /** Whether the navigator is showing this screen now. */
-      public var showing:Boolean;
-
       /** Set to a control's id to have the navigator move focus there. */
       public var focusRequest:Object;
 

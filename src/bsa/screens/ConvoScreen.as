@@ -37,6 +37,11 @@ package bsa.screens
       /** The answer last recorded, so it's recorded once. */
       private var answered:ConvoOptionDef;
 
+      /** Continue was pressed and its button is gone: focus waits there for what comes next. */
+      private var advancing:Boolean;
+
+      private static const ADVANCE:Object = {};
+
       public function ConvoScreen(stage:Stage)
       {
          super(stage);
@@ -132,6 +137,7 @@ package bsa.screens
          if (!text || text == shown)
             return;
          shown = text;
+         advancing = false;
          // The game shows the chosen answer in the box for a moment.
          if (chosen && text == optionText(chosen))
             return;
@@ -175,19 +181,38 @@ package bsa.screens
             {
                next.press();
             };
+         var first:Control;
          if (!convo.selectedOption)
             for (var i:int = 0; i < g.choiceCount; i++)
             {
                var choice:GuiPoppeningChoice = g.choices[i];
                if (choice.visible)
-                  list.add(choiceControl(choice, i));
+                  first ||= list.add(choiceControl(choice, i));
             }
-         if (next)
+         // Answers came up for the same line: they're what comes next.
+         if (advancing && first)
+         {
+            advancing = false;
+            focusRequest = first.id;
+         }
+         if (next || advancing)
+         {
             // End does what Continue does, and can lead on to more.
-            list.add(Control.fromButton(next, function():String
+            var c:Control = new Control(ADVANCE, function():String
             {
                return Loc.game("continue");
-            }));
+            });
+            if (next)
+            {
+               c.button = next;
+               c.activate = function():void
+               {
+                  advancing = true;
+                  next.press();
+               };
+            }
+            list.add(c);
+         }
          groups.push(list);
          return groups;
       }

@@ -1,6 +1,7 @@
 package bsa.screens
 {
    import bsa.core.Log;
+   import bsa.story.CaravanWatch;
    import flash.display.Stage;
    import game.gui.GuiSagaOptionsDifficulty;
 
@@ -11,6 +12,9 @@ package bsa.screens
    public class ScreenManager
    {
       private var screens:Vector.<Screen> = new Vector.<Screen>();
+
+      /** Says what changes in the caravan, whatever the screen. */
+      private var caravan:CaravanWatch = new CaravanWatch();
 
       public function ScreenManager(stage:Stage)
       {
@@ -57,6 +61,14 @@ package bsa.screens
 
       public function tick():void
       {
+         try
+         {
+            caravan.tick();
+         }
+         catch (e:Error)
+         {
+            Log.error("caravan watch failed", e);
+         }
          for each (var s:Screen in screens)
          {
             try
