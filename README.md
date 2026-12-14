@@ -4,8 +4,29 @@ A screen-reader accessibility mod for The Banner Saga, for blind and visually
 impaired players, on macOS and Windows.
 
 Status: early development. The mod loads into the game and speaks through your
-screen reader (or the system voice) via Prism. The menus, saves, dialogs and
-battles are playable; the story, travel and party screens aren't done yet.
+screen reader (or the system voice) via Prism. The menus, saves, dialogs,
+battles, conversations, travel, camps and towns, the map, the market and the
+Heroes tent are playable; war battles and the end-of-chapter screens aren't
+done yet.
+
+## Outside battles
+
+Lists work the same everywhere: Up and Down move, Tab and Shift+Tab move
+between groups, Enter chooses, Escape goes back.
+
+- Conversations read like a transcript. Each new line is spoken as it
+  appears; Down reaches the answers or Continue, Up reads back what was said.
+- Towns and camps list the places you can go and the heroes you can talk to,
+  then the caravan's status (days, supplies, renown, people, morale), then
+  the travel bar's buttons. Changes to the caravan are spoken as they happen.
+- The map lists every location nearest to your caravan first, with its
+  direction and distance; Enter reads its lore.
+- In the Heroes tent, Space adds a hero to the party or takes them out,
+  Delete takes a party member out, and Shift+Up and Shift+Down move a party
+  member earlier or later in the turn order. Enter opens a hero's details,
+  where Left and Right on a stat spend or take back points, and Page Up and
+  Page Down go to the previous or next hero.
+- In the market, Left and Right on Buy supplies change how many to buy.
 
 ## Battle keys
 

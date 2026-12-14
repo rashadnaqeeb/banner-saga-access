@@ -153,12 +153,44 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   key goes to it except Enter, Escape and Tab.
 - Screens: `PanelScreen` (a game panel found by class on the top layer; Escape
   presses `button_close`), `GenericScreen` (fallback: the panel's text, then
-  buttons grouped by parent), and bespoke `StartScreen`, `OptionsScreen`,
-  `AudioOptionsScreen`, `LanguageScreen`, `CreditsScreen`, `HeraldryScreen`,
-  `SaveProfileScreen`, `SaveLoadScreen`, `DialogScreen` (every message box:
-  reads title and message, then the first button), `BattleScreen`,
-  `BattleAttackScreen`, `BattleUnitScreen`, `BattleResultScreen`, `TutorialScreen`, plus Difficulty via
-  `PanelScreen`.
+  buttons grouped by parent; logs `generic: <layer>` so screens still missing
+  one can be found; the goal is to retire it), and bespoke `StartScreen`,
+  `OptionsScreen`, `AudioOptionsScreen`, `LanguageScreen`, `CreditsScreen`,
+  `HeraldryScreen`, `SaveProfileScreen`, `SaveLoadScreen`, `DialogScreen` (every
+  message box: reads title and message, then the first button),
+  `LoadingScreen`, `FlashScreen` (story slides, chapter titles), `BattleScreen`,
+  `BattleAttackScreen`, `BattleUnitScreen`, `BattleResultScreen`,
+  `BattleEndScreen` (the quiet gap before results), `TutorialScreen`, plus
+  Difficulty via `PanelScreen`.
+- Story: `ConvoScreen` (full conversations and travel pop-ups, both a
+  `GuiConvoBase`), `SceneScreen` (towns, camps, travel: the landscape's
+  clickables, `talkie_<id>` Talk icons, the travel bar), `MapScreen` and
+  `MapInfoScreen`, `MarketScreen`, and the Heroes tent: `HeroesScreen` (also the
+  pre-battle party screen, `AssembleHeroesPage`), `HeroDetailsScreen` (with its
+  item picker), `AbilitiesScreen`, `BioScreen`, `PromotionScreen`.
+  `bsa.story.CaravanWatch` speaks caravan changes (day, renown, supplies,
+  people, morale) from the saga's variables, outside battles.
+- Mouse wording in the game's hints and dialogs is replaced through
+  `bsa.loc.Reword` (TUTORIAL and GUI tokens, `tutorial.<token>` strings).
+
+### Story scenes
+- A scene's places are `LandscapeSpriteDef` clickables
+  (`view.landscapeView.clickableDefs`, enabled per `isClickableEnabled`),
+  clicked with `controller.landscapeController.performLandscapeClick`. Their
+  names are painted into the art: the CLICK string table has most
+  ("click_mead_house"), matched against the id's words with underscores
+  ignored, then shorter endings and ids that end the same way. `talk_*`
+  sprites are only anchors for Talk icons.
+- Map locations are named by the LORE table (`<id>_name`); the caravan's
+  marker is `Saga.getMapSplinePoint` on the caravan's map spline, plus the
+  spline layer's offset, the same space as the locations' rects plus their
+  layer's offset.
+- The promote banner's plus button only folds it away; promoting is
+  `GuiPromoteBanner.doPress(false)`.
+- Party edits go through `GuiRoster.addPartyCharacter` (append with `null`,
+  swap with a member) and `removePartyCharacter`, which show the game's
+  dialogs; the class limit is `entityClass.getPartyTagLimit` per
+  `partyTagDisplay`.
 
 ### Battles
 - The cursor is the mod's own and is never limited to the movement range; the
