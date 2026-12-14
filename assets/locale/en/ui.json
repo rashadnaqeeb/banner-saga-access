@@ -280,5 +280,15 @@
   "tutorial.tut_battle_vedrfell_horn": "Whenever an enemy falls in battle, 1 Willpower star is added to your Horn. Using the Horn, with H, will give 1 Willpower to the active ally.",
   "tutorial.tut_battle_rook_alette_deploy": "Deployment happens before battle. Press Enter on one of your units, Rook or Alette, to pick it up, then Enter on a deployment tile to put it there. Press E twice when you're ready to start the battle.",
   "tutorial.tut_battle_rook_alette_portrait": "Press I on a unit to read about its abilities.",
-  "tutorial.tut_battle_rook_alette_attack": "Archers like Rook and Alette have a much longer range than melee units. A goes through the enemies in attack range, and the cursor says who each tile would let you attack."
+  "tutorial.tut_battle_rook_alette_attack": "Archers like Rook and Alette have a much longer range than melee units. A goes through the enemies in attack range, and the cursor says who each tile would let you attack.",
+  "tutorial.tut_heroes_ability": "Choose Abilities to learn about the hero's abilities.",
+  "tutorial.tut_heroes_details": "Press Enter on a hero to see their stats, promote them and learn about their abilities.",
+  "tutorial.s2_8_tut_map_00": "This is the map of the world. Its locations are listed nearest to your caravan first, with the way to each.",
+  "tutorial.s2_8_tut_map_05": "The world map is covered with many locations, and holds much lore. You can explore the map at any time; press Enter on a location for more information.",
+  "tutorial.s2_8_tut_map_06": "When you are finished researching the world map, choose Exit or press Escape to return to travel, or to camp.",
+  "tutorial.saga1_vlg_strand_click_talk": "Choose one of the Talk to entries in the scene to converse with one of your heroes.",
+  "tutorial.saga1_wld_ridgehorn_click_heroes": "Choose the Heroes tent.",
+  "tutorial.saga1_vlg_strand_click_marketplace": "Choose the Marketplace to visit the merchant.",
+  "tutorial.tip_assemble_order_body": "Units move in the order you place them in the party, first to last. This initiative order is very important when setting up strategies. For example, put archers after melee units so that they can stay safe behind your heavy hitters. Shift+Up and Shift+Down move a hero earlier or later, and Space adds or removes a hero.",
+  "tutorial.tip_roster_items_body": "Items are equipped from a hero's details: press Enter on the hero, then on their Item. Items can only be equipped by characters of equal rank; promote your units to equip higher rank items."
 }

@@ -5,6 +5,7 @@ package bsa.screens
    import bsa.core.Speech;
    import bsa.core.Text;
    import bsa.loc.Loc;
+   import bsa.loc.Reword;
    import bsa.input.Keymap;
    import bsa.ui.Control;
    import bsa.ui.Group;
@@ -23,20 +24,10 @@ package bsa.screens
     * to be done on the screen below, so it's only read out (tick) and kept as
     * that screen's hint.
     *
-    * The game words these for the mouse. The steps that matter have the mod's
-    * own wording, tutorial.<token> in the string table.
+    * The game words these for the mouse; Reword gives the mod's wording.
     */
    public class TutorialScreen extends Screen
    {
-      /** The game's texts the mod rewords. */
-      private static const REWORDED:Array = ["tut_battle_intro_mode", "tut_battle_initiative_mode", "tut_battle_move_start_mode",
-         "tut_battle_move_tiles_mode", "tut_move_click_mode", "tut_attack_target_mode", "tut_battle_attack_type_mode", "tut_battle_attack_confirm_mode",
-         "tut_battle_warrior_move_click_mode", "tut_battle_warrior_special_click_mode", "tut_battle_warrior_self_popup_mode",
-         "tut_battle_warrior_tempest_target_mode", "tut_battle_click_chieftain_mode", "tut_battle_popup_chieftain_mode",
-         "tut_battle_vedrfell_ludin_waypoint_1", "tut_battle_vedrfell_ludin_waypoint_2", "tut_battle_vedrfell_ludin_move_confirm",
-         "tut_battle_vedrfell_target_enemy", "tut_battle_vedrfell_str_attack", "tut_battle_vedrfell_horn", "tut_battle_rook_alette_deploy", "tut_battle_rook_alette_portrait",
-         "tut_battle_rook_alette_attack"];
-
       /** The last hint read out. */
       private var said:TutorialTooltip;
 
@@ -173,17 +164,7 @@ package bsa.screens
          var parts:Array = [];
          for each (var tf:TextField in UiScan.texts(t))
             parts.push(Text.clean(tf.text));
-         var text:String = parts.join(" ");
-         for each (var token:String in REWORDED)
-            if (squash(Text.plain(Game.locale.translate(LocaleCategory.TUTORIAL, token, true))) == squash(text))
-               return Loc.t("tutorial." + token);
-         return text;
-      }
-
-      /** Letters only: the game re-wraps the text it shows. */
-      private static function squash(s:String):String
-      {
-         return s ? s.replace(/\s+/g, "") : "";
+         return Reword.text(parts.join(" "));
       }
    }
 }

@@ -2,6 +2,7 @@ package bsa.screens
 {
    import bsa.core.Text;
    import bsa.loc.Loc;
+   import bsa.loc.Reword;
    import bsa.ui.Control;
    import bsa.ui.Group;
    import bsa.ui.Role;
@@ -32,7 +33,7 @@ package bsa.screens
 
       override public function get title():String
       {
-         return Loc.list([field("title"), field("body")]);
+         return Loc.list([field("title"), Reword.text(field("body"))]);
       }
 
       /** A dialog can come up in a battle, where the game's own arrow keys pick units. */
