@@ -20,12 +20,12 @@ package bsa.input
     * In battles, on the board:
     *   Arrows             move the cursor; with Shift, to the next tile that differs
     *   Enter              move there, attack, choose a target, open the acting unit's actions
-    *   Home or J / End    go to the scanner's result / say where it is
-    *   Backspace          go back to where the cursor was before that
+    *   Backspace          go back to where the cursor was before the last jump
     * and anywhere in the battle:
-    *   Page Down / Up     scanner: next / previous result; Ctrl category, Shift subcategory
+    *   , . /              scanner: your units, enemies, things on the ground, nearest
+    *                      first; with Shift, the previous one
+    *   J                  jump the cursor to the scanner's result
     *   Space              the acting unit
-    *   , and .            next of your units / enemies, in turn order; with Shift, previous
     *   A                  next target in range; with Shift, previous
     *   Q                  use an ability (again: the next one); - and = change its rank
     *   W                  set a waypoint
@@ -71,13 +71,6 @@ package bsa.input
       {
          if (e.altKey)
             return null;
-         switch (e.keyCode)
-         {
-            case Keyboard.PAGE_DOWN:
-               return e.ctrlKey ? Action.SCAN_NEXT_CATEGORY : e.shiftKey ? Action.SCAN_NEXT_SUB : Action.SCAN_NEXT;
-            case Keyboard.PAGE_UP:
-               return e.ctrlKey ? Action.SCAN_PREV_CATEGORY : e.shiftKey ? Action.SCAN_PREV_SUB : Action.SCAN_PREV;
-         }
          if (e.ctrlKey)
             // The game's keys for choosing one of your units.
             return e.keyCode == Keyboard.LEFT || e.keyCode == Keyboard.RIGHT ? Action.BLOCKED : null;
@@ -89,6 +82,7 @@ package bsa.input
             case Keyboard.RIGHT: return e.shiftKey ? Action.SKIP_RIGHT : null;
             case Keyboard.COMMA: return e.shiftKey ? Action.PREV_ALLY : Action.NEXT_ALLY;
             case Keyboard.PERIOD: return e.shiftKey ? Action.PREV_ENEMY : Action.NEXT_ENEMY;
+            case Keyboard.SLASH: return e.shiftKey ? Action.PREV_GROUND : Action.NEXT_GROUND;
             case Keyboard.A: return e.shiftKey ? Action.PREV_TARGET : Action.NEXT_TARGET;
             case Keyboard.Q: return Action.ABILITY;
             case Keyboard.EQUAL: return Action.RANK_UP;

@@ -77,17 +77,9 @@ package bsa.input
 
       public static const TURN_ORDER:String = "order";
 
-      public static const SCAN_NEXT:String = "scan";
+      public static const NEXT_GROUND:String = "ground";
 
-      public static const SCAN_PREV:String = "prevscan";
-
-      public static const SCAN_NEXT_CATEGORY:String = "category";
-
-      public static const SCAN_PREV_CATEGORY:String = "prevcategory";
-
-      public static const SCAN_NEXT_SUB:String = "subcategory";
-
-      public static const SCAN_PREV_SUB:String = "prevsubcategory";
+      public static const PREV_GROUND:String = "prevground";
 
       /** A key the game would act on behind the mod's back. */
       public static const BLOCKED:String = "blocked";

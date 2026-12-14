@@ -37,15 +37,15 @@ On the board:
 
 - Arrows: move the cursor. With Shift, go on to the next tile that differs.
 - Enter: move there, attack, choose a target, or open the acting unit's actions.
-- Home or J: go to the scanner's result. End: say where it is. Backspace: go back.
+- Backspace: go back to where the cursor was before the last jump.
 - Escape: take back what you're aiming or your waypoints, else open the options.
 - Tab: actions, turn order, tutorial hint, objectives, battle log.
 
 Anywhere in a battle:
 
-- Page Down and Page Up: scanner results, nearest first. With Ctrl, change category; with Shift, subcategory.
+- Comma, Period and Slash: the scanner. Your units, the enemies, and things on the ground (marked tiles, hazards, obstacles), nearest first. With Shift, the previous one. The order is kept while you jump and starts again from wherever you move the cursor yourself.
+- J: jump the cursor to the scanner's result.
 - Space: the acting unit.
-- Comma and Period: your next unit, the next enemy. With Shift, the previous one.
 - A: the next target in range. With Shift, the previous one.
 - Q: use an ability. Again: the next one. Minus and Equals change its rank once it's aimed.
 - W: set a waypoint.

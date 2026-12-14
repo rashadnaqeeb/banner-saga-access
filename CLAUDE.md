@@ -98,7 +98,7 @@ python3 -I scripts/devcmd.py next next press "wait 1500" dump
 Commands: `next`, `prev`, `tab`, `shifttab`, `home`, `end`, `left`, `right`,
 `press`, `space`, `delete`, `escape`, `where`, `dump` (buttons and text on screen),
 `tree` (display list, 4 levels), `reload`, the battle actions in `Action`
-(`endturn`, `scan`, ...), `win` (kills every enemy), `party <hero ids>`, `key <name>` (a real key event
+(`endturn`, `ground`, ...), `win` (kills every enemy), `party <hero ids>`, `key <name>` (a real key event
 inside the game through the mod's and the game's handlers, e.g. `key escape`), `hold <name>` (the same, repeating),
 `wait <ms>`. It prints the new
 `bsa.log` lines, including every spoken line (`say:`). Commands queued after

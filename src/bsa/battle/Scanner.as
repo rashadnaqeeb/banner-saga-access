@@ -10,21 +10,26 @@ package bsa.battle
    import engine.tile.def.TileRect;
 
    /**
-    * Lists what's on the board without walking it, nearest first, in
-    * categories and subcategories (after the Songs of Conquest mod). Every
-    * command scans afresh. The list is ordered from where the cursor was when
+    * Lists what's on the board without walking it, nearest first: your units,
+    * the enemies, and things on the ground, each list on its own key. Every
+    * press scans afresh. The lists are ordered from where the cursor was when
     * the player last moved it themselves; jumping to a result keeps the order.
     */
    public class Scanner
    {
+      public static const ALLIES:String = "allies";
+
+      public static const ENEMIES:String = "enemies";
+
+      public static const GROUND:String = "ground";
+
       private var cursor:Cursor;
 
-      private var category:int = 0;
+      /** The list last read. */
+      private var list:String;
 
-      private var sub:int = 0;
-
-      /** The current result's key, or null before the first one. */
-      private var current:String;
+      /** Each list's current result key, by list. */
+      private var current:Object = {};
 
       private var originX:int;
 
@@ -38,52 +43,23 @@ package bsa.battle
          this.cursor = cursor;
       }
 
-      public function item(step:int):void
+      /** Reads the next or previous result of a list. */
+      public function item(which:String, step:int):void
       {
          anchor();
-         var list:Array = results();
-         if (!list.length && !switchCategory(1))
+         list = which;
+         var found:Array = results();
+         if (!found.length)
          {
             Speech.say(Loc.t("battle.scan_empty"));
             return;
          }
-         list = results();
-         var i:int = indexOf(list);
-         i = i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length;
-         say(list, i, null);
-      }
-
-      public function nextCategory(step:int):void
-      {
-         originX = cursor.x;
-         originY = cursor.y;
-         jumped = null;
-         if (!switchCategory(step))
-         {
-            Speech.say(Loc.t("battle.scan_empty"));
-            return;
-         }
-         current = null;
-         say(results(), 0, categories()[category].name);
-      }
-
-      public function nextSub(step:int):void
-      {
-         originX = cursor.x;
-         originY = cursor.y;
-         jumped = null;
-         var subs:Array = categories()[category].subs;
-         for (var i:int = 0; i < subs.length; i++)
-         {
-            sub = (sub + step + subs.length) % subs.length;
-            if (results().length)
-            {
-               current = null;
-               say(results(), 0, subs[sub].name);
-               return;
-            }
-         }
-         Speech.say(Loc.t("battle.scan_empty"));
+         var i:int = indexOf(found);
+         i = i < 0 ? (step > 0 ? 0 : found.length - 1) : (i + step + found.length) % found.length;
+         var r:Object = found[i];
+         current[list] = r.key;
+         Speech.say(Loc.list([r.label, Grid.directions(cursor.x, cursor.y, r.x, r.y),
+            Loc.t("nav.position", {index: i + 1, count: found.length})]));
       }
 
       /** Moves the cursor to the current result. */
@@ -112,17 +88,13 @@ package bsa.battle
          cursor.move(to.fromX, to.fromY);
       }
 
-      public function where():void
-      {
-         var r:Object = result();
-         Speech.say(r ? Loc.list([r.label, Grid.directions(cursor.x, cursor.y, r.x, r.y)]) : Loc.t("battle.scan_none"));
-      }
-
       private function result():Object
       {
-         var list:Array = results();
-         var i:int = indexOf(list);
-         return i < 0 ? null : list[i];
+         if (!list)
+            return null;
+         var found:Array = results();
+         var i:int = indexOf(found);
+         return i < 0 ? null : found[i];
       }
 
       /** Starts over from the cursor if the player has moved it since. */
@@ -133,62 +105,26 @@ package bsa.battle
          originX = cursor.x;
          originY = cursor.y;
          jumped = null;
-         current = null;
+         current = {};
       }
 
-      private function say(list:Array, i:int, heading:String):void
+      private function indexOf(found:Array):int
       {
-         var r:Object = list[i];
-         current = r.key;
-         Speech.say(Loc.list([heading, r.label, Grid.directions(cursor.x, cursor.y, r.x, r.y),
-            Loc.t("nav.position", {index: i + 1, count: list.length})]));
-      }
-
-      private function indexOf(list:Array):int
-      {
-         for (var i:int = 0; i < list.length; i++)
-            if (list[i].key == current)
+         for (var i:int = 0; i < found.length; i++)
+            if (found[i].key == current[list])
                return i;
          return -1;
       }
 
-      private function switchCategory(step:int):Boolean
-      {
-         var count:int = categories().length;
-         for (var i:int = 0; i < count; i++)
-         {
-            category = (category + step + count) % count;
-            sub = 0;
-            if (results().length)
-               return true;
-         }
-         return false;
-      }
-
       private function results():Array
       {
-         var subs:Array = categories()[category].subs;
-         var list:Array = subs[Math.min(sub, subs.length - 1)].items();
-         for each (var r:Object in list)
+         var found:Array = list == ALLIES ? units(true, false)
+            : list == ENEMIES ? units(false, true)
+            : marks().concat(hazards(), things(), walls());
+         for each (var r:Object in found)
             r.distance = Math.abs(r.x - originX) + Math.abs(r.y - originY);
-         list.sortOn(["distance", "key"], [Array.NUMERIC, 0]);
-         return list;
-      }
-
-      private function categories():Array
-      {
-         return [
-            {name: Loc.t("scan.units"), subs: [
-               {name: Loc.t("scan.all"), items: function():Array { return units(true, true); }},
-               {name: Loc.t("scan.enemies"), items: function():Array { return units(false, true); }},
-               {name: Loc.t("scan.allies"), items: function():Array { return units(true, false); }}]},
-            {name: Loc.t("scan.targets"), subs: [
-               {name: Loc.t("scan.targets"), items: targets}]},
-            {name: Loc.t("scan.ground"), subs: [
-               {name: Loc.t("scan.all"), items: function():Array { return marks().concat(hazards(), things(), walls()); }},
-               {name: Loc.t("scan.marked"), items: marks},
-               {name: Loc.t("scan.hazards"), items: hazards},
-               {name: Loc.t("scan.obstacles"), items: function():Array { return things().concat(walls()); }}]}];
+         found.sortOn(["distance", "key"], [Array.NUMERIC, 0]);
+         return found;
       }
 
       private function entry(key:String, label:String, r:TileRect):Object
@@ -204,15 +140,6 @@ package bsa.battle
          var out:Array = [];
          for each (var e:IBattleEntity in Battle.entities())
             if (Battle.isUnit(e) && (Battle.isEnemy(e) ? enemies : allies))
-               out.push(entry(e.id, Loc.list([Units.sided(e), Units.condition(e)]), e.rect));
-         return out;
-      }
-
-      private function targets():Array
-      {
-         var out:Array = [];
-         if (Battle.canStrike)
-            for each (var e:IBattleEntity in Battle.inRange())
                out.push(entry(e.id, Loc.list([Units.sided(e), Units.condition(e)]), e.rect));
          return out;
       }

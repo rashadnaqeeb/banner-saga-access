@@ -371,8 +371,6 @@ package bsa.screens
             case Action.NEXT: cursor.step(0, 1); return true;
             case Action.DECREASE: cursor.step(-1, 0); return true;
             case Action.INCREASE: cursor.step(1, 0); return true;
-            case Action.FIRST: scanner.jump(); return true;
-            case Action.LAST: scanner.where(); return true;
             case Action.DELETE: scanner.back(); return true;
             case Action.ACTIVATE: orders.act(); return true;
          }
@@ -388,10 +386,12 @@ package bsa.screens
             case Action.SKIP_LEFT: cursor.skip(-1, 0); return true;
             case Action.SKIP_RIGHT: cursor.skip(1, 0); return true;
             case Action.SPACE: actor(); return true;
-            case Action.NEXT_ALLY: cycle(false, 1); return true;
-            case Action.PREV_ALLY: cycle(false, -1); return true;
-            case Action.NEXT_ENEMY: cycle(true, 1); return true;
-            case Action.PREV_ENEMY: cycle(true, -1); return true;
+            case Action.NEXT_ALLY: scanner.item(Scanner.ALLIES, 1); return true;
+            case Action.PREV_ALLY: scanner.item(Scanner.ALLIES, -1); return true;
+            case Action.NEXT_ENEMY: scanner.item(Scanner.ENEMIES, 1); return true;
+            case Action.PREV_ENEMY: scanner.item(Scanner.ENEMIES, -1); return true;
+            case Action.NEXT_GROUND: scanner.item(Scanner.GROUND, 1); return true;
+            case Action.PREV_GROUND: scanner.item(Scanner.GROUND, -1); return true;
             case Action.NEXT_TARGET: orders.nextTarget(1); return true;
             case Action.PREV_TARGET: orders.nextTarget(-1); return true;
             case Action.ABILITY: orders.nextAbility(); return true;
@@ -403,12 +403,6 @@ package bsa.screens
             case Action.THREAT: threat(); return true;
             case Action.INSPECT: inspect(); return true;
             case Action.TURN_ORDER: focusRequest = ORDER; return true;
-            case Action.SCAN_NEXT: scanner.item(1); return true;
-            case Action.SCAN_PREV: scanner.item(-1); return true;
-            case Action.SCAN_NEXT_CATEGORY: scanner.nextCategory(1); return true;
-            case Action.SCAN_PREV_CATEGORY: scanner.nextCategory(-1); return true;
-            case Action.SCAN_NEXT_SUB: scanner.nextSub(1); return true;
-            case Action.SCAN_PREV_SUB: scanner.nextSub(-1); return true;
             case Action.SCAN_JUMP: scanner.jump(); return true;
          }
          return false;
@@ -421,26 +415,6 @@ package bsa.screens
             cursor.go(e);
          else
             cursor.say();
-      }
-
-      /** Goes through one side's units in turn order, starting from the one under the cursor. */
-      private function cycle(enemies:Boolean, step:int):void
-      {
-         var list:Array = [];
-         var e:IBattleEntity;
-         for each (e in Battle.order())
-            if (Battle.isEnemy(e) == enemies && list.indexOf(e) < 0)
-               list.push(e);
-         for each (e in Battle.entities())
-            if (Battle.isUnit(e) && Battle.isEnemy(e) == enemies && list.indexOf(e) < 0)
-               list.push(e);
-         if (!list.length)
-         {
-            Speech.say(Loc.t("battle.scan_empty"));
-            return;
-         }
-         var i:int = list.indexOf(Grid.at(cursor.x, cursor.y));
-         cursor.go(list[i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length]);
       }
 
       /** Who could attack the unit under the cursor, of either side, or the acting one if it stood there. */
