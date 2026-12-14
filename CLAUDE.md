@@ -240,6 +240,11 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   interact or waypoint event, so never fire one the tutorial doesn't allow
   (`Battle.mayChoose`, `markedTile`). Their mouse wording is replaced by
   `tutorial.<token>` strings (`bsa.loc.Reword`).
+- The Narrator says an ability and everything it sets off as one summary
+  once `abilityManager.numIncompleteAbilities` is back to 0 (the game's turns
+  wait for that too): hits are counted from strength and armor
+  `StatEvent.BASE_CHANGE` (damage lowers `base`), responses and deflections
+  are counted, and units keep their pre-chain state until it closes.
 - `BattleAbility.getStatChange` is a trial run that sets `board.fake`; only call
   it when `Battle.canAct`, and ignore everything seen while `fake` is set.
 - Screens can take keys first (`action`, `perform`), move focus

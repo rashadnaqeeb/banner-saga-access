@@ -19,6 +19,8 @@ package bsa.battle
    import engine.gui.IGuiSpeechBubble;
    import engine.stat.def.StatType;
    import engine.stat.model.Stat;
+   import engine.stat.model.StatEvent;
+   import flash.utils.getTimer;
    import flash.display.DisplayObjectContainer;
    import flash.text.TextField;
    import flash.utils.Dictionary;
@@ -29,6 +31,12 @@ package bsa.battle
     * and keeps it as a log. Turns, moves, losses and deaths are found by
     * comparing the board with the last poll; attacks and deflections, which
     * leave no trace, through the game's events.
+    *
+    * An ability and everything it sets off (each blow of Bloody Flail, a
+    * Return the Favor answering each one) is a chain, said once it has all
+    * resolved: who used what on whom and how many hits landed, who moved,
+    * what the targets lost in all, the responses with how often they came,
+    * then everyone else's changes.
     */
    public class Narrator
    {
@@ -60,6 +68,18 @@ package bsa.battle
        */
       private var bonuses:Array = [];
 
+      /** The chain resolving now, or null: {lead, caster, targets, hits, words, responses, started}. */
+      private var chain:Object;
+
+      /** Closing a chain: moves are said first, stats still held. */
+      private var movesOnly:Boolean;
+
+      /** A chain that never reports its end is said after this long. */
+      private static const CHAIN_MS:int = 20000;
+
+      /** Each unit's strength and armor, to count hits: stat to unit. */
+      private var statOwners:Dictionary = new Dictionary();
+
       private static const WORDS:Object = {};
       WORDS[BattleEntityEvent.MISSED] = "deflect";
       WORDS[BattleEntityEvent.RESISTED] = "resist";
@@ -79,7 +99,9 @@ package bsa.battle
          for (var e:* in seen)
             unlisten(e);
          seen = new Dictionary();
+         statOwners = new Dictionary();
          bonuses = [];
+         chain = null;
          if (manager)
             manager.removeEventListener(BattleAbilityEvent.EXECUTING, onAbility);
          manager = null;
@@ -95,7 +117,12 @@ package bsa.battle
          {
             // The last blow lands as the battle ends.
             if (board && Battle.board && !board.fake)
-               compare();
+            {
+               if (chain)
+                  closeChain();
+               else
+                  compare();
+            }
             return;
          }
          if (!board)
@@ -110,7 +137,10 @@ package bsa.battle
          if (board.fake)
             return;
          speechBubbles();
-         compare();
+         if (chain && chainDone())
+            closeChain();
+         else
+            compare();
          objectives();
          nextTurn();
       }
@@ -152,8 +182,13 @@ package bsa.battle
             say(Loc.t("battle.turn", {name: Units.sided(t.entity)}));
       }
 
-      /** Speaks what changed on each unit since the last poll. */
-      private function compare():void
+      /**
+       * Speaks what changed on each unit since the last poll. While a chain
+       * resolves, nothing is said and the units keep how they were before
+       * it, so the chain's end says the net change. first: units to report
+       * before the rest, then between() is called.
+       */
+      private function compare(first:Array = null, between:Function = null):void
       {
          // Until the first turn, units are still being set up.
          var settled:Boolean = turn != null;
@@ -165,8 +200,20 @@ package bsa.battle
          for each (e in board.entities)
             if (e.mobility && e.mobility.moving)
                walking = true;
+         var holding:Boolean = chain != null || movesOnly;
+         var units:Array = [];
+         for each (e in first)
+            if (units.indexOf(e) < 0)
+               units.push(e);
+         var split:int = units.length;
          for each (e in board.entities)
+            if (units.indexOf(e) < 0)
+               units.push(e);
+         for (var i:int = 0; i < units.length; i++)
          {
+            if (i == split && between != null)
+               between();
+            e = units[i];
             if (!e.stats)
                continue;
             var old:Object = seen[e];
@@ -180,13 +227,15 @@ package bsa.battle
                now.mods[st.name.toLowerCase()] = stat ? stat.modDelta : 0;
             }
             var moving:Boolean = e.mobility && e.mobility.moving;
-            if (old && moving)
+            if (old && (moving || chain))
             {
                now.x = old.x;
                now.y = old.y;
             }
-            if (old && walking)
+            if (old && (walking || holding))
             {
+               now.alive = old.alive;
+               now.present = old.present;
                now.strength = old.strength;
                now.armor = old.armor;
                now.willpower = old.willpower;
@@ -210,7 +259,65 @@ package bsa.battle
                moved(e, now);
             changed(e, old, now);
          }
+         if (units.length <= split && between != null)
+            between();
          flushBonuses();
+      }
+
+      /** Everything the chain set off has resolved and nobody is still moving. */
+      private function chainDone():Boolean
+      {
+         if (getTimer() - chain.started > CHAIN_MS)
+            return true;
+         if (manager.numIncompleteAbilities > 0)
+            return false;
+         for each (var e:IBattleEntity in board.entities)
+            if (e.mobility && e.mobility.moving)
+               return false;
+         return true;
+      }
+
+      private function closeChain():void
+      {
+         var c:Object = chain;
+         chain = null;
+         var hits:int = 0;
+         for each (var t:IBattleEntity in c.targets)
+            hits += c.hits[t] || 0;
+         say(hits > 1 ? Loc.t("battle.hits", {text: c.lead, count: hits}) : c.lead);
+         for each (var w:Object in c.words)
+            say(times(w));
+         // Where the ability took anyone (Run Through's charge), then what it did.
+         movesOnly = true;
+         compare();
+         movesOnly = false;
+         compare(c.targets, function():void
+         {
+            for each (var r:Object in c.responses)
+               say(times(r));
+         });
+         // Bonuses the chain changed belong to it, not after the next turn.
+         for each (var b:Object in bonuses)
+            b.age = 1;
+         flushBonuses();
+      }
+
+      /** A line, with how often it happened when more than once. */
+      private static function times(o:Object):String
+      {
+         return o.count > 1 ? Loc.t("battle.times", {text: o.text, count: o.count}) : o.text;
+      }
+
+      /** Adds a line to the chain's list, or counts it again. */
+      private static function tally(list:Array, text:String):void
+      {
+         for each (var o:Object in list)
+            if (o.text == text)
+            {
+               o.count++;
+               return;
+            }
+         list.push({text: text, count: 1});
       }
 
       /**
@@ -373,12 +480,37 @@ package bsa.battle
       {
          for (var type:String in WORDS)
             e.addEventListener(type, onWord);
+         for each (var st:StatType in [StatType.STRENGTH, StatType.ARMOR])
+         {
+            var stat:Stat = e.stats.getStat(st, false);
+            if (stat)
+            {
+               statOwners[stat] = e;
+               stat.addEventListener(StatEvent.BASE_CHANGE, onStat);
+            }
+         }
       }
 
       private function unlisten(e:IBattleEntity):void
       {
          for (var type:String in WORDS)
             e.removeEventListener(type, onWord);
+         for (var stat:* in statOwners)
+            if (statOwners[stat] == e)
+            {
+               Stat(stat).removeEventListener(StatEvent.BASE_CHANGE, onStat);
+               delete statOwners[stat];
+            }
+      }
+
+      /** A blow landing: strength or armor taken, counted as a hit for the chain. */
+      private function onStat(ev:StatEvent):void
+      {
+         if (!chain || !board || board.fake || manager.faking || !(ev.delta < 0))
+            return;
+         var e:IBattleEntity = statOwners[ev.target];
+         if (e)
+            chain.hits[e] = (chain.hits[e] || 0) + 1;
       }
 
       private function onWord(ev:BattleEntityEvent):void
@@ -387,7 +519,11 @@ package bsa.battle
          {
             if (!board || board.fake || manager.faking || !Battle.present(ev.entity))
                return;
-            say(Loc.t("battle.word." + WORDS[ev.type], {name: Units.sided(ev.entity)}));
+            var text:String = Loc.t("battle.word." + WORDS[ev.type], {name: Units.sided(ev.entity)});
+            if (chain)
+               tally(chain.words, text);
+            else
+               say(text);
          }
          catch (err:Error)
          {
@@ -406,27 +542,49 @@ package bsa.battle
             if (!a.executing || a.def.tag == BattleAbilityTag.PASSIVE)
                return;
             // The walk that led up to it comes first.
-            if (turn)
+            if (turn && !chain)
                compare();
             var who:String = Units.sided(a.caster);
             var targets:Array = [];
+            var hit:Array = [];
             for each (var t:IBattleEntity in a.targetSet.targets)
                if (t && t != a.caster)
+               {
                   targets.push(Units.name(t));
+                  hit.push(t);
+               }
             Log.info("ability " + a.def.id + " " + a.def.tag + " by " + a.caster.id + (a.parent ? " from " + a.parent.def.id : ""));
             if (a.def.id == "abl_rest")
+            {
                say(Loc.t("battle.rests", {name: who}));
-            else if (a.def.tag == BattleAbilityTag.ATTACK_STR && targets.length)
-               say(Loc.t("battle.attacks", {name: who, target: Loc.andList(targets)}));
+               return;
+            }
+            var text:String;
+            if (a.def.tag == BattleAbilityTag.ATTACK_STR && targets.length)
+               text = Loc.t("battle.attacks", {name: who, target: Loc.andList(targets)});
             else if (a.def.tag == BattleAbilityTag.ATTACK_ARM && targets.length)
-               say(Loc.t("battle.breaks", {name: who, target: Loc.andList(targets)}));
+               text = Loc.t("battle.breaks", {name: who, target: Loc.andList(targets)});
             else if (a.def.tag == BattleAbilityTag.SPECIAL && !a.parent && a.def.name)
-               say(Loc.t(targets.length ? "battle.uses_on" : "battle.uses",
-                  {name: who, ability: Text.plain(a.def.name), target: Loc.andList(targets)}));
+               text = Loc.t(targets.length ? "battle.uses_on" : "battle.uses",
+                  {name: who, ability: Text.plain(a.def.name), target: Loc.andList(targets)});
             // Set off by something else: Return the Favor answering an attack.
             else if (a.parent && responseName(a.def.id, a.def.name))
-               say(Loc.t(targets.length ? "battle.uses_on" : "battle.uses",
-                  {name: who, ability: responseName(a.def.id, a.def.name), target: Loc.andList(targets)}));
+               text = Loc.t(targets.length ? "battle.uses_on" : "battle.uses",
+                  {name: who, ability: responseName(a.def.id, a.def.name), target: Loc.andList(targets)});
+            if (!text)
+               return;
+            // The rest of the ability itself (Run Through's final attack):
+            // its blows are the hits.
+            if (chain && a.parent && a.caster == chain.caster)
+               return;
+            if (chain)
+               tally(chain.responses, text);
+            // Only an ability the game is still resolving has anything to wait for.
+            else if (manager.numIncompleteAbilities > 0)
+               chain = {lead: text, caster: a.caster, targets: hit, hits: new Dictionary(), words: [], responses: [],
+                  started: getTimer()};
+            else
+               say(text);
          }
          catch (err:Error)
          {
