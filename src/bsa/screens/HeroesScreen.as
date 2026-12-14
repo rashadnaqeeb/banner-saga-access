@@ -37,6 +37,9 @@ package bsa.screens
    {
       private static const BACK:Object = {};
 
+      /** The reorder keys are taught the first time the tent or the pre-battle party opens in a play session. */
+      private static var taught:Boolean;
+
       public function HeroesScreen(stage:Stage)
       {
          super(stage);
@@ -82,6 +85,15 @@ package bsa.screens
       private static function get legend():ILegend
       {
          return Game.config && Game.config.saga && Game.config.saga.caravan ? Game.config.saga.caravan.legend : null;
+      }
+
+      /** After the screen's announcement, as ticks follow the navigator. */
+      override public function tick():void
+      {
+         if (taught || !isActive())
+            return;
+         taught = true;
+         Speech.say(Loc.t("heroes.reorder_hint"), true);
       }
 
       override public function isActive():Boolean

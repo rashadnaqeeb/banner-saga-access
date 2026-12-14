@@ -78,6 +78,7 @@
   "heroes.added": "{name} added, {number}",
   "heroes.removed": "{name} removed",
   "heroes.moved": "{name} moved to {number}",
+  "heroes.reorder_hint": "Shift+Up, Shift+Down to reorder",
   "heroes.first": "Already first",
   "heroes.last": "Already last",
 
