@@ -196,13 +196,19 @@ package bsa.screens
                next.press();
             };
          var first:Control;
+         var i:int;
+         var answers:int = 0;
+         for (i = 0; i < g.choiceCount; i++)
+            if (g.choices[i].visible)
+               answers++;
          if (!convo.selectedOption)
-            for (var i:int = 0; i < g.choiceCount; i++)
+            for (i = 0; i < g.choiceCount; i++)
             {
                var choice:GuiPoppeningChoice = g.choices[i];
                if (choice.visible)
                {
-                  if (!first)
+                  // With only one answer there's nothing to pick wrongly.
+                  if (!first && answers > 1)
                      list.add(Control.text(CHOICE, function():String
                      {
                         return Loc.t("convo.choice");
@@ -219,7 +225,7 @@ package bsa.screens
          if (first && !offering && heard)
          {
             advancing = false;
-            focusRequest = CHOICE;
+            focusRequest = answers > 1 ? CHOICE : first.id;
             focusQuietly = false;
          }
          offering = first != null;
