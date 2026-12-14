@@ -126,6 +126,28 @@ package bsa.battle
       }
 
       /** Abilities acting on a unit that the game shows an icon for, by name. */
+      /** Whether the game's name for something is a real one, not a missing-string placeholder. */
+      public static function named(text:String):Boolean
+      {
+         return text && Text.plain(text).charAt(0) != "{";
+      }
+
+      /** Every effect on a unit by name, the unshown ones too (Shield Wall's bonus): what bonuses come from. */
+      public static function sources(e:IBattleEntity):Array
+      {
+         var out:Array = [];
+         if (e.effects)
+            for each (var f:IEffect in e.effects.effects)
+            {
+               if (f.phase.index >= EffectPhase.REMOVED.index || !named(f.ability.def.name))
+                  continue;
+               var n:String = Text.plain(f.ability.def.name);
+               if (out.indexOf(n) < 0)
+                  out.push(n);
+            }
+         return out;
+      }
+
       public static function effects(e:IBattleEntity):Array
       {
          var out:Array = [];

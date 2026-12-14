@@ -18,6 +18,7 @@ package bsa.battle
    import engine.core.locale.LocaleCategory;
    import engine.gui.IGuiSpeechBubble;
    import engine.stat.def.StatType;
+   import engine.stat.model.Stat;
    import flash.display.DisplayObjectContainer;
    import flash.text.TextField;
    import flash.utils.Dictionary;
@@ -157,7 +158,12 @@ package bsa.battle
             var now:Object = {strength: e.stats.getValue(StatType.STRENGTH), armor: e.stats.getValue(StatType.ARMOR),
                willpower: e.stats.getValue(StatType.WILLPOWER), alive: e.alive, present: Battle.present(e),
                x: e.rect ? e.rect.left : 0, y: e.rect ? e.rect.front : 0,
-               effects: Battle.isUnit(e) ? Units.effects(e) : []};
+               effects: Battle.isUnit(e) ? Units.effects(e) : [], sources: Units.sources(e), mods: {}};
+            for each (var st:StatType in [StatType.STRENGTH, StatType.ARMOR, StatType.WILLPOWER])
+            {
+               var stat:Stat = e.stats.getStat(st, false);
+               now.mods[st.name.toLowerCase()] = stat ? stat.modDelta : 0;
+            }
             var moving:Boolean = e.mobility && e.mobility.moving;
             if (old && moving)
             {
@@ -196,11 +202,19 @@ package bsa.battle
          {
             var key:String = type.name.toLowerCase();
             var delta:int = now[key] - old[key];
-            // What the acting unit spends is the player's own doing.
-            if (!delta || type == StatType.WILLPOWER && delta < 0 && e == Battle.actor)
+            if (!delta)
                continue;
-            parts.push(Loc.t(delta < 0 ? "battle.loses" : "battle.gains",
-               {stat: Units.statName(type), amount: Math.abs(delta), left: Math.max(0, now[key])}));
+            // A bonus coming or going (Shield Wall next to an ally) isn't damage.
+            var bonus:int = now.mods[key] - old.mods[key];
+            var hurt:int = delta - bonus;
+            var left:int = Math.max(0, now[key]);
+            // What the acting unit spends is the player's own doing.
+            if (hurt && !(type == StatType.WILLPOWER && hurt < 0 && e == Battle.actor))
+               parts.push(hurt < 0 ? Loc.t("battle.loses", {stat: Units.statName(type), amount: -hurt, left: left})
+                  : Loc.t("battle.gains", {stat: Units.statName(type), amount: hurt, left: left}));
+            if (bonus)
+               parts.push(Loc.t("battle.bonus_change", {source: source(old.sources, now.sources), stat: Units.statName(type),
+                  change: (bonus > 0 ? "+" : "") + bonus, left: left}));
          }
          var unit:Boolean = Battle.isUnit(e);
          if (old.alive && !now.alive)
@@ -215,6 +229,24 @@ package bsa.battle
             say(Loc.t("battle.effect_on", {name: Units.sided(e), effects: Loc.list(gained)}));
          if (lost.length)
             say(Loc.t("battle.effect_off", {name: Units.sided(e), effects: Loc.list(lost)}));
+      }
+
+      /** What a bonus came from: the effects that came or went, else those there before or now. */
+      private static function source(before:Array, after:Array):String
+      {
+         var changed:Array = [];
+         var n:String;
+         for each (n in after)
+            if (before.indexOf(n) < 0)
+               changed.push(n);
+         for each (n in before)
+            if (after.indexOf(n) < 0 && changed.indexOf(n) < 0)
+               changed.push(n);
+         if (!changed.length)
+            for each (n in before.concat(after))
+               if (changed.indexOf(n) < 0)
+                  changed.push(n);
+         return changed.length ? Loc.andList(changed) : Loc.t("battle.bonus");
       }
 
       private function objectives():void
@@ -310,6 +342,9 @@ package bsa.battle
             else if (a.def.tag == BattleAbilityTag.SPECIAL && !a.parent && a.def.name)
                say(Loc.t(targets.length ? "battle.uses_on" : "battle.uses",
                   {name: who, ability: Text.plain(a.def.name), target: Loc.andList(targets)}));
+            // Set off by something else: Return the Favor answering an attack.
+            else if (a.parent && Units.named(a.def.name))
+               say(Loc.t("battle.response", {name: who, ability: Text.plain(a.def.name)}));
          }
          catch (err:Error)
          {
