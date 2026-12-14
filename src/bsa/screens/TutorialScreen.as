@@ -13,6 +13,9 @@ package bsa.screens
    import engine.core.locale.LocaleCategory;
    import flash.display.DisplayObjectContainer;
    import flash.display.Stage;
+   import flash.events.Event;
+   import flash.utils.Dictionary;
+   import flash.utils.getTimer;
    import flash.events.KeyboardEvent;
    import flash.text.TextField;
    import game.view.TutorialLayer;
@@ -30,6 +33,15 @@ package bsa.screens
    {
       /** The last hint read out. */
       private var said:TutorialTooltip;
+
+      /** Hints read out, so one taken away isn't read again. */
+      private var heard:Dictionary = new Dictionary(true);
+
+      /** When each hint was put up, in ms. */
+      private var added:Dictionary = new Dictionary(true);
+
+      /** The game's tutorial layer, watched for hints it takes away unseen. */
+      private var watched:TutorialLayer;
 
       public function TutorialScreen(stage:Stage)
       {
@@ -81,12 +93,63 @@ package bsa.screens
 
       override public function tick():void
       {
+         watch();
          var t:TutorialTooltip = tooltip(false);
          if (t == said)
             return;
          said = t;
          if (t)
+         {
+            heard[t] = true;
             Speech.say(textOf(t), true);
+         }
+      }
+
+      override public function dispose():void
+      {
+         if (watched)
+         {
+            watched.removeEventListener(Event.ADDED, put);
+            watched.removeEventListener(Event.REMOVED, removed);
+         }
+         watched = null;
+      }
+
+      private function watch():void
+      {
+         var layer:TutorialLayer = Game.config ? Game.config.tutorialLayer : null;
+         if (layer == watched)
+            return;
+         dispose();
+         watched = layer;
+         if (layer)
+         {
+            layer.addEventListener(Event.ADDED, put);
+            layer.addEventListener(Event.REMOVED, removed);
+         }
+      }
+
+      private function put(e:Event):void
+      {
+         if (e.target is TutorialTooltip)
+            added[e.target] = getTimer();
+      }
+
+      /**
+       * The game sometimes takes a hint away the moment it shows it, before
+       * a poll could see it: the deploy tip, as placing the party clears it.
+       * The game counts it as shown (once per save), so read it now.
+       */
+      private function removed(e:Event):void
+      {
+         var t:TutorialTooltip = e.target as TutorialTooltip;
+         // Only one gone at once: hints left waiting unseen are just cleared away.
+         if (!t || t.mouseChildren || heard[t] || !(t in added) || getTimer() - added[t] > 1000)
+            return;
+         heard[t] = true;
+         var text:String = textOf(t);
+         if (text)
+            Speech.say(text, true);
       }
 
       /** The game's own arrow keys and Space would pick units and start the battle. */

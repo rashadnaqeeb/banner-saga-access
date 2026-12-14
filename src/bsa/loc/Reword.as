@@ -23,7 +23,7 @@ package bsa.loc
          "tut_heroes_points", "tut_heroes_points_notalents"];
 
       private static const GUI:Array = ["saga1_vlg_strand_click_talk", "saga1_wld_ridgehorn_click_heroes", "saga1_vlg_strand_click_marketplace",
-         "tip_assemble_order_body", "tip_roster_items_body"];
+         "tip_assemble_order_body", "tip_roster_items_body", "tip_battle_deploy", "tip_battle_deploy_ready"];
 
       /** The mod's wording of text the game shows, or the text itself. */
       public static function text(shown:String):String

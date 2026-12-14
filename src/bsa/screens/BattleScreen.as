@@ -108,7 +108,7 @@ package bsa.screens
 
       override public function get title():String
       {
-         return Loc.t("screen.battle");
+         return Battle.deploying ? Loc.list([Loc.t("screen.battle"), Loc.t("battle.deployment")]) : Loc.t("screen.battle");
       }
 
       override public function get priority():int

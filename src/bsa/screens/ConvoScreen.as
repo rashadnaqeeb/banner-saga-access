@@ -207,10 +207,10 @@ package bsa.screens
          // Answers came up for the line already heard (after Continue, Enter
          // on the line, or the game's own key): focus and read the first.
          // Answers that come with a new line wait below it, as the line is spoken.
-         var line:Object = lines[lines.length - 1];
+         var latest:Object = lines[lines.length - 1];
          var heard:Boolean = g._text && g._text.visible && Text.clean(g._text.text) == shown;
          if (first && !offering && heard && focusRequest == null
-            && (advancing || focused == line || focused == ADVANCE))
+            && (advancing || focused == latest || focused == ADVANCE))
          {
             advancing = false;
             focusRequest = first.id;
