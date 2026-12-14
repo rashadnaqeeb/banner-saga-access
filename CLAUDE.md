@@ -87,6 +87,10 @@ game's `saga_start=<happening>` argument changes where New Game starts
 (`3_vedrfell` reaches a checkpoint save after one conversation; `bk_tutorial_ludin`,
 `bk_tutorial_rook` and `bk_battle` go to battles); pass it on as
 `devcmd.py launch saga_start=bk_battle`. New games leave test saves: delete them.
+Always end a test run with `devcmd.py quit`, never by killing the game: the
+game saves its options with the launch's sound off and windowed size, and quit
+puts the player's copy back. launch refuses while the game is running (it's
+the player's), and quit only closes a game launch started.
 The runtime drops made-up `key` presses of D, E and F.
 
 Never send keystrokes to the desktop (osascript/System Events): the game is
