@@ -25,6 +25,7 @@
 
   "nav.position": "{index} of {count}",
   "nav.empty": "Nothing here",
+  "nav.loading": "Loading",
   "nav.unlabeled": "unlabeled",
 
   "edit.help": "Enter to type, Enter again when done.",
@@ -39,6 +40,18 @@
   "scene.caravan": "Caravan",
   "scene.stat": "{name} {value}",
   "scene.talk": "Talk to {name}",
+
+  "map.caravan": "Your caravan, nearest {place}",
+  "map.here": "here",
+  "map.away": "{direction}, {count}",
+  "map.dir0": "east",
+  "map.dir1": "north-east",
+  "map.dir2": "north",
+  "map.dir3": "north-west",
+  "map.dir4": "west",
+  "map.dir5": "south-west",
+  "map.dir6": "south",
+  "map.dir7": "south-east",
 
   "news.saga3_steam": "The Banner Saga 3 on Steam",
   "news.stoic_store": "Stoic store",

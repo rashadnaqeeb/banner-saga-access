@@ -2,6 +2,7 @@ package bsa.screens
 {
    import bsa.battle.Battle;
    import bsa.core.Game;
+   import bsa.core.Speech;
    import bsa.core.Text;
    import bsa.loc.Loc;
    import bsa.ui.Control;
@@ -75,6 +76,12 @@ package bsa.screens
          return places().length > 0 || top != null;
       }
 
+      override public function get loading():Boolean
+      {
+         var p:ScenePage = page;
+         return p && (!p.scene || !p.scene.ready || p.wiping);
+      }
+
       /** Silent while the scene loads, then announced afresh once it's ready. */
       override public function get instance():Object
       {
@@ -93,6 +100,62 @@ package bsa.screens
             if (def && v.isClickableEnabled(def))
                out.push(def);
          return out;
+      }
+
+      /** The status last seen, by stat token, to say what changes. */
+      private var seen:Object;
+
+      override public function initialFocus(groups:Vector.<Group>):Object
+      {
+         return groups.length && groups[0].controls.length ? groups[0].controls[0].id : null;
+      }
+
+      /**
+       * Says what changes on the travel bar: a new day, supplies used up,
+       * people lost. Changes made while a conversation covers the scene are
+       * said on coming back to it.
+       */
+      override public function tick():void
+      {
+         var t:GuiTravelTop = top;
+         if (!t || !page || !page.scene || !page.scene.ready)
+         {
+            if (!t)
+               seen = null;
+            return;
+         }
+         var now:Object = values(t);
+         var before:Object = seen;
+         seen = now;
+         if (!before || !isActive())
+            return;
+         var parts:Array = [];
+         for each (var token:String in STATS)
+            if (now[token] != before[token] && now[token])
+               parts.push(token == "morale" ? now[token] : Loc.t("scene.stat", {name: Loc.game(token), value: now[token]}));
+         if (parts.length)
+            Speech.say(Loc.list(parts), true);
+      }
+
+      private static const STATS:Array = ["days", "supplies", "renown", "clansmen", "fighters", "varl", "morale"];
+
+      private static function values(t:GuiTravelTop):Object
+      {
+         var morale:IGuiGpNavButton = UiScan.buttonsIn(t._button_morale)[0];
+         return {
+            days: text(t._textDays),
+            supplies: t._banner_supplies ? text(t._banner_supplies._text) : "",
+            renown: text(t._banner_renown._text),
+            clansmen: text(t._textNumPeasants),
+            fighters: text(t._textNumFighters),
+            varl: text(t._textNumVarl),
+            morale: morale ? UiScan.label(morale) : ""
+         };
+      }
+
+      private static function text(tf:TextField):String
+      {
+         return tf ? Text.clean(tf.text) : "";
       }
 
       override public function build():Vector.<Group>

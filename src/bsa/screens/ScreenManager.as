@@ -17,6 +17,8 @@ package bsa.screens
          register(new GenericScreen(stage));
          register(new StartScreen(stage));
          register(new SceneScreen(stage));
+         register(new MapScreen(stage));
+         register(new MapInfoScreen(stage));
          register(new OptionsScreen(stage));
          register(new AudioOptionsScreen(stage));
          register(new PanelScreen(stage, GuiSagaOptionsDifficulty, "options_difficulty", "$difficulty"));

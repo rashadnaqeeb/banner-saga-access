@@ -385,7 +385,7 @@ package bsa.ui
       {
          if (!current)
          {
-            Speech.say(Loc.t("nav.empty"));
+            empty();
             return;
          }
          var n:int = ci + step;
@@ -398,10 +398,19 @@ package bsa.ui
          focus(gi, n, false);
       }
 
+      /** Nothing to move to: say why, as silence would sound like the game had stopped. */
+      private function empty():void
+      {
+         Speech.say(screen && screen.loading || UiScan.loading() ? Loc.t("nav.loading") : Loc.t("nav.empty"));
+      }
+
       private function jump(index:int):void
       {
          if (!current)
+         {
+            empty();
             return;
+         }
          focus(gi, Math.min(index, groups[gi].controls.length - 1), false);
       }
 
@@ -419,6 +428,8 @@ package bsa.ui
          }
          if (current)
             say(false);
+         else
+            empty();
       }
 
       private function focus(g:int, c:int, withGroup:Boolean):void

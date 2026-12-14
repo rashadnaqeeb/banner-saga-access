@@ -6,6 +6,7 @@ package bsa.ui
    import engine.gui.IGuiButton;
    import engine.gui.IGuiGpNavButton;
    import game.gui.GamePage;
+   import game.gui.page.GameLoadingPage;
    import game.gui.page.ScenePageBattleDamageFlags;
    import game.gui.page.ScenePageBattleInfoFlags;
    import game.view.DialogLayer;
@@ -69,6 +70,13 @@ package bsa.ui
             top = layer;
          }
          return top || wrapper;
+      }
+
+      /** Whether the game's loading screen is up. */
+      public static function loading():Boolean
+      {
+         var wrapper:GameWrapper = Game.wrapper;
+         return wrapper != null && shown(find(wrapper, GameLoadingPage));
       }
 
       /** The first visible instance of a class at or under root, searched depth first. */

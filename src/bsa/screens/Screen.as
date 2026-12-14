@@ -120,6 +120,12 @@ package bsa.screens
          return false;
       }
 
+      /** Whether the screen is still loading, so an empty one says so rather than "nothing here". */
+      public function get loading():Boolean
+      {
+         return false;
+      }
+
       public function isActive():Boolean
       {
          return false;
