@@ -2,7 +2,10 @@ package bsa.screens
 {
    import bsa.battle.Battle;
    import bsa.core.Game;
+   import bsa.core.Speech;
    import bsa.core.Text;
+   import flash.utils.Dictionary;
+   import game.gui.GuiSpeechBubble;
    import bsa.loc.Loc;
    import bsa.ui.Control;
    import bsa.ui.Group;
@@ -70,15 +73,45 @@ package bsa.screens
       override public function isActive():Boolean
       {
          var p:ScenePage = page;
-         if (!p || Battle.running || !p.scene)
-            return false;
-         return places().length > 0 || top != null;
+         // Any story scene, even a cutscene with nothing to choose: it stays quiet.
+         return p != null && !Battle.running && p.scene != null;
+      }
+
+      /** Speech bubbles already read out. */
+      private var bubbles:Dictionary = new Dictionary(true);
+
+      /** Reads what characters say in bubbles over their heads, outside battles (Narrator has those). */
+      override public function tick():void
+      {
+         var p:ScenePage = page;
+         if (!p || Battle.board)
+            return;
+         for (var i:int = 0; i < p.numChildren; i++)
+         {
+            var b:GuiSpeechBubble = p.getChildAt(i) as GuiSpeechBubble;
+            if (!b || bubbles[b] || !b.visible)
+               continue;
+            bubbles[b] = true;
+            var parts:Array = [];
+            for each (var tf:TextField in UiScan.texts(b))
+               parts.push(Text.clean(tf.text));
+            var who:IEntityDef = b._icon && b._icon.visible ? b._icon.character : null;
+            var said:String = Loc.list(parts);
+            if (said)
+               Speech.say(who ? Loc.t("convo.line", {speaker: Text.clean(who.name), text: said}) : said, true);
+         }
       }
 
       override public function get loading():Boolean
       {
          var p:ScenePage = page;
          return p && (!p.scene || !p.scene.ready || p.wiping);
+      }
+
+      /** A cutscene: nothing to choose until it ends. */
+      override public function get emptyText():String
+      {
+         return loading ? null : Loc.t("scene.cutscene");
       }
 
       /** Silent while the scene loads, then announced afresh once it's ready. */

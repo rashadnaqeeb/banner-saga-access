@@ -63,7 +63,25 @@ package bsa.screens
       override public function isActive():Boolean
       {
          var p:MapCampPage = page;
-         return p != null && p.scene && p.scene.ready && !UiScan.shown(UiScan.find(p, GuiMapInfo));
+         return p != null && p.scene && !UiScan.shown(UiScan.find(p, GuiMapInfo));
+      }
+
+      /** Quiet while the map loads, then announced once it's ready. */
+      override public function get instance():Object
+      {
+         var p:MapCampPage = page;
+         return p && p.scene && p.scene.ready ? p.scene : null;
+      }
+
+      override public function get loading():Boolean
+      {
+         var p:MapCampPage = page;
+         return !p || !p.scene || !p.scene.ready;
+      }
+
+      override public function announces(previous:Screen):Boolean
+      {
+         return !loading;
       }
 
       override public function initialFocus(groups:Vector.<Group>):Object
@@ -75,7 +93,7 @@ package bsa.screens
       {
          var groups:Vector.<Group> = new Vector.<Group>();
          var p:MapCampPage = page;
-         if (!p || !p.view || !p.view.landscapeView)
+         if (!p || !p.view || !p.view.landscapeView || !p.scene.ready)
             return groups;
          var v:ILandscapeView = p.view.landscapeView;
          var here:Point = caravanPoint(p);
