@@ -302,6 +302,14 @@ package bsa.battle
          if (list.length)
          {
             var d:BattleAbilityDef = list[(i + 1) % list.length];
+            // Already aiming the only one: say where things stand.
+            if (turn._ability && turn._ability.def.root == d.root)
+            {
+               failed = null;
+               Speech.say(Loc.list([Text.plain(d.name), chosen ? aimedText()
+                  : Loc.t("battle.choose_target", {count: Battle.inRange().length})]));
+               return;
+            }
             startAbility(d);
             failed = turn._ability && turn._ability.def.root == d.root ? null : d.root;
             failedTurn = turn;
@@ -488,9 +496,17 @@ package bsa.battle
       /** Escape on the board: takes back what's being aimed or planned. False when there's nothing to take back. */
       public function cancel():Boolean
       {
-         if (!Battle.canAct || Battle.restricted)
+         if (!Battle.canAct)
             return false;
          var turn:BattleTurn = Battle.turn;
+         // A tutorial step can't be taken back; say so rather than open the options.
+         if (Battle.restricted)
+         {
+            if (!turn._ability && (turn.move.committed || turn.move.wayPointSteps <= 1))
+               return false;
+            Speech.say(Loc.t("battle.cant_cancel"));
+            return true;
+         }
          if (turn._ability)
          {
             drop();
