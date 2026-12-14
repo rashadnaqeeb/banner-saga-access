@@ -132,12 +132,16 @@ package bsa.screens
          return groups;
       }
 
-      /** Back to travel or the camp. */
+      /**
+       * Back to travel or the camp. The game hides the button once it takes
+       * the keyboard for a gamepad (and presses it hidden for the gamepad's
+       * Back), so it counts whenever the map allows leaving.
+       */
       private function get exitButton():ButtonWithIndex
       {
          var p:MapCampPage = page;
          var gui:GuiMapCamp = p ? UiScan.find(p, GuiMapCamp) as GuiMapCamp : null;
-         return gui && gui._buttonExit && UiScan.shown(gui._buttonExit) ? gui._buttonExit : null;
+         return gui && gui._buttonExit && gui.guiMapCampEnabled && UiScan.shown(gui) ? gui._buttonExit : null;
       }
 
       override public function back():Boolean
