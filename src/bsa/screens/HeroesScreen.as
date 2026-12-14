@@ -167,7 +167,14 @@ package bsa.screens
          var rank:int = int(who.stats.getValue(StatType.RANK)) - 1;
          return Loc.list([Text.clean(who.name),
             Loc.t("heroes.rank", {rank: Loc.game("rank"), number: rank, cls: Text.clean(who.entityClass.name)}),
-            who.isInjured ? Loc.t("heroes.injured") : null]);
+            who.isInjured ? Loc.t("heroes.injured") : null, who.isInjured ? injury(who) : null]);
+      }
+
+      /** The game's own injury tooltip: "-2 Strength in battle. Rest in camp to heal." */
+      private static function injury(who:IEntityDef):String
+      {
+         var text:String = Loc.gameOrNull("injury_tooltip");
+         return text ? Text.clean(text.replace("$INJURY", String(-int(who.stats.getValue(StatType.INJURY))))) : null;
       }
 
       private function partySlot(r:GuiRoster, slot:IGuiCharacterIconSlot, index:int):Control
