@@ -188,7 +188,9 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   without a strong reason.
   Reword only what contradicts the mod's keys, keeping the game's own text
   and flavour everywhere else; never trim the game's text for length. A hint
-  teaches a key once: don't repeat a key an earlier hint already taught.
+  teaches a key once: don't repeat a key an earlier hint already taught, or
+  what the hint just before it said, and don't explain what the mod's own
+  readout already says ("tiles say their cost").
 
 ### Story scenes
 - A scene's places are `LandscapeSpriteDef` clickables
