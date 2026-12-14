@@ -41,7 +41,7 @@
   "convo.chose": "Chose: {text}",
   "convo.backdrop": "Behind the speakers: {text}",
   "convo.described": "{staging}. {backdrop}",
-  "convo.sides": "On one side: {one}. Facing them: {other}.",
+  "convo.sides": "On one side: {one}. Facing them: {other}",
   "convo.facing": "Facing the camera: {who}",
   "convo.at_left": "{names} on the left",
   "convo.at_right": "{names} on the right",
