@@ -36,12 +36,10 @@
     ] }
   ],
   "preserve": [
-    "${gameDir}/The Banner Saga.app/Contents/Resources/app.game-saga1.air.swf",
-    "${gameDir}/The Banner Saga 2.app/Contents/Resources/app.game-saga2.air.swf",
-    "${gameDir}/The Banner Saga 3.app/Contents/Resources/app.game-saga3.air.swf",
-    "${gameDir}/app.game-saga1.air.swf",
-    "${gameDir}/app.game-saga2.air.swf",
-    "${gameDir}/app.game-saga3.air.swf"
+    "${gameDir}/The Banner Saga.app/Contents/Resources/META-INF/AIR/application.xml",
+    "${gameDir}/The Banner Saga 2.app/Contents/Resources/META-INF/AIR/application.xml",
+    "${gameDir}/The Banner Saga 3.app/Contents/Resources/META-INF/AIR/application.xml",
+    "${gameDir}/META-INF/AIR/application.xml"
   ],
   "launch": [
     { "step": "expect", "when": { "distribution": "steam" }, "checks": [

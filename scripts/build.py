@@ -1,15 +1,16 @@
-"""Build, patch and deploy Banner Saga Access, for any of the three games.
+"""Build and deploy Banner Saga Access, for any of the three games.
 
   python3 -I scripts/build.py setup               download FFDec, Royale and Prism into tools/
   python3 -I scripts/build.py stubs [games]       decompile the games and build their stub SWCs
   python3 -I scripts/build.py mod [games]         check strings, compile src/ for each game
   python3 -I scripts/build.py install [games]     mod + copy it and its string tables into the games
-                                                   (then Ctrl+Shift+R in game; no patch, no restart)
+                                                   (then Ctrl+Shift+R in game; no restart)
   python3 -I scripts/build.py speech              build the speech helpers: this platform's, and the
                                                    Windows one wherever MinGW-w64 is installed
-  python3 -I scripts/build.py patch [games]       build the patched game SWFs (boot hook)
-  python3 -I scripts/build.py deploy [games]      install + patch + speech helper into the games
-  python3 -I scripts/build.py restore [games]     put the games' original SWFs back
+  python3 -I scripts/build.py boot                build the boot loader (bsa/boot.swf, all games)
+  python3 -I scripts/build.py deploy [games]      install + boot loader + speech helper into the games,
+                                                   and point their descriptors at the boot loader
+  python3 -I scripts/build.py restore [games]     point the games' descriptors back at their own SWFs
   python3 -I scripts/build.py dist VERSION        the release: build/dist/BannerSagaAccess-VERSION.zip
                                                    for all three games and both platforms, and its
                                                    loadstone-release.json (needs all three games and
@@ -24,7 +25,6 @@ The same source is compiled once per game, against that game's own stubs,
 with CONFIG::SAGA set to its number (and CONFIG::saga1 ... CONFIG::saga3
 for conditional blocks), so each game's build is checked against its API.
 """
-import hashlib
 import re
 import os
 import platform
@@ -32,7 +32,9 @@ import shutil
 import subprocess
 import sys
 import urllib.request
+import struct
 import zipfile
+import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, "tools")
@@ -49,7 +51,9 @@ AIRGLOBAL = os.path.join(TOOLS, "ffdec", "flashlib", "airglobal.swc")
 ROYALE = os.path.join(TOOLS, "royale", f"apache-royale-{ROYALE_VERSION}-bin-js-swf", "royale-asjs")
 
 MOD_SWF = "BannerSagaAccess.swf"
-STAMP = "bsa-patched.sha256"
+BOOT_SWF = "boot.swf"
+# The application descriptor: <content> names the SWF the game starts from.
+DESCRIPTOR = os.path.join("META-INF", "AIR", "application.xml")
 WINDOWS = platform.system() == "Windows"
 MAC = platform.system() == "Darwin"
 
@@ -64,10 +68,6 @@ GAMES = {
 
 def game_swf(n):
     return f"app.game-saga{n}.air.swf"
-
-
-def backup_swf(n):
-    return game_swf(n) + ".bsa-original"
 
 
 def scripts_dir(n):
@@ -89,14 +89,6 @@ def build_dir(n):
 def run(cmd, **kw):
     print("+", " ".join(cmd))
     subprocess.run(cmd, check=True, **kw)
-
-
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def steam_libraries():
@@ -137,27 +129,6 @@ def game_dir(n):
     return d
 
 
-def original_swf(n, gdir):
-    """The game's unpatched SWF, backed up on first deploy.
-
-    A Steam update replaces the patched SWF with a new original; that shows
-    up as a game SWF matching neither the backup nor our last patch, and
-    becomes the new backup.
-    """
-    current = os.path.join(gdir, game_swf(n))
-    backup = os.path.join(gdir, backup_swf(n))
-    stamp = os.path.join(gdir, STAMP)
-    patched_hash = open(stamp).read().strip() if os.path.exists(stamp) else None
-    if not os.path.exists(backup):
-        shutil.copy2(current, backup)
-    else:
-        h = sha256(current)
-        if h != patched_hash and h != sha256(backup):
-            print("Game SWF changed (update?); taking it as the new original")
-            shutil.copy2(current, backup)
-    return backup
-
-
 def download(url, dest):
     print("download", url)
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -192,7 +163,7 @@ def royale(tool, args):
 
 def cmd_stubs(games):
     for n in games:
-        src = original_swf(n, game_dir(n))
+        src = os.path.join(game_dir(n), game_swf(n))
         scripts = scripts_dir(n)
         if os.path.exists(scripts):
             shutil.rmtree(scripts)
@@ -254,44 +225,69 @@ def cmd_speech(games):
         sys.exit("Speech helper build for this platform isn't set up yet")
 
 
-# The boot hook: the boot loader's members (hooks/boot_members.as) are merged
-# into GameMainDesktop, whose constructor then ends by calling bsaBoot.
-HOOK_IMPORT_AFTER = "package\n{\n"
-HOOK_CLASS_OPEN = "public class GameMainDesktop extends GameApplicationDesktopAir\n   {\n"
-HOOK_CALL_AFTER = "Platform.supportsOSFilePicker = true;"
+def boot_swf():
+    return os.path.join(BUILD, BOOT_SWF)
 
 
-def indent(block, prefix):
-    return "\n".join(prefix + l if l.strip() else l for l in block.strip("\n").split("\n"))
+def cmd_boot(games=None):
+    """boot/BsaBoot.as compiled, plus a second frame placing a symbol bound to
+    the game's main class, so the class is constructed by the timeline, with
+    the stage it needs (see BsaBoot). One SWF serves all three games."""
+    raw = os.path.join(BUILD, "boot-frame1.swf")
+    royale("mxmlc", ["-compress=false", "-default-size", "1024", "768", "-default-frame-rate", "100",
+                     "-default-background-color", "0x000000", "-output", raw,
+                     os.path.join(ROOT, "boot", "BsaBoot.as")])
+    with open(raw, "rb") as f:
+        data = f.read()
+    if data[:3] != b"FWS":
+        sys.exit("boot: expected an uncompressed SWF from mxmlc")
+    body = data[8:]
+    header = (5 + 4 * (body[0] >> 3) + 7) // 8 + 4
+    pos, tags = header, []
+    while pos < len(body):
+        code_length = struct.unpack_from("<H", body, pos)[0]
+        code, length = code_length >> 6, code_length & 0x3f
+        start = pos + 2
+        if length == 0x3f:
+            length = struct.unpack_from("<I", body, start)[0]
+            start += 4
+        tags.append((code, body[start:start + length]))
+        pos = start + length
+    if [c for c, _ in tags[-2:]] != [1, 0]:
+        sys.exit("boot: expected the SWF to end with ShowFrame and End")
+
+    def tag(code, payload=b""):
+        return struct.pack("<HI", code << 6 | 0x3f, len(payload)) + payload
+
+    out = b"".join(tag(c, p) for c, p in tags[:-1])
+    # DefineSprite 1: one empty frame. SymbolClass binds it to the main class;
+    # PlaceObject2 puts it at depth 1. Then ShowFrame and End.
+    out += tag(39, struct.pack("<HH", 1, 1) + tag(1) + tag(0))
+    out += tag(76, struct.pack("<HH", 1, 1) + b"GameMainDesktop\0")
+    out += tag(26, bytes([0x02]) + struct.pack("<HH", 1, 1))
+    out += tag(1) + tag(0)
+    body = body[:header - 2] + struct.pack("<H", 2) + out
+    with open(boot_swf(), "wb") as f:
+        f.write(b"CWS" + data[3:4] + struct.pack("<I", len(body) + 8) + zlib.compress(body, 9))
+    os.remove(raw)
+    print("built", boot_swf())
 
 
-def patched_main_class(n):
-    decompiled = os.path.join(scripts_dir(n), "scripts", "GameMainDesktop.as")
-    with open(decompiled, encoding="utf-8") as f:
-        text = f.read().replace("\r\n", "\n")
-    with open(os.path.join(ROOT, "hooks", "boot_members.as"), encoding="utf-8") as f:
-        boot = f.read()
-    imports = boot.split("// @imports", 1)[1].split("// @members", 1)[0]
-    members = boot.split("// @members", 1)[1]
-    for anchor in (HOOK_IMPORT_AFTER, HOOK_CLASS_OPEN, HOOK_CALL_AFTER):
-        if anchor not in text:
-            sys.exit("GameMainDesktop changed shape; update the boot hook in build.py (missing: " + anchor.strip() + ")")
-    text = text.replace(HOOK_IMPORT_AFTER, HOOK_IMPORT_AFTER + indent(imports, "   ") + "\n", 1)
-    text = text.replace(HOOK_CLASS_OPEN, HOOK_CLASS_OPEN + "\n" + indent(members, "      ") + "\n", 1)
-    text = text.replace(HOOK_CALL_AFTER, HOOK_CALL_AFTER + "\n         bsaBoot(this);", 1)
-    return text
-
-
-def cmd_patch(games):
-    for n in games:
-        src = original_swf(n, game_dir(n))
-        work = os.path.join(build_dir(n), "patch")
-        os.makedirs(work, exist_ok=True)
-        main_as = os.path.join(work, "GameMainDesktop.as")
-        with open(main_as, "w", encoding="utf-8") as f:
-            f.write(patched_main_class(n))
-        out = os.path.join(build_dir(n), game_swf(n))
-        run(["java", "-jar", FFDEC_JAR, "-replace", src, out, "GameMainDesktop", main_as])
+def descriptor_content(n, gdir, to_boot):
+    """Points game n's descriptor at the boot loader (or back at the game's
+    own SWF). Only the <content> element changes."""
+    path = os.path.join(gdir, DESCRIPTOR)
+    with open(path, encoding="utf-8", newline="") as f:
+        text = f.read()
+    boot = "<content>bsa/" + BOOT_SWF + "</content>"
+    game = "<content>" + game_swf(n) + "</content>"
+    old, new = (game, boot) if to_boot else (boot, game)
+    if new in text:
+        return
+    if old not in text:
+        sys.exit(f"{GAMES[n]['name']}: {DESCRIPTOR} names neither {game_swf(n)} nor the boot loader")
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text.replace(old, new, 1))
 
 
 def cmd_install(games):
@@ -310,15 +306,13 @@ def cmd_install(games):
 
 def cmd_deploy(games):
     cmd_install(games)
-    cmd_patch(games)
+    cmd_boot()
     speech = speech_dir(WINDOWS)
     for n in games:
         gdir = game_dir(n)
-        patched = os.path.join(build_dir(n), game_swf(n))
-        shutil.copy2(patched, os.path.join(gdir, game_swf(n)))
-        with open(os.path.join(gdir, STAMP), "w") as f:
-            f.write(sha256(patched) + "\n")
         dest = os.path.join(gdir, "bsa")
+        shutil.copy2(boot_swf(), dest)
+        descriptor_content(n, gdir, True)
         if os.path.exists(speech):
             for f in os.listdir(speech):
                 shutil.copy2(os.path.join(speech, f), dest)
@@ -328,30 +322,24 @@ def cmd_deploy(games):
 
 
 def cmd_restore(games):
+    """The game starts from its own SWF again; the mod's files stay in bsa/."""
     for n in games:
         gdir = game_dir(n)
-        backup = os.path.join(gdir, backup_swf(n))
-        if not os.path.exists(backup):
-            print(f"{GAMES[n]['name']}: no backup; the game SWF was never patched")
-            continue
-        shutil.copy2(backup, os.path.join(gdir, game_swf(n)))
-        stamp = os.path.join(gdir, STAMP)
-        if os.path.exists(stamp):
-            os.remove(stamp)
-        print("restored the original SWF of", GAMES[n]["name"])
+        descriptor_content(n, gdir, False)
+        print(GAMES[n]["name"], "starts without the mod")
 
 
 def cmd_dist(version):
     """One release for all three games: Loadstone installs it into each copy
     (loadstone-packages/banner-saga-access.json routes saga<n>/ by which game
-    the folder holds). Layout: saga<n>/ holds what goes into that game's
-    directory (its patched SWF and bsa/), speech/<platform>/ the helper that
-    goes into bsa/."""
+    the folder holds). Layout: saga<n>/bsa/ holds what goes into that game's
+    bsa/ (the boot loader, the mod and its strings), speech/<platform>/ the
+    helper that goes there too."""
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         sys.exit("VERSION must be X.Y.Z")
     games = sorted(GAMES)
     cmd_mod(games)
-    cmd_patch(games)
+    cmd_boot()
     for windows in (False, True):
         if not os.path.isdir(speech_dir(windows)):
             sys.exit("No " + ("Windows" if windows else "macOS") + " speech helper; run build.py speech")
@@ -362,7 +350,7 @@ def cmd_dist(version):
     for n in games:
         bsa = os.path.join(stage, f"saga{n}", "bsa")
         os.makedirs(bsa)
-        shutil.copy2(os.path.join(build_dir(n), game_swf(n)), os.path.join(stage, f"saga{n}"))
+        shutil.copy2(boot_swf(), bsa)
         shutil.copy2(os.path.join(build_dir(n), MOD_SWF), bsa)
         shutil.copytree(os.path.join(ROOT, "assets", "locale"), os.path.join(bsa, "locale"))
     for windows in (False, True):
@@ -380,11 +368,14 @@ def cmd_dist(version):
 
 
 COMMANDS = {"setup": cmd_setup, "stubs": cmd_stubs, "mod": cmd_mod, "install": cmd_install, "speech": cmd_speech,
-            "patch": cmd_patch, "deploy": cmd_deploy, "restore": cmd_restore}
+            "deploy": cmd_deploy, "restore": cmd_restore}
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "dist":
         cmd_dist(sys.argv[2].lstrip("v"))
+        sys.exit()
+    if sys.argv[1:] == ["boot"]:
+        cmd_boot()
         sys.exit()
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS or any(a not in ("1", "2", "3") for a in sys.argv[2:]):
         sys.exit(__doc__)

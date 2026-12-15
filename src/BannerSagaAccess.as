@@ -25,8 +25,8 @@ package
    import flash.ui.Keyboard;
 
    /**
-    * The mod's document class. The boot loader compiled into the game's SWF
-    * (hooks/boot_members.as) calls bsaInit after loading this SWF and
+    * The mod's document class. The boot loader (boot/BsaBoot.as) calls
+    * bsaInit after loading this SWF and
     * bsaShutdown before unloading it. Everything the mod hooks is undone in
     * bsaShutdown, so a reload leaves nothing doubled.
     */

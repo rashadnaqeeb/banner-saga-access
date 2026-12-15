@@ -21,10 +21,12 @@ Target platforms: macOS and Windows (each game is the same Adobe AIR build on bo
   `build.py` looks for `steamapps\common\tbs` (`tbs2`, `tbs3`: the Mac's folder
   names; Steam usually keeps one) and the store names in every Steam library
   `libraryfolders.vdf` lists. Set `BSA_GAME_DIR_1` (2, 3) if detection fails.
-- **No signature check**: a modified SWF launches fine.
+- **No signature check**: a modified SWF or `META-INF/AIR/application.xml`
+  launches fine (the `hash` file beside the descriptor isn't checked, on the Mac).
 - **NativeProcess works** (`extendedDesktop` profile), which is how speech gets out.
 - Main class `GameMainDesktop` → `GameApplicationDesktopAir` → `GuiApplication`;
-  its constructor touches `stage`, so the game SWF can't be loaded from a wrapper.
+  its constructor touches `stage`, so it must be constructed with the stage
+  already there (see the boot loader below).
 - Useful systems seen so far: a console-port gamepad focus system (`GuiGpNav`,
   `GuiGpNavButton`, `LayoutGpNavInfo`, `KeyboardGpDevice`), conversations
   (`engine.saga.convo.ConvoCursor`, `engine.convo.view.ConvoView`), and a dev
@@ -39,11 +41,18 @@ Target platforms: macOS and Windows (each game is the same Adobe AIR build on bo
 Regenerate with `python3 -I scripts/build.py stubs [games]` after a game update.
 
 ## Architecture
-1. **Boot hook** (`hooks/boot_members.as`): the only code compiled into the game
-   SWF. `build.py patch` merges these members into the decompiled
-   `GameMainDesktop`, adds `bsaBoot(this)` at the end of its constructor, and
-   FFDec `-replace`s the class. FFDec can replace classes but **cannot add new
-   ones** (`-importScript` silently skips unknown classes), hence members.
+1. **Boot loader** (`boot/BsaBoot.as`, built to `<appdir>/bsa/boot.swf`): the
+   game's files are never modified except one line of its application
+   descriptor (`META-INF/AIR/application.xml`), whose `<content>` names
+   `bsa/boot.swf` instead of `app.game-saga<n>.air.swf`. The loader reads the
+   game SWF, drops symbol 0 (the root) from its SymbolClass tags so loading it
+   defines the game's classes without starting the game, and `loadBytes` it
+   into its own application domain. A display object only has `stage` in its
+   constructor when a timeline places it, so `build.py boot` adds a second
+   frame to the loader placing a symbol bound to `GameMainDesktop`; the loader
+   goes to that frame once the classes exist, and the game starts as it
+   normally would. The loader's `loaderInfo` is the main one, so the game's
+   uncaught-error handler works as before. One loader serves all three games.
 2. **Mod SWF** (`src/`, document class `BannerSagaAccess`): loaded from
    `<appdir>/bsa/BannerSagaAccess.swf` into a **child ApplicationDomain**, so it
    sees all game classes and gets fresh classes of its own on every load.
@@ -69,7 +78,7 @@ compiles cleanly into `game-stubs.swc`, used as an external library. At runtime
 the mod runs against the real classes.
 
 ## Toolchain (all in `tools/`, gitignored; `build.py setup` fetches most)
-- **FFDec** 26.4.0 (`tools/ffdec/ffdec-cli.jar`) — decompile, `-replace` classes.
+- **FFDec** 26.4.0 (`tools/ffdec/ffdec-cli.jar`) — decompiles the games for `stubs`.
   Its `flashlib/airglobal.swc` is the AIR API library for compiling.
 - **Apache Royale** 0.9.12 SWF compiler (`tools/royale/.../lib/mxmlc.jar`,
   `compc.jar`) — Falcon/ASC2-family AS3 compiler. Installed from npm
@@ -81,9 +90,9 @@ the mod runs against the real classes.
 ```
 python3 -I scripts/build.py mod [games]       # check strings, compile src/ once per game
 python3 -I scripts/build.py install [games]   # mod + copy it and the string tables into the games
-python3 -I scripts/build.py deploy [games]    # install + patch game SWF + speech helper
+python3 -I scripts/build.py deploy [games]    # install + boot loader + speech helper, descriptor -> loader
 python3 -I scripts/build.py speech            # build the helpers: build/speech/macos, build/speech/windows
-python3 -I scripts/build.py restore [games]   # put the original game SWFs back
+python3 -I scripts/build.py restore [games]   # descriptor back to the game's own SWF (game runs unmodded)
 ```
 Games are 1, 2 and 3; without any, every installed game (`mod`: every game
 with stubs). The same source compiles against each game's own stubs with
@@ -94,9 +103,9 @@ time. Always build all three (`mod`) before committing: an API one game
 lacks only fails that game's compile.
 Mod-only changes: `build.py install`, then Ctrl+Shift+R in game (or
 `devcmd.py reload`); no restart. Every build runs `scripts/check_loc.py`
-first and fails on string problems (see Localization). Deploy backs up the
-original SWF as `app.game-saga<n>.air.swf.bsa-original` and detects a Steam
-update replacing it. In the game the mod lives in `<appdir>/bsa/`:
+first and fails on string problems (see Localization). A Steam update that
+replaces the descriptor starts the game unmodded until the next deploy. In
+the game the mod lives in `<appdir>/bsa/`: `boot.swf`,
 `BannerSagaAccess.swf`, the speech helper and Prism, and
 `locale/<lang>/ui.json` plus that game's `saga<n>.json`.
 
@@ -446,20 +455,25 @@ not share it).
   Launch. `userData` is `${gameDir}`: the mod writes only into the game folder.
 - `loadstone-packages/banner-saga-access.json` routes the release zip by which
   game the copy's folder holds (`fileExists` on `The Banner Saga N.app` on
-  macOS, `app.game-sagaN.air.swf` on Windows) and `preserve`s the game SWF it
-  replaces, so uninstall puts the original back.
+  macOS, `app.game-sagaN.air.swf` on Windows) and `preserve`s the game's
+  `application.xml`, so uninstall puts the original back.
 - `build.py dist X.Y.Z` builds all three games and writes
-  `build/dist/BannerSagaAccess-X.Y.Z.zip` (`saga<n>/`: the patched SWF and
-  `bsa/`; `speech/macos|windows/`: the helper) and its
+  `build/dist/BannerSagaAccess-X.Y.Z.zip` (`saga<n>/bsa/`: the boot loader,
+  the mod and its strings; `speech/macos|windows/`: the helper) and its
   `loadstone-release.json`, with Loadstone checked out beside this repo.
 - Test an install without touching the games: a fake folder holding only
   `tbs2/The Banner Saga 2.app/Contents/Resources/app.game-saga2.air.swf`, then
   `loadstone install banner-saga-access --scope loadstone-packages --game-dir
   <fake>/tbs2 --state-dir <scratch> --local-release build/dist/loadstone-release.json --yes`
   (and `uninstall ... --game banner-saga`).
-- Before a first release: the zip carries the patched game SWFs (the game's
-  own code, about 30 MB each, and built from this Mac's copies), which should
-  instead be patched on the player's machine; the repo has no license and the
+- Before a first release: Loadstone has no step that edits a text file, and
+  the install needs one to point each descriptor's `<content>` at
+  `bsa/boot.swf` (a regex replace of
+  `<content>app\.game-saga\d\.air\.swf</content>` in
+  `*.app/Contents/Resources/META-INF/AIR/application.xml` on macOS and
+  `META-INF/AIR/application.xml` on Windows; `preserve` already puts the
+  descriptors back on uninstall). Until then the package installs the files
+  but the games start without the mod. The repo has no license and the
   mod no version of its own; detection of all three copies at once is only
   tested through the CLI's --game-dir; and the registry
   (`loadstone-registry`) needs a link file naming `banner-saga-access` and
@@ -476,7 +490,7 @@ not share it).
 
 ## Logs
 - Mod: `~/Library/Application Support/TheBannerSaga/Local Store/bsa.log`
-  (`TheBannerSaga2`, `TheBannerSaga3`; `[boot]` lines from the hook,
+  (`TheBannerSaga2`, `TheBannerSaga3`; `[boot]` lines from the boot loader,
   `[info]`/`[error]` from the mod).
 - Game: `.../Local Store/gamelog/A-0.log.txt` (rotates to A-1 ...).
 - Launcher stdout: `~/Library/Application Support/TheBannerSaga/launcher.log`.
@@ -484,9 +498,7 @@ not share it).
 
 ## Open items
 - Windows: verify the game path and a full deploy on a real install.
-- Distribution: end users won't have Java/FFDec; ship a per-game-version
-  binary patch of the SWF (never the patched SWF itself) plus the mod files.
 - macOS: helper binaries need quarantine removal or notarization when shipped.
-- Hooks beyond boot: whole-class FFDec replacement is fragile for big classes.
-  Prefer polling and the game's own events from the mod; if real method hooks
-  are needed, consider a bytecode-level patcher (insert a call at method entry).
+- Hooks beyond boot: the game's code is never patched. Prefer polling and the
+  game's own events from the mod; if real method hooks are ever needed, the
+  boot loader could rewrite the game SWF's bytecode in memory before loading it.
