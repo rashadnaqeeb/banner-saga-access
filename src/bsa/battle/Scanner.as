@@ -144,23 +144,58 @@ package bsa.battle
          if (t)
             return [entry("mark", Loc.t("battle.marked"), t.rect)];
          var out:Array = [];
-         if (Battle.deploying)
+         if (!Battle.deploying)
+            return out;
+         // Each patch of the deployment area, free or not, is its own
+         // result, at its nearest free tile.
+         var areas:BattleDeploymentAreas = Grid.deployment(Battle.party.getMember(0));
+         var left:Object = {};
+         for each (var l:TileLocation in areas.area.locations)
+            left[l.x + "," + l.y] = [l.x, l.y];
+         for (var start:String in left)
          {
-            var areas:BattleDeploymentAreas = Grid.deployment(Battle.party.getMember(0));
+            var tile:Array = left[start];
+            if (!tile)
+               continue;
+            var queue:Array = [tile];
+            delete left[start];
+            var best:Array = null;
+            var nearest:Array = tile;
+            // Named by its north-west tile, the same however the patch is walked.
+            var first:Array = tile;
             var free:int = 0;
-            var near:TileLocation = null;
-            for each (var l:TileLocation in areas.area.locations)
+            while (queue.length)
             {
-               if (Grid.at(l.x, l.y))
-                  continue;
-               free++;
-               if (!near || Math.abs(l.x - originX) + Math.abs(l.y - originY) < Math.abs(near.x - originX) + Math.abs(near.y - originY))
-                  near = l;
+               var c:Array = queue.pop();
+               if (c[1] < first[1] || c[1] == first[1] && c[0] < first[0])
+                  first = c;
+               if (distance(c) < distance(nearest))
+                  nearest = c;
+               if (!Grid.at(c[0], c[1]))
+               {
+                  free++;
+                  if (!best || distance(c) < distance(best))
+                     best = c;
+               }
+               for each (var d:Array in [[1, 0], [-1, 0], [0, 1], [0, -1]])
+               {
+                  var k:String = (c[0] + d[0]) + "," + (c[1] + d[1]);
+                  if (left[k])
+                  {
+                     queue.push(left[k]);
+                     delete left[k];
+                  }
+               }
             }
-            if (near)
-               out.push({key: "deploy", label: Loc.t("battle.deploy_tiles", {count: free}), x: near.x, y: near.y});
+            best ||= nearest;
+            out.push({key: "deploy" + first[0] + "," + first[1], label: Loc.t("battle.deploy_tiles", {count: free}), x: best[0], y: best[1]});
          }
          return out;
+      }
+
+      private function distance(tile:Array):int
+      {
+         return Math.abs(tile[0] - originX) + Math.abs(tile[1] - originY);
       }
 
       private function hazards():Array
