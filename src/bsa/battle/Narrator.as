@@ -97,8 +97,11 @@ package bsa.battle
        */
       private var quiet:Array = [];
 
-      /** Passives' unnamed parts (Heavy Impact's splash) to what they add up to: ability to {name, caster, own, targets}. */
+      /** Passives' unnamed parts (Heavy Impact's splash) to what they add up to: ability to {name, caster, struck}. */
       private var passives:Dictionary = new Dictionary(true);
+
+      /** The ability last aimed at each unit, which the next blow it takes comes from: unit to ability. */
+      private var aimed:Dictionary = new Dictionary(true);
 
       /** Each unit's strength and armor, to count hits: stat to unit. */
       private var statOwners:Dictionary = new Dictionary();
@@ -127,6 +130,7 @@ package bsa.battle
          usedOn = {};
          quiet = [];
          passives = new Dictionary(true);
+         aimed = new Dictionary(true);
          chain = null;
          if (manager)
             manager.removeEventListener(BattleAbilityEvent.EXECUTING, onAbility);
@@ -332,7 +336,7 @@ package bsa.battle
             for each (var r:Object in c.responses)
                say(times(r));
             for each (var g:Object in c.passives)
-               say(passiveLine(c, g));
+               say(passiveLine(g));
          });
          spender = null;
          hitCounts = null;
@@ -547,17 +551,12 @@ package bsa.battle
          return false;
       }
 
-      /**
-       * "Hakon's Heavy Impact hits enemy Dredge Grunt 1": whom a passive's
-       * parts struck, or the passive itself if it had none; never the one
-       * struck by what set it off, nor anyone who lost nothing.
-       */
-      private static function passiveLine(c:Object, g:Object):String
+      /** "Hakon's Heavy Impact hits enemy Dredge Grunt 1": whom a passive's blows landed on, or null. */
+      private static function passiveLine(g:Object):String
       {
          var names:Array = [];
-         for each (var t:IBattleEntity in (g.targets.length ? g.targets : g.own))
-            if (t != g.caster && g.cause.indexOf(t) < 0 && c.hits[t] > 0)
-               names.push(Units.sided(t));
+         for each (var t:IBattleEntity in g.struck)
+            names.push(Units.sided(t));
          return names.length ? Loc.t("battle.passive_hits", {name: Units.sided(g.caster), ability: g.name, target: Loc.andList(names)}) : null;
       }
 
@@ -649,6 +648,9 @@ package bsa.battle
          var e:IBattleEntity = statOwners[ev.target];
          if (!e)
             return;
+         var g:Object = aimed[e] ? passives[aimed[e]] : null;
+         if (g && e != g.caster && g.struck.indexOf(e) < 0)
+            g.struck.push(e);
          // One blow taking strength and armor at once (Sundering Impact) is one hit.
          var at:int = getTimer();
          var last:Object = (chain.struck ||= new Dictionary())[e];
@@ -706,25 +708,20 @@ package bsa.battle
                      chain.targets.push(t);
                return;
             }
+            // The blows these units take next come from this ability.
+            for each (t in hit)
+               aimed[t] = a;
             // A passive's parts: whom they strike is said with the passive.
             var g:Object = a.parent ? passives[a.parent] : null;
             if (g)
             {
                passives[a] = g;
-               for each (t in hit)
-                  if (g.targets.indexOf(t) < 0)
-                     g.targets.push(t);
                return;
             }
             var passive:String = a.parent && !Units.named(a.def.name) && !responseName(a.def.id, a.def.name) ? passiveName(a.def.id) : null;
             if (passive && !within(a, passive))
             {
-               // Whom the ability that set it off struck: Heavy Impact is
-               // aimed there, but strikes only the neighbours.
-               var cause:Array = [];
-               for each (t in a.parent.targetSet.targets)
-                  cause.push(t);
-               g = {name: passive, caster: a.caster, own: hit, targets: [], cause: cause};
+               g = {name: passive, caster: a.caster, struck: []};
                passives[a] = g;
                chain ||= {lead: null, caster: a.caster, targets: [], hits: new Dictionary(), words: [], assists: [],
                   responses: [], started: getTimer()};
