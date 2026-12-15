@@ -1,14 +1,29 @@
 package bsa.battle
 {
    import bsa.core.Game;
+   import bsa.loc.Loc;
    import engine.battle.ability.def.BattleAbilityTargetRule;
    import engine.battle.board.model.BattleBoard;
    import engine.battle.board.model.IBattleEntity;
+   import engine.battle.wave.BattleWaves;
+   import engine.battle.wave.def.BattleWaveDef;
+   import engine.battle.board.def.BattleDeploymentAreas;
+   import engine.battle.board.model.BattleBoard_SpawnConstants;
+   import engine.tile.def.TileRect;
    import engine.battle.fsm.BattleFsm;
    import engine.battle.fsm.BattleFsmConfig;
    import engine.battle.fsm.BattleTurn;
    import engine.battle.fsm.IBattleStateUserDeploying;
    import engine.battle.fsm.state.BattleStateTurnLocal;
+   import engine.battle.fsm.state.BattleStateWaveRedeploy_Assemble;
+   import engine.battle.fsm.state.BattleStateWave_Base;
+   import engine.battle.fsm.state.BattleStateWaveRespawn;
+   import engine.battle.fsm.state.BattleStateWaveRespawn_ResetCamera;
+   import engine.battle.fsm.state.BattleStateWaveRespawn_Complete;
+   import engine.battle.fsm.state.IBattleStateWaveRedeploy_Prepare;
+   import engine.battle.board.model.BattleBoard_Redeploy;
+   import engine.entity.def.IEntityDef;
+   import engine.entity.def.IEntityListDef;
    import engine.battle.sim.IBattleParty;
    import engine.gui.BattleHudConfig;
    import engine.scene.SceneControllerConfig;
@@ -59,7 +74,14 @@ package bsa.battle
       {
          var f:BattleFsm = fsm;
          return board != null && !f.cleanedup && !f.battleFinished && !f.finishedData
-            && (f.turn != null || f.current is IBattleStateUserDeploying);
+            && (f.turn != null || f.current is IBattleStateUserDeploying || betweenWaves(f));
+      }
+
+      /** The game resting the party, or bringing in the next wave. */
+      private static function betweenWaves(f:BattleFsm):Boolean
+      {
+         return f.current is BattleStateWave_Base || f.current is BattleStateWaveRespawn
+            || f.current is BattleStateWaveRespawn_ResetCamera || f.current is BattleStateWaveRespawn_Complete;
       }
 
       /** Placing units before the battle. */
@@ -180,6 +202,115 @@ package bsa.battle
       {
          var p:IBattleParty = party;
          return isUnit(e) && p && e.team != p.team;
+      }
+
+      /** In a battle fought in waves, which wave and the turns left in it ("Wave 1 of 3, 30 turns left"), else null. */
+      public static function waveText():String
+      {
+         var b:BattleBoard = board;
+         var w:BattleWaves = b ? b.waves : null;
+         if (!w || !w.wave || !w.def)
+            return null;
+         if (waveChoice || assembling)
+            return Loc.list([Loc.t("battle.wave_next", {number: w.waveNumber + 1, count: w.def.numWaves}), arrival(w)]);
+         return Loc.list([Loc.t("battle.wave", {number: w.waveNumber, count: w.def.numWaves}), turnsLeft()]);
+      }
+
+      /** Where the next wave will appear, which the game marks with red arrows: "from the north-west, 0, 12 to 4, 15". */
+      private static function arrival(w:BattleWaves):String
+      {
+         var next:BattleWaveDef = w.previewNextWave();
+         if (!next || !next.bucket)
+            return null;
+         var id:String = next.bucket.deploymentId || BattleBoard_SpawnConstants.DEFAULT_BUCKET_DEPLOYMENT_ID;
+         var areas:BattleDeploymentAreas = board.def.getDeploymentAreasById(id, null);
+         var r:TileRect = areas && areas.area ? areas.area.rect : null;
+         if (!r)
+            return null;
+         Grid.measure();
+         // Thirds of the board: north, middle or south, and west, middle or east.
+         var cx:Number = (r.left + r.right - 1) / 2;
+         var cy:Number = (r.front + r.back - 1) / 2;
+         var w3:Number = (Grid.right - Grid.left + 1) / 3;
+         var h3:Number = (Grid.bottom - Grid.top + 1) / 3;
+         var ns:String = cy < Grid.top + h3 ? "n" : cy >= Grid.bottom + 1 - h3 ? "s" : ""; // loc-ok: internal key
+         var ew:String = cx < Grid.left + w3 ? "w" : cx >= Grid.right + 1 - w3 ? "e" : ""; // loc-ok: internal key
+         return Loc.t("battle.wave_from", {side: Loc.t("battle.side_" + (ns + ew || "middle")),
+            from: Grid.coords(r.left, r.back - 1), to: Grid.coords(r.right - 1, r.front)});
+      }
+
+      /** "30 turns left" in the current wave, else null. */
+      public static function turnsLeft():String
+      {
+         var b:BattleBoard = board;
+         var w:BattleWaves = b ? b.waves : null;
+         return w && w.wave ? Loc.t("battle.turns_left", {count: w.wave.turnsRemaining}) : null;
+      }
+
+      /** Between waves, while the player chooses to fight on or flee. */
+      public static function get waveChoice():Boolean
+      {
+         var f:BattleFsm = fsm;
+         return f && f.current is IBattleStateWaveRedeploy_Prepare;
+      }
+
+      /** Between waves, after choosing to fight: heroes can be swapped in from the roster. */
+      public static function get assembling():Boolean
+      {
+         var f:BattleFsm = fsm;
+         var r:BattleBoard_Redeploy = redeploy;
+         return f && f.current is BattleStateWaveRedeploy_Assemble && f.waveDeploymentEnabled && r && r.enabled;
+      }
+
+      public static function get redeploy():BattleBoard_Redeploy
+      {
+         var b:BattleBoard = board;
+         return b ? b.redeploy : null;
+      }
+
+      /** Living heroes in the party, not counting what they summoned. */
+      public static function partySize():int
+      {
+         var n:int = 0;
+         var p:IBattleParty = party;
+         for (var i:int = 0; p && i < p.numMembers; i++)
+         {
+            var e:IBattleEntity = p.getMember(i);
+            if (e && e.alive && !e.spawnedCaster)
+               n++;
+         }
+         return n;
+      }
+
+      /** The roster heroes who could be swapped in between waves, as the game's roster panel lists them. */
+      public static function reserves():Vector.<IEntityDef>
+      {
+         var out:Vector.<IEntityDef> = new Vector.<IEntityDef>();
+         var r:BattleBoard_Redeploy = redeploy;
+         var p:IBattleParty = party;
+         if (!r || !r.roster || !p)
+            return out;
+         var list:IEntityListDef = r.roster;
+         var survival:Boolean = Game.config.saga && Game.config.saga.isSurvival;
+         for (var i:int = 0; i < list.numCombatants; i++)
+         {
+            var who:IEntityDef = list.getCombatantAt(i);
+            if (!who || survival && (!who.isSurvivalRecruited || who.isSurvivalDead) || p.getMemberByDefId(who.id))
+               continue;
+            var e:IBattleEntity = reserveEntity(who);
+            if (!e || e.alive)
+               out.push(who);
+         }
+         return out;
+      }
+
+      /** The unit a roster hero was in an earlier wave, if they fought in one. */
+      public static function reserveEntity(who:IEntityDef):IBattleEntity
+      {
+         var r:BattleBoard_Redeploy = redeploy;
+         if (!r)
+            return null;
+         return r.getBattleEntity(who) || r.board.getEntityByDefId(who.id, null, true);
       }
 
       /** Living units in turn order, the acting one first. */

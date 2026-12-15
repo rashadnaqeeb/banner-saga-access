@@ -13,6 +13,7 @@ package bsa.screens
    import engine.entity.def.IEntityListDef;
    import engine.entity.def.ILegend;
    import engine.entity.def.IPartyDef;
+   import engine.saga.Saga;
    import engine.stat.def.StatType;
    import flash.display.DisplayObjectContainer;
    import flash.display.Stage;
@@ -119,10 +120,12 @@ package bsa.screens
          groups.push(all);
          var bar:Group = new Group();
          var p:GuiProvingGrounds = pg;
-         bar.add(Control.text(p.renown, function():String
-         {
-            return Loc.t("scene.stat", {name: Loc.game("renown"), value: Text.clean(UiScan.label(p.renown))});
-         }));
+         // Eternal Arena has no renown.
+         if (p.renown && UiScan.shown(p.renown))
+            bar.add(Control.text(p.renown, function():String
+            {
+               return Loc.t("scene.stat", {name: Loc.game("renown"), value: Text.clean(UiScan.label(p.renown))});
+            }));
          var panel:MovieClip = p.getChildByName("readyPanel") as MovieClip;
          if (panel && UiScan.shown(panel))
             for each (var ready:ButtonWithIndex in UiScan.buttonsIn(panel))
@@ -166,8 +169,20 @@ package bsa.screens
       {
          var rank:int = int(who.stats.getValue(StatType.RANK)) - 1;
          return Loc.list([Text.clean(who.name),
-            Loc.t("heroes.rank", {rank: Loc.game("rank"), number: rank, cls: Text.clean(who.entityClass.name)}),
-            who.isInjured ? Loc.t("heroes.injured") : null, who.isInjured ? injury(who) : null]);
+            Loc.t("heroes.rank", {rank: Loc.game("rank"), number: rank, cls: Text.clean(Loc.entity(who.entityClass.name))}),
+            who.isInjured ? Loc.t("heroes.injured") : null, who.isInjured ? injury(who) : null,
+            survivalState(who)]);
+      }
+
+      /** Survival: a fallen hero, or one still to be recruited with renown. */
+      private static function survivalState(who:IEntityDef):String
+      {
+         var saga:Saga = Game.config.saga;
+         if (!saga || !saga.isSurvival)
+            return null;
+         if (who.isSurvivalDead)
+            return Loc.t("heroes.fallen");
+         return who.isSurvivalRecruitable ? Text.clean(Loc.gameOrNull("survival_recruitable")) : null;
       }
 
       /** The game's own injury tooltip: "-2 Strength in battle. Rest in camp to heal." */

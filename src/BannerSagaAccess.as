@@ -1,6 +1,9 @@
 package
 {
    import bsa.battle.Battle;
+   import engine.stat.def.StatType;
+   import engine.entity.def.IEntityDef;
+   import engine.battle.board.model.IBattleEntity;
    import bsa.core.ExitGuard;
    import bsa.core.MouseMode;
    import bsa.core.Game;
@@ -117,6 +120,24 @@ package
                if (Battle.fsm)
                   Battle.fsm.killall();
                return true;
+            case "kill":
+               // Kills one enemy, as the acting unit.
+               for each (var foe:IBattleEntity in Battle.entities())
+                  if (Battle.isEnemy(foe) && foe.alive)
+                  {
+                     Battle.fsm.killOneTarget(foe);
+                     break;
+                  }
+               return true;
+         }
+         // "rank <id> <n>": sets a hero's rank, to reach what higher ranks offer.
+         var r:Array = line.match(/^rank (\w+) (\d+)$/);
+         if (r)
+         {
+            var hero:IEntityDef = Game.config.saga.caravan.legend.roster.getEntityDefById(r[1]);
+            if (hero)
+               hero.stats.setBase(StatType.RANK, int(r[2]));
+            return hero != null;
          }
          // "party <id> ...": puts heroes in the battle party.
          if (line.indexOf("party ") == 0)

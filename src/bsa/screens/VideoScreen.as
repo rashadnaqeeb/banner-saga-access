@@ -4,7 +4,7 @@ package bsa.screens
    import bsa.core.Text;
    import bsa.core.Game;
    import bsa.loc.Loc;
-   import bsa.story.Cues;
+   import bsa.content.Content;
    import bsa.story.Timeline;
    import bsa.ui.UiScan;
    import engine.subtitle.SubtitleSequence;
@@ -19,7 +19,7 @@ package bsa.screens
     * videos are voiced in English only, so subtitles are read as they change
     * when the game is in another language.
     *
-    * Videos with descriptions (Cues.VIDEOS) have them said at their times on
+    * Videos with descriptions (Content.VIDEOS) have them said at their times on
     * the video's clock: the subtitle sequence's, which starts with playback,
     * or, for a video without subtitles, the time since playback seemed to
     * start.
@@ -37,7 +37,7 @@ package bsa.screens
 
       private var timeline:Timeline;
 
-      /** The Cues.VIDEOS name of the video showing. */
+      /** The Content.VIDEOS name of the video showing. */
       private var video:String;
 
       public function VideoScreen(stage:Stage)
@@ -126,7 +126,7 @@ package bsa.screens
       private static function videoName(url:String):String
       {
          if (url)
-            for (var name:String in Cues.VIDEOS)
+            for (var name:String in Content.VIDEOS)
                if (url.indexOf(name) >= 0)
                   return name;
          return null;
@@ -135,7 +135,7 @@ package bsa.screens
       private static function timelineFor(name:String):Timeline
       {
          var lines:Array = [];
-         for each (var line:Array in Cues.VIDEOS[name])
+         for each (var line:Array in Content.VIDEOS[name])
             lines.push({at: line[0], text: Loc.t("cine." + line[1])});
          return new Timeline(lines);
       }

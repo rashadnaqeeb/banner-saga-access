@@ -24,6 +24,9 @@ OPEN = re.compile(r"^(\s*)\{\s*$")
 DECL = re.compile(r"^\s*(?:[\w$]+\s+)*(?:class|interface)\s+[\w$]+|^\s*package\b")
 BARE_REF = re.compile(r"^[\w$.]+;\s*$")
 SUPER = re.compile(r"^\s*super\((.*)\);\s*$")
+# Loose statements of a static initializer left in a class body (its loop
+# header, an assignment), outside any function: dropped with the block.
+STATEMENT = re.compile(r"^\s+(?:(?:while|for|if|do)\b|[\w$.]+(?:\[[^\]]*\])?\s*(?:[-+*/]?=[^=]|\+\+|--))")
 
 
 def count_args(args):
@@ -80,6 +83,9 @@ def stub_file(text):
             # Embed metadata can span lines; it ends at the line closing it.
             while i < len(lines) and not lines[i].rstrip().endswith(")]"):
                 i += 1
+            i += 1
+            continue
+        if cls and STATEMENT.match(line) and not re.search(r"\b(?:var|const|function)\b", line):
             i += 1
             continue
         if BARE_REF.match(line):

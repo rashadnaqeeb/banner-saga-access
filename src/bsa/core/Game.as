@@ -12,6 +12,9 @@ package bsa.core
     */
    public class Game
    {
+      /** Which game this build is for: 1, 2 or 3 (The Banner Saga 1 to 3), set by build.py. */
+      public static const SAGA:int = CONFIG::SAGA;
+
       private static var stage:Stage;
 
       private static var _wrapper:GameWrapper;
@@ -42,6 +45,17 @@ package bsa.core
       {
          var c:GameConfig = config;
          return c && c.context ? c.context.locale : null;
+      }
+
+      /** Playing Eternal Arena, Banner Saga 3's custom battles. */
+      public static function get eternalArena():Boolean
+      {
+         CONFIG::saga3
+         {
+            var c:GameConfig = config;
+            return c && c.saga && c.saga.isEternalArena;
+         }
+         return false;
       }
 
       private static function findWrapper(node:DisplayObjectContainer):GameWrapper

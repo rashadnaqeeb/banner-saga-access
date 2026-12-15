@@ -1,5 +1,6 @@
 package bsa.screens
 {
+   import bsa.core.Text;
    import bsa.ui.Role;
    import bsa.loc.Loc;
    import bsa.ui.Control;
@@ -10,6 +11,7 @@ package bsa.screens
    import flash.display.DisplayObjectContainer;
    import flash.display.Stage;
    import flash.display.StageDisplayState;
+   import flash.text.TextField;
    import game.gui.GuiSagaOptions;
    import game.gui.GuiSagaOptionsShare;
 
@@ -50,7 +52,27 @@ package bsa.screens
          groups.push(main);
          if (more.controls.length)
             groups.push(more);
+         // Survival: the run's progress, reloads, deaths, recruits and time.
+         var status:DisplayObjectContainer = p.getChildByName("tooltip_survival") as DisplayObjectContainer;
+         if (status && UiScan.shown(status))
+         {
+            var title:TextField = status.getChildByName("text_title") as TextField;
+            var run:Group = new Group(title ? Text.clean(title.text) : null);
+            var rows:Array = UiScan.columns(status);
+            for (var i:int = 0; i < rows.length; i++)
+               run.add(row(i, status));
+            groups.push(run);
+         }
          return groups;
+      }
+
+      private static function row(i:int, status:DisplayObjectContainer):Control
+      {
+         return Control.text("survival_" + i, function():String
+         {
+            var rows:Array = UiScan.columns(status);
+            return i < rows.length ? rows[i] : "";
+         });
       }
 
       /** The Fullscreen button switches window mode; read it as a checkbox of that state. */

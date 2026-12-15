@@ -1,10 +1,13 @@
 package bsa.screens
 {
+   import bsa.core.Game;
    import bsa.core.Text;
    import bsa.loc.Loc;
    import bsa.ui.Control;
    import bsa.ui.Group;
+   import bsa.ui.UiScan;
    import engine.gui.IGuiGpNavButton;
+   import engine.saga.Saga;
    import engine.saga.save.GameSaveSynchronizer;
    import flash.display.Stage;
    import flash.text.TextField;
@@ -65,7 +68,7 @@ package bsa.screens
          var g:Group = new Group();
          for (var i:int = 0; i < p.buttons.length; i++)
             if (p.buttons[i].visible)
-               g.add(profile(p.buttons[i], p.deleteButtons[i]));
+               g.add(profile(p, p.buttons[i], p.deleteButtons[i]));
          var close:IGuiGpNavButton = closeButton;
          if (close && close.visible)
             g.add(Control.close(close));
@@ -73,12 +76,20 @@ package bsa.screens
          return groups;
       }
 
-      private static function profile(b:GuiSaveProfileButton, del:ButtonWithIndex):Control
+      private static function profile(p:GuiSaveProfile, b:GuiSaveProfileButton, del:ButtonWithIndex):Control
       {
          var c:Control = Control.fromButton(b, function():String
          {
             return Loc.list([read(b._text_header), b.ss ? null : read(b._text$profile_empty), read(b._text_day), read(b._text_date)]);
          });
+         // Survival: the game shows a run's progress, reloads, deaths and time on hover.
+         var saga:Saga = Game.config.saga;
+         if (b.ss && saga && saga.isSurvival)
+            c.tooltip = function():String
+            {
+               p.setSaveProfileButtonHovering(b, true);
+               return Loc.list(UiScan.columns(p._tooltip_survival));
+            };
          if (b.ss)
             c.remove = function():void
             {

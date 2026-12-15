@@ -1,5 +1,6 @@
 package bsa.story
 {
+   import bsa.content.Content;
    import bsa.battle.Battle;
    import bsa.core.Game;
    import bsa.core.Speech;
@@ -17,22 +18,6 @@ package bsa.story
     */
    public class Scenery
    {
-      /**
-       * Said without F2 on every visit: the serpent's stage, which opens
-       * chapter 5 (a conversation backdrop, see ConvoScreen).
-       */
-      public static const AUTO:Array = ["stg_snake"];
-
-      /** Scenes the game uses for many places, whose descriptions are generic: F2 only. */
-      private static const SHARED:Array = ["cmp_forest", "cmp_snow", "map_camp", "vlg_part1_a", "vlg_part2_a", "vlg_snow", "cls_godstone",
-         "btl_forest_village", "btl_forest_wilderness", "btl_snow_wilderness", "btl_interior", "btl_training"];
-
-      /**
-       * Story lines said once the battle screen is up (after loading and its
-       * announcement), by battle scene: Ludin's first sight of the dredge.
-       */
-      private static const BATTLE_INTROS:Object = {btl_vedrfell: "vedrfell_dredge"};
-
       /** Unique places and battlefields described this launch. */
       private var described:Object = {};
 
@@ -68,18 +53,18 @@ package bsa.story
             if (showing.key != "battle")
                return;
             done = true;
-            if (!described[id] && SHARED.indexOf(id) < 0 && text)
+            if (!described[id] && Content.SHARED.indexOf(id) < 0 && text)
             {
                described[id] = true;
                Speech.say(text, true);
             }
-            if (BATTLE_INTROS[id])
-               Speech.say(Loc.t("cine." + BATTLE_INTROS[id]), true);
+            if (Content.BATTLE_INTROS[id])
+               Speech.say(Loc.t("cine." + Content.BATTLE_INTROS[id]), true);
             return;
          }
          // A unique place, said once a launch: on arrival, or before the
          // conversation that some open with straight away.
-         if (!described[id] && SHARED.indexOf(id) < 0 && Loc.has("place." + id) && (showing.key == "scene" || showing.key == "convo"))
+         if (!described[id] && Content.SHARED.indexOf(id) < 0 && Loc.has("place." + id) && (showing.key == "scene" || showing.key == "convo"))
          {
             described[id] = true;
             Speech.say(text, true);
@@ -90,7 +75,7 @@ package bsa.story
          if (id == visit)
             return;
          visit = id;
-         if (AUTO.indexOf(id) >= 0 && text)
+         if (Content.AUTO.indexOf(id) >= 0 && text)
             Speech.say(text, true);
       }
 
@@ -101,6 +86,21 @@ package bsa.story
             return null;
          if (battle)
             return Loc.has("battlefield." + id) ? Loc.t("battlefield." + id) : null;
+         // The map darkens: in game 2 from the goodbyes at Fiskivik, in game 3 from chapter 20.
+         var saga:Saga = Game.config.saga;
+         if (id == "map_camp" && saga)
+         {
+            // Darker at chapters 13 and 15; nothing in play sets 14.
+            var dark:int = Game.SAGA == 2 ? saga.getVarInt("map_s2") : 0;
+            if (dark >= 15)
+               return Loc.t("place." + id + "_s15");
+            if (dark >= 13)
+               return Loc.t("place." + id + "_s13");
+            if (dark >= 12)
+               return Loc.t("place." + id + "_s2");
+            if (Game.SAGA == 3 && saga.getVarInt("curr_chapter") >= 20)
+               return Loc.t("place." + id + "_late");
+         }
          return Loc.has("place." + id) ? Loc.t("place." + id) : null;
       }
 

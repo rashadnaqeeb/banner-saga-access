@@ -20,6 +20,7 @@ package bsa.battle
    import engine.battle.board.model.BattleBoard;
    import engine.battle.board.model.IBattleBoardTrigger;
    import engine.battle.board.model.IBattleEntity;
+   import engine.entity.def.IEntityDef;
    import engine.core.locale.LocaleCategory;
    import engine.entity.def.IEntityClassDef;
    import engine.ability.IAbilityDef;
@@ -61,7 +62,7 @@ package bsa.battle
          }
          if (!Battle.isUnit(e))
             return thing(e);
-         var text:String = label(e.name);
+         var text:String = label(ownName(e));
          if (!board)
             return text;
          if (!(e in numbers))
@@ -75,6 +76,20 @@ package bsa.battle
                numbers[u] = counts[key(u)] = int(counts[key(u)]) + 1;
          }
          return counts[key(e)] > 1 ? Loc.t("battle.numbered", {name: text, number: numbers[e]}) : text;
+      }
+
+      /**
+       * The game's name for a unit. Some units in the later games have no
+       * string of their own and the game shows the raw token ("{ENTITY:
+       * bandit_lancer}"); the mod finds the nearest string, else the class's.
+       */
+      private static function ownName(e:IBattleEntity):String
+      {
+         var n:String = Loc.entity(e.name);
+         if (n && n.charAt(0) != "{")
+            return n;
+         var cls:IEntityClassDef = e.def ? e.def.entityClass : null;
+         return cls && cls.name ? Loc.entity(cls.name) : n;
       }
 
       /** The kinds of object the game places on boards, by a word in their class id. */
@@ -142,7 +157,16 @@ package bsa.battle
             Battle.isUnit(e) && !Battle.isEnemy(e) ? stat(e, StatType.WILLPOWER) : null]);
       }
 
-      /** Abilities acting on a unit that the game shows an icon for, by name. */
+      /** A roster hero's strength, armor and willpower before battle. */
+      public static function heroCondition(who:IEntityDef):String
+      {
+         var out:Array = [];
+         for each (var type:StatType in [StatType.STRENGTH, StatType.ARMOR, StatType.WILLPOWER])
+            if (who.stats && who.stats.getStat(type, false))
+               out.push(Loc.t("battle.stat", {stat: statName(type), value: who.stats.getValue(type)}));
+         return Loc.list(out);
+      }
+
       /** Whether the game's name for something is a real one, not a missing-string placeholder. */
       public static function named(text:String):Boolean
       {

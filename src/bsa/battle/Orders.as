@@ -12,6 +12,7 @@ package bsa.battle
    import engine.battle.board.controller.BattleBoardController;
    import engine.battle.board.def.BattleDeploymentAreas;
    import engine.battle.board.model.IBattleEntity;
+   import game.gui.ValkaSpearHelper;
    import engine.battle.board.model.IBattleMove;
    import engine.battle.fsm.BattleTurn;
    import engine.gui.BattleHudConfig;
@@ -264,6 +265,13 @@ package bsa.battle
          Battle.fsm.setInteractNoEvent(turn.entity);
          hud.selfAbilitySelect(d.id);
          hud.selfPopupLastClicked = false;
+         aimStarted();
+      }
+
+      /** Says what the ability just chosen needs: a target, a tile, or nothing when it comes aimed. */
+      private function aimStarted():void
+      {
+         var turn:BattleTurn = Battle.turn;
          var a:BattleAbility = turn._ability;
          if (!a)
          {
@@ -272,7 +280,7 @@ package bsa.battle
          }
          chosen = null;
          failed = null;
-         var name:String = Text.plain(d.name);
+         var name:String = Text.plain(a.def.name);
          if (a.targetSet.targets.length)
          {
             // Abilities used on oneself come aimed.
@@ -516,7 +524,22 @@ package bsa.battle
       {
          var saga:Saga = Game.config.saga;
          return Battle.turn && Battle.hud.artifactHelper && Battle.hud.artifactHelper.artifact
-            && saga && saga.hudHornEnabled && Battle.hudConfig.showHorn && Battle.hudConfig.horn;
+            && (spear || saga && saga.hudHornEnabled && Battle.hudConfig.showHorn && Battle.hudConfig.horn);
+      }
+
+      /** The battle has the Valka Spear in the horn's place: a lightning strike, aimed like an ability. */
+      public function get spear():Boolean
+      {
+         return Battle.hud && Battle.hud.artifactHelper is ValkaSpearHelper;
+      }
+
+      /** "Valka Spear", or the horn. */
+      public function get hornName():String
+      {
+         if (!spear)
+            return Loc.t("battle.horn");
+         var d:BattleAbilityDef = Battle.board.abilityManager.getFactory.fetch("abl_valka_spear") as BattleAbilityDef; // loc-ok: game id
+         return d ? Text.plain(d.name) : Loc.t("battle.horn");
       }
 
       public function get hornStars():int
@@ -531,6 +554,21 @@ package bsa.battle
          var me:IBattleEntity = Battle.actor;
          if (!hasHorn)
             Speech.say(Loc.t("state.unavailable"));
+         else if (spear)
+         {
+            if (hornStars <= 0)
+               Speech.say(Loc.t("battle.spear_empty"));
+            else
+            {
+               var turn:BattleTurn = Battle.turn;
+               turn.attackMode = false;
+               if (!turn.move.committed)
+                  turn.move.reset(turn.move.first);
+               Battle.fsm.setInteractNoEvent(turn.entity);
+               Battle.hud.guiHornUse();
+               aimStarted();
+            }
+         }
          else if (hornStars <= 0)
             Speech.say(Loc.game("horn_no_stars"));
          else if (me.stats.getValue(StatType.WILLPOWER) >= me.def.stats.getValue(StatType.WILLPOWER))

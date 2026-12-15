@@ -22,6 +22,14 @@ package bsa.screens
    import game.gui.ButtonWithIndex;
    import game.gui.GuiCharacterStats;
    import game.gui.GuiPgStatDisplay;
+   import game.gui.GuiStatButton;
+   import game.gui.GuiHeroicTitles;
+   import game.gui.GuiHeroicTitleTutorial;
+   import game.gui.pages.GuiTitleRankChanger;
+   import engine.gui.IGuiGpNavButton;
+   import game.gui.GuiChitsGroup;
+   import game.gui.pages.GuiPgTalents;
+   import engine.talent.Talents;
    import game.gui.pages.GuiPgDetails;
    import game.gui.pages.GuiProvingGrounds;
 
@@ -41,6 +49,20 @@ package bsa.screens
       private static const POINTS:Object = {};
 
       private static const ITEM:Object = {};
+
+      private static const TALENTS:Object = {};
+
+      private static const TITLES:Object = {};
+
+      private static const TITLE:Object = {};
+
+      private static const TITLE_RANK:Object = {};
+
+      private static const TITLE_TUTORIAL:Object = {};
+
+      private static const TALENT:Object = {};
+
+      private static const RANKS:Object = {};
 
       private static const UNEQUIP:Object = {};
 
@@ -94,13 +116,39 @@ package bsa.screens
       /** Each hero is announced as they come up. */
       override public function get instance():Object
       {
-         return picking ? ITEM : hero;
+         return picking ? ITEM : talents ? TALENTS : titles ? TITLES : titleTutorial ? TITLE_TUTORIAL : hero;
+      }
+
+      /** Games 2 and 3: choosing a heroic title, past rank 11. */
+      private function get titles():GuiHeroicTitles
+      {
+         var d:GuiPgDetails = details;
+         return d && UiScan.shown(d.guiHeroicTitles) ? d.guiHeroicTitles : null;
+      }
+
+      /** What heroic titles are, shown before the first choice. */
+      private function get titleTutorial():GuiHeroicTitleTutorial
+      {
+         var d:GuiPgDetails = details;
+         return d && UiScan.shown(d.guiHeroicTitleTutorial) ? d.guiHeroicTitleTutorial : null;
+      }
+
+      /** The talents panel, when a stat's button has opened it. */
+      private function get talents():GuiPgTalents
+      {
+         var d:GuiPgDetails = details;
+         var t:GuiPgTalents = d && d._characterStats ? d._characterStats._guiTalents : null;
+         return t && t.visible ? t : null;
       }
 
       override public function get title():String
       {
          if (picking)
             return Loc.game("items");
+         if (talents)
+            return Loc.t("details.talents");
+         if (titles || titleTutorial)
+            return Loc.game("heroic_title");
          var who:IEntityDef = hero;
          return who ? HeroesScreen.describe(who) : "";
       }
@@ -112,7 +160,9 @@ package bsa.screens
 
       override public function initialFocus(groups:Vector.<Group>):Object
       {
-         return picking ? null : KILLS;
+         if (picking)
+            return null;
+         return talents ? TALENT : titles ? TITLE : titleTutorial ? groups[0].controls[0].id : KILLS;
       }
 
       /** Coming back from the items goes quietly to the item line, which has just been spoken. */
@@ -130,7 +180,11 @@ package bsa.screens
          var who:IEntityDef = hero;
          if (!d || !who)
             return groups;
-         groups.push(picking ? items(who) : page(d, who));
+         var t:GuiPgTalents = talents;
+         var tt:GuiHeroicTitles = titles;
+         var tut:GuiHeroicTitleTutorial = titleTutorial;
+         groups.push(picking ? items(who) : t ? talentPage(t, d._characterStats) : tt ? titlePage(tt)
+            : tut ? tutorialPage(tut) : page(d, who));
          return groups;
       }
 
@@ -141,15 +195,17 @@ package bsa.screens
          {
             return Loc.list([HeroesScreen.describe(who), d._text_title.visible ? Text.clean(d._text_title.text) : null]);
          }));
-         g.add(Control.text(KILLS, function():String
-         {
-            var rank:int = int(who.stats.getValue(StatType.RANK));
-            var kills:int = int(who.stats.getValue(StatType.KILLS));
-            var max:int = who.statRanges.getStatRange(StatType.RANK).max;
-            if (rank >= max && rank > 1)
-               return Loc.t("details.kills", {kills: kills});
-            return Loc.t("details.kills_to_promote", {kills: kills, needed: Game.config.gameGuiContext.statCosts.getKillsRequiredToPromote(rank)});
-         }));
+         // Eternal Arena sets every hero's rank; there are no kills to count.
+         if (!Game.eternalArena)
+            g.add(Control.text(KILLS, function():String
+            {
+               var rank:int = int(who.stats.getValue(StatType.RANK));
+               var kills:int = int(who.stats.getValue(StatType.KILLS));
+               var max:int = who.statRanges.getStatRange(StatType.RANK).max;
+               if (rank >= max && rank > 1)
+                  return Loc.t("details.kills", {kills: kills});
+               return Loc.t("details.kills_to_promote", {kills: kills, needed: Game.config.gameGuiContext.statCosts.getKillsRequiredToPromote(rank)});
+            }));
          var stats:GuiCharacterStats = d._characterStats;
          var points:MovieClip = stats.getChildByName("available_points") as MovieClip;
          if (points && points.visible)
@@ -182,6 +238,11 @@ package bsa.screens
             {
                return Loc.t("details.bio");
             }));
+         if (UiScan.shown(d._button$heroic_titles))
+            g.add(Control.fromButton(d._button$heroic_titles, function():String
+            {
+               return Loc.game("heroic_title");
+            }));
          // The banner itself promotes; its plus button only folds it away.
          if (UiScan.shown(d._promoteBanner))
          {
@@ -195,6 +256,39 @@ package bsa.screens
             };
             g.add(promote);
          }
+         CONFIG::saga3
+         {
+            // Eternal Arena: hand back a hero's stat points.
+            if (UiScan.shown(d._respecBanner))
+            {
+               var respec:Control = new Control(d._respecBanner, function():String
+               {
+                  var shown:Array = [];
+                  for each (var tf:TextField in UiScan.texts(d._respecBanner))
+                     if (tf.visible && Text.clean(tf.text))
+                        shown.push(Text.clean(tf.text));
+                  return Loc.list(shown);
+               });
+               respec.activate = function():void
+               {
+                  d._respecBanner.doPress(false);
+               };
+               g.add(respec);
+            }
+         }
+         // Survival: recruit a hero with renown, or give a fallen one a funeral for renown back.
+         if (UiScan.shown(d._button_survival_recruit_hero))
+            g.add(Control.fromButton(d._button_survival_recruit_hero, function():String
+            {
+               return Loc.list([Text.clean(Loc.game("survival_recruit_hero")),
+                  Loc.t("details.title_cost", {count: Text.clean(d._text_cost_survival_recruit_hero.text)})]);
+            }));
+         if (UiScan.shown(d._button$survival_funeral_hero))
+            g.add(Control.fromButton(d._button$survival_funeral_hero, function():String
+            {
+               return Loc.list([Text.clean(Loc.game("survival_funeral_hero")),
+                  Loc.t("details.funeral_gain", {count: Text.clean(d._text_button$survival_funeral_hero.text)})]);
+            }));
          var town:ButtonWithIndex = HeroesScreen.pg.getChildByName("button_town") as ButtonWithIndex;
          if (town && town.visible)
             g.add(Control.fromButton(town, function():String
@@ -237,7 +331,222 @@ package bsa.screens
          {
             return refused || c.value();
          };
+         // Games 2 and 3: the stat's own button opens its talents.
+         if (s._buttonStat && s._buttonStat.visible && Talents.ENABLED)
+            c.activate = function():void
+            {
+               s._buttonStat.press();
+            };
          return c;
+      }
+
+      /** A stat's talents: which stat, the talent and its ranks, then Close. */
+      private function talentPage(t:GuiPgTalents, stats:GuiCharacterStats):Group
+      {
+         var g:Group = new Group();
+         for (var i:int = 0; i < t.numChildren; i++)
+         {
+            var b:GuiStatButton = t.getChildAt(i) as GuiStatButton;
+            if (b && b.statType && b.visible)
+               g.add(statTab(b));
+         }
+         var talent:Control = new Control(TALENT, function():String
+         {
+            return Loc.list([field(t, "text_name"), shownField(t, "text$talent_locked"), shownField(t, "text_item")]);
+         });
+         talent.role = Role.SLIDER;
+         talent.value = function():String
+         {
+            var chits:GuiChitsGroup = t.getChildByName("chits") as GuiChitsGroup;
+            return chits && chits.visible ? Loc.t("details.talent_of", {number: chits.activeChitIndex + 1, count: chits.numVisibleChits}) : null;
+         };
+         talent.tooltip = function():String
+         {
+            return field(t, "text_desc");
+         };
+         talent.adjust = function(step:int):void
+         {
+            var b:ButtonWithIndex = step < 0 ? t._button_left : t._button_right;
+            if (b && b.visible && b.enabled)
+               b.press();
+         };
+         talent.adjusted = function():String
+         {
+            return Loc.list([field(t, "text_name"), shownField(t, "text$talent_locked"), field(t, "text_desc")]);
+         };
+         g.add(talent);
+         var ranks:Control = new Control(RANKS, function():String
+         {
+            return Loc.list([Loc.t("details.ranks"), Loc.t("details.points", {count: t._pointsAvailable})]);
+         });
+         // "Rank 1: 20% to resist 1 armor damage", one line a rank.
+         ranks.tooltip = function():String
+         {
+            var tf:TextField = t.getChildByName("text_ranks") as TextField;
+            return tf && tf.visible ? Loc.list(tf.text.split(/[\r\n]+/).map(function(line:String, ... rest):String
+            {
+               return Text.clean(line);
+            })) : null;
+         };
+         ranks.role = Role.SLIDER;
+         ranks.value = function():String
+         {
+            var n:DisplayObjectContainer = t.getChildByName("numbers") as DisplayObjectContainer;
+            return n && n.visible ? Loc.t("details.of", {value: field(n, "numerator"), max: field(n, "denominator").replace("/", "")}) : null;
+         };
+         var refused:String;
+         ranks.adjust = function(step:int):void
+         {
+            var b:ButtonWithIndex = step < 0 ? t._button_minus : t._button_plus;
+            refused = null;
+            if (b && b.visible && b.enabled)
+               b.press();
+            else
+               refused = step < 0 ? Loc.t("details.no_less") : Loc.t("details.no_more");
+         };
+         ranks.adjusted = function():String
+         {
+            return refused || ranks.value();
+         };
+         g.add(ranks);
+         if (stats.confirm_button.visible)
+            g.add(Control.fromButton(stats.confirm_button, function():String
+            {
+               return Loc.game("confirm");
+            }));
+         if (stats.cancel_button.visible)
+            g.add(Control.fromButton(stats.cancel_button, function():String
+            {
+               return Loc.game("cancel");
+            }));
+         g.add(Control.fromButton(t._button$close, function():String
+         {
+            return Loc.game("close");
+         }));
+         return g;
+      }
+
+      /** The titles, one at a time, the rank to buy, and Continue. */
+      private function titlePage(tt:GuiHeroicTitles):Group
+      {
+         var g:Group = new Group();
+         var title:Control = new Control(TITLE, function():String
+         {
+            return field(tt, "titleText");
+         });
+         title.role = Role.SLIDER;
+         title.value = function():String
+         {
+            var chits:GuiChitsGroup = tt.getChildByName("titlesChits") as GuiChitsGroup;
+            return chits && chits.numVisibleChits > 1 ? Loc.t("details.of", {value: chits.activeChitIndex + 1, max: chits.numVisibleChits}) : null;
+         };
+         title.tooltip = function():String
+         {
+            return field(tt, "text_desc");
+         };
+         title.adjust = function(step:int):void
+         {
+            var b:ButtonWithIndex = step < 0 ? tt._button_left : tt._button_right;
+            if (b && b.visible)
+               b.press();
+         };
+         title.adjusted = function():String
+         {
+            return Loc.list([title.label(), title.tooltip()]);
+         };
+         g.add(title);
+         var rc:GuiTitleRankChanger = tt._rankChanger;
+         var rank:Control = new Control(TITLE_RANK, function():String
+         {
+            return Loc.game("rank");
+         });
+         rank.role = Role.SLIDER;
+         rank.value = function():String
+         {
+            return Loc.list([Loc.t("details.of", {value: field(rc, "curRank"), max: field(rc, "maxRank").replace("/", "")}), cost(tt)]);
+         };
+         // "Rank 1: +1 Strength", one line a rank.
+         rank.tooltip = function():String
+         {
+            var tf:TextField = tt.getChildByName("text_ranks") as TextField;
+            return tf ? Loc.list(tf.text.split(/[\r\n]+/).map(function(line:String, ... rest):String
+            {
+               return Text.clean(line);
+            })) : null;
+         };
+         var refused:String;
+         rank.adjust = function(step:int):void
+         {
+            var b:ButtonWithIndex = step < 0 ? rc.rankDownButton : rc.rankUpButton;
+            refused = null;
+            if (b && b.visible && b.enabled)
+               b.press();
+            else
+               refused = step < 0 ? Loc.t("details.no_less") : Loc.t("details.no_more");
+         };
+         rank.adjusted = function():String
+         {
+            return refused || rank.value();
+         };
+         g.add(rank);
+         if (tt._button$continue.visible)
+            g.add(Control.fromButton(tt._button$continue, function():String
+            {
+               return Loc.game("continue");
+            }));
+         return g;
+      }
+
+      /** "Cost: 50 renown", or what's short, when a rank is being bought. */
+      private static function cost(tt:GuiHeroicTitles):String
+      {
+         var frame:DisplayObjectContainer = tt.getChildByName("renownCostFrame") as DisplayObjectContainer;
+         if (!frame || !frame.visible)
+            return null;
+         var ok:TextField = frame.getChildByName("renownCost") as TextField;
+         var fail:TextField = frame.getChildByName("renownCostFail") as TextField;
+         if (fail && fail.visible)
+            return Loc.t("details.title_cost_short", {count: Text.clean(fail.text)});
+         return ok && ok.visible ? Loc.t("details.title_cost", {count: Text.clean(ok.text)}) : null;
+      }
+
+      private function tutorialPage(tut:GuiHeroicTitleTutorial):Group
+      {
+         var g:Group = new Group();
+         var lines:Array = [];
+         for each (var tf:TextField in UiScan.texts(tut))
+            // Its heading is the screen's title.
+            if (tf.visible && !(tf.parent is ButtonWithIndex) && Text.clean(tf.text) && Text.clean(tf.text) != title)
+               lines.push(Text.clean(tf.text));
+         g.add(Control.text(TITLE_TUTORIAL, function():String
+         {
+            return Loc.list(lines);
+         }));
+         for each (var b:IGuiGpNavButton in UiScan.buttonsIn(tut))
+            g.add(Control.fromButton(b));
+         return g;
+      }
+
+      /** A stat to see the talents of, chosen like a tab. */
+      private static function statTab(b:GuiStatButton):Control
+      {
+         var c:Control = Control.fromButton(b, function():String
+         {
+            return statName(b.statType);
+         });
+         c.role = Role.RADIO;
+         c.value = null;
+         c.selected = function():Boolean
+         {
+            return !b.toggled;
+         };
+         return c;
+      }
+
+      private static function shownField(c:DisplayObjectContainer, name:String):String
+      {
+         var tf:TextField = c.getChildByName(name) as TextField;
+         return tf && tf.visible ? Text.clean(tf.text) : null;
       }
 
       /** "7 of 12" from the display's numerator and denominator. */
@@ -420,6 +729,18 @@ package bsa.screens
          if (picking)
          {
             donePicking();
+            return true;
+         }
+         var t:GuiPgTalents = talents;
+         if (t)
+         {
+            t._button$close.press();
+            return true;
+         }
+         var tt:GuiHeroicTitles = titles;
+         if (tt)
+         {
+            tt.buttonCancelPressed(null);
             return true;
          }
          var p:GuiProvingGrounds = HeroesScreen.pg;

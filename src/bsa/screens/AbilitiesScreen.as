@@ -13,6 +13,7 @@ package bsa.screens
    import engine.core.locale.LocaleCategory;
    import engine.entity.def.IEntityDef;
    import flash.display.Stage;
+   import game.gui.ButtonWithIndex;
    import game.gui.GuiPgAbilityPopup;
    import game.gui.pages.GuiProvingGrounds;
 
@@ -23,6 +24,8 @@ package bsa.screens
     */
    public class AbilitiesScreen extends Screen
    {
+      private static const CHOICE:Object = {};
+
       public function AbilitiesScreen(stage:Stage)
       {
          super(stage);
@@ -72,9 +75,40 @@ package bsa.screens
          if (!a)
             return groups;
          var g:Group = new Group();
+         CONFIG::saga3
+         {
+            // Game 3: choosing a new ability, one of several, then Confirm.
+            if (a._abilitySelectControl.visible)
+            {
+               g.add(choice(a));
+               g.add(Control.fromButton(a._button$confirm, function():String
+               {
+                  return Loc.game("confirm");
+               }));
+               g.add(Control.fromButton(a._button$cancel, function():String
+               {
+                  return Loc.game("cancel");
+               }));
+               groups.push(g);
+               return groups;
+            }
+         }
          var abl:BattleAbilityDef;
          for each (abl in a.actives)
             g.add(ability(a, abl, true));
+         CONFIG::saga3
+         {
+            // The empty slot after the actives opens the choice.
+            if (a.entity.selectAdditionalAbility)
+            {
+               var slot:ButtonWithIndex = a.getChildByName("button_abl" + a.actives.length) as ButtonWithIndex;
+               if (slot)
+                  g.add(Control.fromButton(slot, function():String
+                  {
+                     return Loc.t("abilities.choose");
+                  }));
+            }
+         }
          for each (abl in a.passives)
             g.add(ability(a, abl, false));
          g.add(Control.close(a._buttonClose));
@@ -108,13 +142,57 @@ package bsa.screens
          return c;
       }
 
+      CONFIG::saga3
+      private function choice(a:GuiPgAbilityPopup):Control
+      {
+         var c:Control = new Control(CHOICE, function():String
+         {
+            var abl:BattleAbilityDef = chosen(a);
+            return abl ? Text.plain(abl.name) : "";
+         });
+         c.role = Role.SLIDER;
+         c.value = function():String
+         {
+            return Loc.t("details.of", {value: a._abilitySelectControl.index + 1, max: a.abilitiesToSelect.length});
+         };
+         c.tooltip = function():String
+         {
+            var abl:BattleAbilityDef = chosen(a);
+            return abl ? Loc.list([text(abl, "_pg_ranks"), text(abl, "_pg_desc")]) : null;
+         };
+         c.adjust = function(step:int):void
+         {
+            var b:ButtonWithIndex = step < 0 ? a._abilitySelectControl.leftBtn : a._abilitySelectControl.rightBtn;
+            if (b && b.visible)
+               b.press();
+         };
+         c.adjusted = function():String
+         {
+            return Loc.list([c.label(), c.value(), c.tooltip()]);
+         };
+         return c;
+      }
+
+      CONFIG::saga3
+      private static function chosen(a:GuiPgAbilityPopup):BattleAbilityDef
+      {
+         var i:int = a._abilitySelectControl.index;
+         return i >= 0 && i < a.abilitiesToSelect.length ? a.abilitiesToSelect[i] : null;
+      }
+
+      /** The ability's text; its ranks, one a line in the game, are read as a list. */
       private static function text(abl:BattleAbilityDef, suffix:String):String
       {
          var l:Locale = Game.locale;
          if (!l)
             return "";
          var s:String = l.translate(LocaleCategory.ABILITY, abl.id + suffix, true);
-         return s ? Text.plain(abl.makeSubstitutions(s, Game.config.logger)) : "";
+         if (!s)
+            return "";
+         return Loc.list(abl.makeSubstitutions(s, Game.config.logger).split(/\n\s*\n/).map(function(line:String, ... rest):String
+         {
+            return Text.plain(line);
+         }));
       }
 
       override public function back():Boolean

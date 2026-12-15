@@ -1,21 +1,8 @@
-package bsa.story
+package bsa.content
 {
-   /**
-    * When each scene description is said. The text is in the string table
-    * as "cine.<key>"; times are milliseconds.
-    *
-    * Videos: lines at times on the video's own clock.
-    *
-    * Scenes: a beat starts when an action of the given type (and id) starts
-    * in the given happening, optionally only in a scene whose url contains
-    * scene. Its lines are timed from that moment; a line with "when" is
-    * said only if every saga variable named there has that value. Lines due
-    * together are said as one. A beat with "once" is said once per launch.
-    * Timed lines still waiting when the scene changes are dropped.
-    */
-   public class Cues
+   /** The Banner Saga 1's content: see Content for what each list means. */
+   public class Saga1
    {
-      /** Keyed by a piece of the video's file name. */
       public static const VIDEOS:Object = {
          tutorial_intro_video1: [
             [300, "video1_logo"],
@@ -40,17 +27,6 @@ package bsa.story
          ]
       };
 
-      /**
-       * Travel scenes, keyed by the scene file's name: [distance along the
-       * road, key, and either "region" for a line about a whole stretch, or
-       * for a landmark the stop it leads to]. Distances are the game's road
-       * locations (close_* stops, depart_* where the road resumes after
-       * one). Landmarks come a little before their stop, as they come into
-       * view, and arriving anywhere before the stop says them again. A
-       * stretch starts between a stop and where the road resumes after it,
-       * so coming back from the town or camp says the new stretch. A line
-       * with neither (weather) is only said in passing. See Road.
-       */
       public static const ROADS:Object = {
          // Chapters 1 and 3: Hakon, from Strand to Ridgehorn, left to right.
          wld_ridgehorn: [
@@ -195,5 +171,14 @@ package bsa.story
             [74000, "credits_forest"]
          ]}
       ];
+
+      public static const AUTO:Array = ["stg_snake"];
+
+      public static const SHARED:Array = ["cmp_forest", "cmp_snow", "map_camp", "vlg_part1_a", "vlg_part2_a", "vlg_snow", "cls_godstone",
+         "btl_forest_village", "btl_forest_wilderness", "btl_snow_wilderness", "btl_interior", "btl_training"];
+
+      public static const BATTLE_INTROS:Object = {btl_vedrfell: "vedrfell_dredge"};
+
+      public static const PORTRAITS:Object = {iver_armloss: "iver_shield"};
    }
 }

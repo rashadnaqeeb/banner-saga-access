@@ -4,6 +4,7 @@ package bsa.loc
    import bsa.core.Log;
    import bsa.core.Text;
    import engine.core.locale.Locale;
+   import engine.core.locale.LocaleCategory;
    import flash.filesystem.File;
    import flash.filesystem.FileMode;
    import flash.filesystem.FileStream;
@@ -14,7 +15,9 @@ package bsa.loc
     *
     * Two sources:
     *   t(key)      the mod's own strings: bsa/locale/<lang>/ui.json in the game
-    *               (assets/locale in the repo), a flat {"key": "text with {vars}"}.
+    *               (assets/locale in the repo), a flat {"key": "text with {vars}"},
+    *               plus the running game's own table, saga<n>.json beside it
+    *               (what its places, scenes and people look like).
     *               English (en) is the complete set and the fallback for any
     *               key a translation lacks.
     *   game(token) the game's own GUI strings, already translated into every
@@ -68,6 +71,40 @@ package bsa.loc
       public static function has(key:String):Boolean
       {
          return (table && table[key] !== undefined) || fallback[key] !== undefined;
+      }
+
+      /** The keys of the mod's English strings that start with prefix, without it. */
+      public static function keys(prefix:String):Array
+      {
+         var out:Array = [];
+         for (var k:String in fallback)
+            if (k.indexOf(prefix) == 0)
+               out.push(k.substr(prefix.length));
+         return out;
+      }
+
+      /**
+       * A name from the game, with a raw token ("{ENTITY:juno_survival}"),
+       * which the later games show where a string is missing, replaced by
+       * the nearest string there is: the id, as a class and as an entity, then the id
+       * without its last part ("juno", Juno's class).
+       */
+      public static function entity(name:String):String
+      {
+         var raw:Array = name ? name.match(/^\{\w+:(\w+)\}$/) : null;
+         var l:Locale = Game.locale;
+         if (!raw || !l)
+            return name;
+         var id:String = raw[1];
+         while (id)
+         {
+            var own:String = l.translate(LocaleCategory.ENTITY, id, true) || l.translate(LocaleCategory.ENTITY, "ent_" + id, true);
+            if (own)
+               return own;
+            var cut:int = id.lastIndexOf("_");
+            id = cut > 0 ? id.substr(0, cut) : null;
+         }
+         return name;
       }
 
       /** A mod string, with {name} placeholders filled from vars. */
@@ -145,9 +182,23 @@ package bsa.loc
          });
       }
 
+      /** The language's mod strings and this game's, as one table, or null when it has neither. */
       private static function load(lang:String):Object
       {
-         var file:File = File.applicationDirectory.resolvePath("bsa/locale/" + lang + "/ui.json");
+         var ui:Object = loadFile(lang, "ui");
+         var saga:Object = loadFile(lang, "saga" + Game.SAGA);
+         if (!saga)
+            return ui;
+         if (!ui)
+            return saga;
+         for (var k:String in saga)
+            ui[k] = saga[k];
+         return ui;
+      }
+
+      private static function loadFile(lang:String, name:String):Object
+      {
+         var file:File = File.applicationDirectory.resolvePath("bsa/locale/" + lang + "/" + name + ".json");
          if (!file.exists)
             return null;
          try

@@ -2,19 +2,25 @@
 
 Commit directly to `main`; no branches.
 
-Screen-reader accessibility mod for **The Banner Saga** (Stoic, Steam app 237990).
-Target platforms: macOS and Windows (the game is the same Adobe AIR build on both).
+Screen-reader accessibility mod for **The Banner Saga 1, 2 and 3** (Stoic, Steam
+apps 237990, 281640, 485460). One source tree builds a mod for each game.
+Target platforms: macOS and Windows (each game is the same Adobe AIR build on both).
 
 ## Game facts
 - **Engine**: Stoic's own engine, **ActionScript 3 on Adobe AIR** (captive runtime,
-  AIR namespace 29). All game code is one SWF: `app.game-saga1.air.swf`.
+  AIR namespace 29). All of a game's code is one SWF: `app.game-saga1.air.swf`
+  (`saga2`, `saga3`). The three share most of the engine; games 2 and 3 add
+  wave battles, talents, heroic titles and Survival Mode (their classes are in
+  game 1's code too, unused), and game 3 adds the Eternal Arena, the Valka
+  Spear, ability choices and respec.
 - **macOS install**: `~/Library/Application Support/Steam/steamapps/common/tbs/The Banner Saga.app/Contents/Resources`
-  (the AIR application directory). Loose data in `tbs/assets` (zlib-compressed AMF3
+  (the AIR application directory; `tbs2/The Banner Saga 2.app`,
+  `tbs3/The Banner Saga 3.app`). Loose data in `tbs/assets` (zlib-compressed AMF3
   `.json.z` files, PNGs, FMOD banks). `ZenoSaga1.app` next to it is Stoic's editor.
 - **Windows install**: not verified (the game isn't installed in the VM).
-  `build.py` looks for `steamapps\common\tbs` (the Mac's folder name; Steam
-  usually keeps one) and `The Banner Saga` in every Steam library
-  `libraryfolders.vdf` lists. Set `BSA_GAME_DIR` if detection fails.
+  `build.py` looks for `steamapps\common\tbs` (`tbs2`, `tbs3`: the Mac's folder
+  names; Steam usually keeps one) and the store names in every Steam library
+  `libraryfolders.vdf` lists. Set `BSA_GAME_DIR_1` (2, 3) if detection fails.
 - **No signature check**: a modified SWF launches fine.
 - **NativeProcess works** (`extendedDesktop` profile), which is how speech gets out.
 - Main class `GameMainDesktop` → `GameApplicationDesktopAir` → `GuiApplication`;
@@ -26,10 +32,11 @@ Target platforms: macOS and Windows (the game is the same Adobe AIR build on bot
 
 ## Decompiled reference (gitignored, never commit it)
 `tbs-decompiled/`:
-- `game-saga1/scripts/` — FFDec export of the whole game (~3100 classes, clean).
-- `stubs/` + `game-stubs.swc` — compile-only stubs the mod builds against.
+- `game-saga1/scripts/` (`game-saga2`, `game-saga3`) — FFDec export of each game
+  (~3100 classes, clean).
+- `stubs1/` + `game-stubs1.swc` (2, 3) — compile-only stubs the mod builds against.
 - `original/` — pristine copies of the SWF and `application.xml` from first contact.
-Regenerate with `python3 -I scripts/build.py stubs` after a game update.
+Regenerate with `python3 -I scripts/build.py stubs [games]` after a game update.
 
 ## Architecture
 1. **Boot hook** (`hooks/boot_members.as`): the only code compiled into the game
@@ -72,30 +79,51 @@ the mod runs against the real classes.
 
 ## Build & deploy
 ```
-python3 -I scripts/build.py install   # check strings, compile, copy mod + string tables into the game
-python3 -I scripts/build.py deploy    # install + patch game SWF + speech helper
-python3 -I scripts/build.py speech    # build the helpers: build/speech/macos, build/speech/windows
-python3 -I scripts/build.py restore   # put the original game SWF back
+python3 -I scripts/build.py mod [games]       # check strings, compile src/ once per game
+python3 -I scripts/build.py install [games]   # mod + copy it and the string tables into the games
+python3 -I scripts/build.py deploy [games]    # install + patch game SWF + speech helper
+python3 -I scripts/build.py speech            # build the helpers: build/speech/macos, build/speech/windows
+python3 -I scripts/build.py restore [games]   # put the original game SWFs back
 ```
+Games are 1, 2 and 3; without any, every installed game (`mod`: every game
+with stubs). The same source compiles against each game's own stubs with
+`CONFIG::SAGA` set to its number and `CONFIG::saga1` to `CONFIG::saga3` for
+conditional blocks: anything only one game's API has goes in a
+`CONFIG::saga3 { }` block, and `Game.SAGA` tells the games apart at run
+time. Always build all three (`mod`) before committing: an API one game
+lacks only fails that game's compile.
 Mod-only changes: `build.py install`, then Ctrl+Shift+R in game (or
 `devcmd.py reload`); no restart. Every build runs `scripts/check_loc.py`
 first and fails on string problems (see Localization). Deploy backs up the
-original SWF as `app.game-saga1.air.swf.bsa-original` and detects a Steam
+original SWF as `app.game-saga<n>.air.swf.bsa-original` and detects a Steam
 update replacing it. In the game the mod lives in `<appdir>/bsa/`:
-`BannerSagaAccess.swf`, the speech helper and Prism, and `locale/<lang>/ui.json`.
+`BannerSagaAccess.swf`, the speech helper and Prism, and
+`locale/<lang>/ui.json` plus that game's `saga<n>.json`.
 
 ## Testing without the keyboard
-Always start test runs with `python3 -I scripts/devcmd.py launch` (macOS, Steam
-running): the game opens in a window with its sound off (its own `sound=false`
+Always start test runs with `python3 -I scripts/devcmd.py launch [game]` (macOS, Steam
+running; the game defaults to 1, and every later command goes to the game
+the launch started): the game opens in a window with its sound off (its own `sound=false`
 argument) and the mod's speech goes only to the log (`DevMute`, also across mod
 reloads). Dev runs must never reach the user's ears or screen reader. The
 game's `saga_start=<happening>` argument changes where New Game starts
 (`3_vedrfell` reaches a checkpoint save after one conversation; `bk_tutorial_ludin`,
 `bk_tutorial_rook` and `bk_battle` go to battles); pass it on as
-`devcmd.py launch saga_start=bk_battle`. New games leave test saves: delete them
+`devcmd.py launch saga_start=bk_battle`. The argument only takes effect when
+New Game is pressed. Games 2 and 3 have a `bk_<chapter>_<event>` bookmark at
+most story beats (`story.py flow <game> bk_` lists them with what they run;
+`bk_battle_wave` in game 3 is a wave battle, `bk_20_shatter_death` reaches
+the Arberrang tally). New games leave test saves: delete them
 in the game's profile picker (New Game, then Delete on the profile, then Yes).
-Removing the folders under `save/saga1/` isn't enough: the game restores them
-from its cloud saves on the next launch.
+Removing the folders under `save/saga<n>/` isn't enough: the game restores them
+from its cloud saves on the next launch. Survival (`save/saga<n>s/`) and the
+Eternal Arena (`saga3e`) keep their own profiles. Scores go to the
+player's Steam leaderboards when a Survival run ends
+(`Action_SurvivalComputeScore`) and when an Eternal Arena challenge battle is
+won (`SagaEternalArena.uploadLeaderboardScore`). The game suppresses them
+once a dev command like `win` has run (the log says "uploadLeaderboardScore
+suppressed"), but don't count on it: avoid ending a Survival run or winning a
+challenge battle in a test.
 Always end a test run with `devcmd.py quit`, never by killing the game: the
 game saves its options with the launch's sound off and windowed size, and quit
 puts the player's copy back. launch refuses while the game is running (it's
@@ -113,7 +141,8 @@ python3 -I scripts/devcmd.py next next press "wait 1500" dump
 Commands: `next`, `prev`, `tab`, `shifttab`, `home`, `end`, `left`, `right`,
 `press`, `space`, `delete`, `escape`, `where`, `dump` (buttons and text on screen),
 `tree` (display list, 4 levels), `reload`, the battle actions in `Action`
-(`endturn`, `ground`, ...), `win` (kills every enemy), `party <hero ids>`, `key <name>` (a real key event
+(`endturn`, `ground`, ...), `win` (kills every enemy; in a wave battle, the
+wave), `kill` (one enemy), `rank <hero id> <n>`, `party <hero ids>`, `key <name>` (a real key event
 inside the game through the mod's and the game's handlers, e.g. `key escape`), `hold <name>` (the same, repeating),
 `wait <ms>`. It prints the new
 `bsa.log` lines, including every spoken line (`say:`). Commands queued after
@@ -128,6 +157,9 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   `Settings` (the player's mod settings, in `bsa_settings.json` next to
   `bsa.log`).
 - `bsa/loc/Loc`: every spoken string (see Localization).
+- `bsa/content/`: what the mod knows about each game's story: `Content`
+  (the running game's lists) over `Saga1`, `Saga2` and `Saga3` (videos,
+  roads, in-engine scenes, unique and shared places).
 - `bsa/input/`: `Action` (navigation action ids, also the dev command
   names) and `Keymap` (which key is which action; the only place keys live).
 - `bsa/ui/`: the navigation framework: `Control`, `Role`, `Group`,
@@ -184,7 +216,11 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   `LoadingScreen`, `FlashScreen` (story slides, chapter titles), `BattleScreen`,
   `BattleAttackScreen`, `BattleUnitScreen`, `BattleResultScreen`,
   `BattleEndScreen` (the quiet gap before results), `TutorialScreen`, plus
-  Difficulty via `PanelScreen`.
+  Difficulty via `PanelScreen`. Games 2 and 3: `NewGameScreen` (import a
+  save, pick the hero), `SurvivalStartScreen`, `SurvivalWinScreen` (the run's
+  scores), `LeaderboardsScreen` (Survival's and the Eternal Arena's),
+  `TallyScreen` (game 3's darkness tally: lines are spoken once their count
+  stops changing), `ArenaStartScreen` and `ArenaSetupScreen` (game 3).
 - Story: `ConvoScreen` (full conversations and travel pop-ups, both a
   `GuiConvoBase`), `SceneScreen` (towns, camps, travel: the landscape's
   clickables, `talkie_<id>` Talk icons, the travel bar), `MapScreen` and
@@ -216,8 +252,8 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   marker is `Saga.getMapSplinePoint` on the caravan's map spline, plus the
   spline layer's offset, the same space as the locations' rects plus their
   layer's offset.
-- Scene descriptions (`bsa.story`): `Cues` says when each `cine.<key>` string
-  is said. Videos are timed on the subtitle sequence's clock
+- Scene descriptions (`bsa.story`): the game's `bsa.content` class says when
+  each `cine.<key>` string is said. Videos are timed on the subtitle sequence's clock
   (`config.ccs.subtitle.sequence.elapsed`, from playback start; `VideoScreen`).
   In-engine scenes are timed from an action starting in a happening:
   `CineLog` stands in for `Saga.slog`, which every action reports its start
@@ -253,7 +289,7 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   scene layers (`landscape.layers[].layerSprites`: bmp at offset, scale);
   `click_*` art is a highlight mask, and layers a scene's setup happening
   turns off (`ENABLE_LAYER` with prereqs) aren't there on arrival.
-- Travel scenes (`bsa.story.Road`, `Cues.ROADS`): lines are tied to distance
+- Travel scenes (`bsa.story.Road`, `Content.ROADS`): lines are tied to distance
   along the road (`saga.travelLocator.travel_position`), not time. Passed
   lines are said once per game loaded; nothing while another screen covers
   the road. Arriving mid-road (a load, leaving camp or a town) says where
@@ -267,8 +303,15 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   second point (the first and last only shape the curve). A view at a
   position puts the camera on that point and shifts each layer by
   `x * (1 - speed)` for parallax.
+- Some places change look as the story goes: `Scenery.text` picks a variant
+  key by saga variable (game 2's camp darkens with `map_s2`; game 3's late
+  chapters by `curr_chapter`).
 - The promote banner's plus button only folds it away; promoting is
-  `GuiPromoteBanner.doPress(false)`.
+  `GuiPromoteBanner.doPress(false)` (the respec banner the same).
+- Talents (games 2 and 3) are `GuiCharacterStats._guiTalents`, opened by a
+  stat's `_buttonStat`; heroic titles are `GuiHeroicTitles` with a one-time
+  `GuiHeroicTitleTutorial`. Survival's recruit and funeral buttons are on
+  `GuiPgDetails`; `IEntityDef.isSurvivalRecruitable` and `isSurvivalDead`.
 - Party edits go through `GuiRoster.addPartyCharacter` (append with `null`,
   swap with a member) and `removePartyCharacter`, which show the game's
   dialogs; the class limit is `entityClass.getPartyTagLimit` per
@@ -287,6 +330,16 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   wait for that too): hits are counted from strength and armor
   `StatEvent.BASE_CHANGE` (damage lowers `base`), responses and deflections
   are counted, and units keep their pre-chain state until it closes.
+- Waves (games 2 and 3): `Battle.waves` (`BattleWaves`); between waves the
+  fsm passes through `BattleStateWave_*` and `BattleStateWaveRedeploy_*`
+  states, which `Battle.running` counts as battle so no results screen is
+  announced. The next wave's side comes from its deployment area
+  (`previewNextWave().bucket.deploymentId`). Fight and Flee are the
+  `IBattleStateWaveRedeploy_Prepare` state's; swaps go through
+  `bhpRedeployHelper`.
+- Timed turns (Survival): `BaseBattleState.timeoutMs` and `timeoutRemainingMs`.
+- The Valka Spear (game 3) is the horn's slot: `artifactHelper is
+  ValkaSpearHelper`, ability `abl_valka_spear`.
 - `BattleAbility.getStatChange` is a trial run that sets `board.fake`; only call
   it when `Battle.canAct`, and ignore everything seen while `fake` is set.
 - Screens can take keys first (`action`, `perform`), move focus
@@ -297,7 +350,11 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
 ## Localization (hard rule)
 **No English in the code.** Everything the mod speaks comes from `bsa.loc.Loc`:
 - `Loc.t(key, vars)`: the mod's own strings, `assets/locale/<lang>/ui.json`,
-  a flat `{"key": "text with {vars}"}`. `en` is the complete set and the
+  a flat `{"key": "text with {vars}"}`, merged with the running game's
+  `saga<n>.json` (its scene, place, battlefield, portrait and video
+  descriptions). A key only some games' tables have can't be written
+  literally (check_loc wants a literal key in ui.json or every game's table):
+  build it (`"place." + id + "_s2"`). `en` is the complete set and the
   fallback for anything a translation lacks; a translation is just another
   folder (the game's locale ids: `en de es fr it pl pt-br ru cs ko jp zh`).
 - `Loc.game(token)`: the game's own GUI strings, already translated into all
@@ -318,6 +375,16 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
 `en`, an unused key, a translation key `en` lacks, a string literal that looks
 like words, and literal text in a spoken position (`Speech.say("...")`,
 `new Group("...")`, `cond ? "on" : "off"`).
+
+### Writing descriptions
+- Know where in the story a description comes first: `scripts/story.py`
+  (`flow`, `convo`, `part`) reads the happenings and conversations, and
+  `scripts/assets.py` renders scenes, road views and portraits
+  (`scripts/clips.py` decodes `.clips`). A character named in a description
+  is described briefly the first time they appear in the story, by name
+  after that.
+- Each game's descriptions are in its own `saga<n>.json`; its content class
+  names the scene keys, which check_loc checks exist.
 
 ### Conventions
 - Never expose the game's paging (prev/next page buttons, chit pagers): list
@@ -361,7 +428,7 @@ like words, and literal text in a spoken position (`Speech.say("...")`,
   else the last visible layer with buttons (`UiScan.activeLayer`).
 
 ## Running the game (macOS)
-- Launch: `open steam://rungameid/237990` (Steam must be running).
+- Launch: `open steam://rungameid/237990` (281640, 485460; Steam must be running).
 - Quitting: the game cancels every quit request (Cmd+Q, SIGTERM, its own Quit
   button) and calls `NativeApplication.exit` itself 0.5 s later
   (`GameEntryDesktopAir.exitingHandler`), so AppleScript `quit` reports "User
@@ -371,7 +438,8 @@ like words, and literal text in a spoken position (`Speech.say("...")`,
 
 ## Logs
 - Mod: `~/Library/Application Support/TheBannerSaga/Local Store/bsa.log`
-  (`[boot]` lines from the hook, `[info]`/`[error]` from the mod).
+  (`TheBannerSaga2`, `TheBannerSaga3`; `[boot]` lines from the hook,
+  `[info]`/`[error]` from the mod).
 - Game: `.../Local Store/gamelog/A-0.log.txt` (rotates to A-1 ...).
 - Launcher stdout: `~/Library/Application Support/TheBannerSaga/launcher.log`.
 - Windows equivalents: `%APPDATA%\TheBannerSaga\Local Store\` (unverified).

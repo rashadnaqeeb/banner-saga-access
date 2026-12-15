@@ -1,5 +1,6 @@
 package bsa.screens
 {
+   import flash.display.DisplayObject;
    import bsa.battle.Battle;
    import bsa.core.Game;
    import bsa.core.Speech;
@@ -94,6 +95,11 @@ package bsa.screens
          if (!g || !g.finished || g == ready || !isActive())
             return;
          ready = g;
+         if (Game.eternalArena)
+         {
+            Speech.say(Loc.list(tally(g)), true);
+            return;
+         }
          if (focused == "result_all" || focused == "result_continue")
             focusRequest = "result_continue";
          else
@@ -111,12 +117,18 @@ package bsa.screens
          var g:GuiMatchResolution = gui;
          if (g)
          {
-            var lines:Array = summary(g);
-            group.add(text("result_all", Loc.list(lines)));
+            group.add(Control.text("result_all", function():String
+            {
+               return gui ? Loc.list(summary(gui)) : "";
+            }));
             for each (var b:IGuiGpNavButton in UiScan.buttonsIn(g))
             {
+               // The found item's icon; the item is already in the summary.
+               var shape:DisplayObject = b as DisplayObject;
+               if (shape && shape.parent && shape.parent.name == "items")
+                  continue;
                var c:Control = Control.fromButton(b);
-               if (b == g._button$continue)
+               if (b == g._button$continue || shape && (shape.name == "button_survival$continue" || shape.name == "button_survival$mr_gameover_cap"))
                   c.id = "result_continue";
                group.add(c);
             }
@@ -139,6 +151,8 @@ package bsa.screens
          var out:Array = [];
          for each (var tf:TextField in fields(g))
             out.push(Text.clean(tf.text));
+         if (Game.eternalArena)
+            return out.concat(tally(g));
          var r:BattleRewardData = g.battleRewardData;
          if (r && r.total_renown)
             out.push(Loc.t("result.renown", {count: r.total_renown}));
@@ -158,6 +172,24 @@ package bsa.screens
          if (g._guiWarOutcome && g._guiWarOutcome.visible)
             for each (tf in UiScan.texts(g._guiWarOutcome))
                out.push(Text.clean(tf.text));
+         return out;
+      }
+
+      /** The arena's score instead of renown: "Total Score: 42,730", then what made it. Filled in as the screen settles. */
+      private static function tally(g:GuiMatchResolution):Array
+      {
+         var out:Array = [];
+         var holder:DisplayObjectContainer = g.getChildByName("ea_tally") as DisplayObjectContainer;
+         if (!holder || !holder.visible)
+            return out;
+         for (var i:int = 0; i < holder.numChildren; i++)
+         {
+            var row:DisplayObjectContainer = holder.getChildAt(i) as DisplayObjectContainer;
+            var label:TextField = row && row.visible ? row.getChildByName("text") as TextField : null;
+            var score:TextField = row ? row.getChildByName("score") as TextField : null;
+            if (label && score && label.text)
+               out.push(Text.clean(label.text + " " + score.text));
+         }
          return out;
       }
 

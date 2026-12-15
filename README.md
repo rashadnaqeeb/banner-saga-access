@@ -1,13 +1,16 @@
 # Banner Saga Access
 
-A screen-reader accessibility mod for The Banner Saga, for blind and visually
-impaired players, on macOS and Windows.
+A screen-reader accessibility mod for The Banner Saga 1, 2 and 3, for blind
+and visually impaired players, on macOS and Windows.
 
-Status: early development. The mod loads into the game and speaks through your
-screen reader (or the system voice) via Prism. The menus, saves, dialogs,
-battles, conversations, travel, camps and towns, the map, the market and the
-Heroes tent are playable; war battles and the end-of-chapter screens aren't
-done yet.
+Status: early development. The mod loads into each game and speaks through
+your screen reader (or the system voice) via Prism. The menus, saves,
+dialogs, battles (war battles and the wave battles of the later games too),
+conversations, travel, camps and towns, the map, the market and the Heroes
+tent are playable in all three games, with descriptions of the scenes,
+battlefields and portraits. The later games' Survival Mode and the third
+game's Eternal Arena are covered as well. The videos of games 2 and 3 have
+no descriptions yet.
 
 ## Everywhere
 
@@ -35,6 +38,18 @@ between groups, Enter chooses, Escape goes back.
   where Left and Right on a stat spend or take back points, and Page Up and
   Page Down go to the previous or next hero.
 - In the market, Left and Right on Buy supplies change how many to buy.
+- In games 2 and 3, Enter on a stat in a hero's details opens its talents:
+  Left and Right on the talent choose one, and on Ranks spend or take back
+  points. The Heroic Title button opens the titles: Left and Right choose a
+  title and its rank, with what it costs in renown.
+- In the third game's Arberrang chapters, the tally of days the city holds
+  is read line by line as each count finishes.
+- Survival Mode: the hero list says who is still to be recruited and who has
+  fallen; a hero's details have Recruit Hero or Viking Funeral with the
+  renown. The options menu ends with the run's progress, reloads, deaths,
+  recruits and time, and each run in the profile picker has the same as its
+  description. Turns there have a time limit: it is said at the start of
+  each turn, with a warning at 10 seconds left.
 
 ## Battle keys
 
@@ -58,13 +73,20 @@ Anywhere in a battle:
 - Q: use an ability. Again: the next one. Minus and Equals change its rank once it's aimed.
 - W: set a waypoint.
 - E, twice: rest, end the turn, or start the battle.
-- H: blow the horn.
+- H: blow the horn, or in the third game throw the Valka Spear.
 - S: who could attack this tile or unit.
 - I: the unit's details.
 - T: the turn order.
 
 In the attack menu, Up and Down choose the attack, Left and Right its
 willpower, and Enter attacks.
+
+Wave battles (games 2 and 3) say the wave and the turns left at the top of
+the turn order and with each new turn. When a wave is beaten the actions are
+Fight and Flee (Flee asks twice). After Fight, the Roster group lists the
+heroes in reserve: Enter adds one to the party, or picks one to swap with the
+party member you press Enter on next; Delete takes a party member out. The
+turn order says where the next wave will come from.
 
 A large unit (a varl) moves with its north-west tile on the cursor, so it also
 covers the tiles east and south of it, unless the tile says otherwise.

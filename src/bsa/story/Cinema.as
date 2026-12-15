@@ -1,5 +1,6 @@
 package bsa.story
 {
+   import bsa.content.Content;
    import bsa.core.Game;
    import bsa.core.Log;
    import bsa.loc.Loc;
@@ -10,7 +11,7 @@ package bsa.story
    import flash.utils.getTimer;
 
    /**
-    * The story's in-engine scenes: describes them at their beats (Cues.SCENES).
+    * The story's in-engine scenes: describes them at their beats (Content.SCENES).
     * A beat's first lines are said as its action starts, so they come before
     * any speech bubble it shows (SceneScreen and Narrator read those). Sees
     * every action as it starts by standing in for the saga's action log
@@ -104,9 +105,9 @@ package bsa.story
          var happening:String = a.happening.def.id;
          var url:String = a.saga.sceneUrl;
          var seen:Object = started[a.happening];
-         for (var n:int = 0; n < Cues.SCENES.length; n++)
+         for (var n:int = 0; n < Content.SCENES.length; n++)
          {
-            var cue:Object = Cues.SCENES[n];
+            var cue:Object = Content.SCENES[n];
             if (cue.happening != happening || cue.action != type)
                continue;
             if (cue.id && cue.id != a.def.id)

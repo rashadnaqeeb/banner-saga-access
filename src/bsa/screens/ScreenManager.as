@@ -1,5 +1,6 @@
 package bsa.screens
 {
+   import bsa.content.Content;
    import bsa.core.Log;
    import bsa.core.Text;
    import bsa.loc.Loc;
@@ -10,6 +11,7 @@ package bsa.screens
    import bsa.story.Scenery;
    import flash.display.Stage;
    import game.gui.GuiSagaOptionsDifficulty;
+   import game.gui.pages.GuiSagaSurvivalLeaderboards;
 
    /**
     * Every screen the mod knows, and which one is showing: the first active
@@ -53,6 +55,17 @@ package bsa.screens
          register(new CreditsScreen(stage));
          register(new HeraldryScreen(stage));
          register(new SaveProfileScreen(stage));
+         register(new NewGameScreen(stage));
+         register(new SurvivalStartScreen(stage));
+         register(new SurvivalWinScreen(stage));
+         register(new TallyScreen(stage));
+         register(new LeaderboardsScreen(stage, GuiSagaSurvivalLeaderboards, "survival_leaderboards", "$ss_lb_title"));
+         CONFIG::saga3
+         {
+            register(new LeaderboardsScreen(stage, game.gui.pages.GuiSagaEternalArenaLeaderboards, "arena_leaderboards", "$ea_lb_title"));
+            register(new ArenaStartScreen(stage));
+            register(new ArenaSetupScreen(stage));
+         }
          register(new SaveLoadScreen(stage));
          var battle:BattleScreen = new BattleScreen(stage);
          register(battle);
@@ -159,17 +172,30 @@ package bsa.screens
       }
 
       /**
-       * A hero's portrait ("hero.<id>"; Iver after losing his arm keeps his
-       * shield portrait), else what their kind looks like ("unit.<class>":
-       * the dredge types, and the human and varl fighters), or null.
+       * A hero's portrait, else what their kind looks like ("unit.<class>":
+       * the dredge types, and the human and varl fighters), or null. A
+       * portrait is "hero.<name>", named after its art (the portrait file's
+       * name, which characters sharing a face share), else after the
+       * character; some show another's (Iver after losing his arm, see
+       * Content.PORTRAITS).
        */
       private static function portrait(who:IEntityDef):String
       {
-         var id:String = who.id == "iver_armloss" ? "iver_shield" : who.id;
+         var id:String = Content.PORTRAITS[who.id] || who.id;
+         var art:String = who.appearance ? artName(who.appearance.portraitUrl) : null;
+         if (art && !Content.PORTRAITS[who.id] && Loc.has("hero." + art))
+            return Loc.t("hero." + art);
          if (Loc.has("hero." + id))
             return Loc.t("hero." + id);
          var cls:String = who.entityClass ? who.entityClass.id : null;
          return cls && Loc.has("unit." + cls) ? Loc.t("unit." + cls) : null;
+      }
+
+      /** "peasant_male5" from ".../npc/peasant_male5.portrait/portrait.clipq". */
+      private static function artName(url:String):String
+      {
+         var m:Array = url ? url.match(/([a-z0-9_]+)\.portrait\//i) : null;
+         return m ? String(m[1]).toLowerCase() : null;
       }
 
       public function active():Screen

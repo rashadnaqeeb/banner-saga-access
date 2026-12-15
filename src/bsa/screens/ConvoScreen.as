@@ -1,5 +1,6 @@
 package bsa.screens
 {
+   import bsa.content.Content;
    import bsa.core.Game;
    import bsa.core.Speech;
    import bsa.core.Text;
@@ -186,14 +187,14 @@ package bsa.screens
 
       /**
        * The scene behind a full-screen conversation ("backdrop.<scene id>"),
-       * for F2; said first only if it opens a chapter (Scenery.AUTO). Pop-ups
+       * for F2; said first only if it opens a chapter (Content.AUTO). Pop-ups
        * have none.
        */
       private function describeBackdrop():void
       {
          var id:String = Scenery.idOf(convo.sceneUrl);
          backdrop = id && Loc.has("backdrop." + id) ? Loc.t("convo.backdrop", {text: Loc.t("backdrop." + id)}) : null;
-         if (backdrop && Scenery.AUTO.indexOf(id) >= 0)
+         if (backdrop && Content.AUTO.indexOf(id) >= 0)
             Speech.say(backdrop, true);
       }
 

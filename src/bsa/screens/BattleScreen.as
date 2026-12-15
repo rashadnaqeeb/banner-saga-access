@@ -23,6 +23,9 @@ package bsa.screens
    import engine.battle.ability.def.BattleAbilityDef;
    import engine.battle.board.model.BattleObjective;
    import engine.battle.board.model.IBattleEntity;
+   import engine.battle.board.model.BattleBoard_Redeploy;
+   import engine.entity.def.IEntityDef;
+   import engine.stat.def.StatType;
    import engine.tile.Tile;
    import engine.tile.def.TileRect;
    import flash.display.DisplayObjectContainer;
@@ -43,6 +46,8 @@ package bsa.screens
 
       private static const ORDER:String = "battle_order_0";
 
+      private static const WAVE:Object = {};
+
       public var cursor:Cursor = new Cursor();
 
       /** The enemy whose attack menu is open, or null. */
@@ -59,6 +64,14 @@ package bsa.screens
 
       /** The board last announced, so coming back to it from a menu is quiet. */
       private var announced:Object;
+
+      /** Between waves: the roster hero picked to replace a party member, until one is chosen. */
+      private var swapIn:IEntityDef;
+
+      private var choosing:Boolean;
+
+      /** The first press of Flee only asks. */
+      private var fleeing:Boolean;
 
       public function BattleScreen(stage:Stage)
       {
@@ -93,6 +106,16 @@ package bsa.screens
       override public function tick():void
       {
          narrator.poll();
+         // Between waves, the choice to fight on or flee.
+         if (Battle.waveChoice != choosing)
+         {
+            choosing = !choosing;
+            if (choosing)
+            {
+               focusRequest = "battle_wave_fight";
+               focusQuietly = true;
+            }
+         }
          // A tutorial can target an enemy by itself.
          if (!target && Battle.restricted && Battle.canStrike && !Battle.turn._ability)
          {
@@ -157,6 +180,7 @@ package bsa.screens
          groups.push(board);
          groups.push(actions());
          groups.push(turnOrder());
+         groups.push(reserves());
          groups.push(tutorial());
          groups.push(objectives());
          var log:Group = new Group(Loc.t("battle.log"));
@@ -191,14 +215,30 @@ package bsa.screens
                focusQuietly = true;
             }, function():Boolean { return Battle.canStrike; }));
          }
-         if (Battle.myTurn || Battle.deploying)
+         if (Battle.waveChoice)
+         {
+            g.add(button("battle_wave_fight", Text.clean(Loc.game("wave_fight")), function():void
+            {
+               Battle.hud.guiBattleHudWaveFight();
+            }, null));
+            g.add(button("battle_wave_flee", Text.clean(Loc.game("wave_flee")), flee, null));
+         }
+         else if (Battle.myTurn || Battle.deploying)
             g.add(button("battle_end", orders.endName(), orders.end, function():Boolean { return orders.canEnd; }));
          if (Battle.myTurn && orders.hasHorn)
          {
-            var horn:Control = button("battle_horn", Loc.t("battle.horn"), orders.horn, function():Boolean { return Battle.canAct; });
+            var horn:Control = button("battle_horn", orders.hornName, function():void
+            {
+               orders.horn();
+               if (orders.spear && Battle.turn && Battle.turn._ability)
+               {
+                  focusRequest = BOARD;
+                  focusQuietly = true;
+               }
+            }, function():Boolean { return Battle.canAct; });
             horn.value = function():String
             {
-               return Loc.t("battle.horn_stars", {count: orders.hornStars});
+               return Loc.t(orders.spear ? "battle.spear_charges" : "battle.horn_stars", {count: orders.hornStars});
             };
             g.add(horn);
          }
@@ -209,6 +249,72 @@ package bsa.screens
             Game.config.pageManager.showOptions();
          }, null));
          return g;
+      }
+
+      private function flee():void
+      {
+         if (!fleeing)
+         {
+            fleeing = true;
+            Speech.say(Loc.t("battle.press_again", {action: Text.clean(Loc.game("wave_flee")).replace(/!$/, "")}));
+            return;
+         }
+         fleeing = false;
+         Battle.hud.guiBattleHudWaveFlee();
+      }
+
+      /** Between waves, the roster heroes who could join the party. */
+      private function reserves():Group
+      {
+         var g:Group = new Group(Text.clean(Loc.game("roster")));
+         if (!Battle.assembling)
+            return g;
+         for each (var who:IEntityDef in Battle.reserves())
+            g.add(reserve(who));
+         return g;
+      }
+
+      private function reserve(who:IEntityDef):Control
+      {
+         var c:Control = new Control(who, function():String
+         {
+            var e:IBattleEntity = Battle.reserveEntity(who);
+            return Loc.list([HeroesScreen.describe(who), e ? Loc.list([Units.stat(e, StatType.STRENGTH), Units.stat(e, StatType.ARMOR), Units.stat(e, StatType.WILLPOWER)])
+               : Units.heroCondition(who), swapIn == who ? Loc.t("battle.reserve_picked") : null]);
+         });
+         c.role = Role.TEXT;
+         c.activate = function():void
+         {
+            if (Battle.partySize() < BattleBoard_Redeploy.MAX_PARTY)
+            {
+               Battle.redeploy.insertPartyMember(who.id, Battle.partySize());
+               swapIn = null;
+               redeployed(Loc.t("battle.reserve_added", {name: Text.clean(who.name)}));
+               return;
+            }
+            swapIn = who;
+            Speech.say(Loc.t("battle.reserve_choose", {name: Text.clean(who.name)}));
+            focusRequest = ORDER;
+            focusQuietly = true;
+         };
+         return c;
+      }
+
+      /** Swaps the picked roster hero in for a party member. */
+      private function replace(e:IBattleEntity):void
+      {
+         var who:IEntityDef = swapIn;
+         swapIn = null;
+         var out:String = Units.name(e);
+         Battle.redeploy.insertPartyMember(who.id, Battle.party.getMemberIndex(e));
+         redeployed(Loc.t("battle.reserve_swapped", {name: Text.clean(who.name), out: out}));
+      }
+
+      /** Shows the party change in the game's panels and says it. */
+      private function redeployed(text:String):void
+      {
+         Battle.hud.bhpRedeployHelper.showRedeploymentGui();
+         Speech.say(text);
       }
 
       private function abilityControl(d:BattleAbilityDef):Control
@@ -247,6 +353,11 @@ package bsa.screens
       private function turnOrder():Group
       {
          var g:Group = new Group(Loc.t(Battle.deploying ? "battle.party" : "battle.order"));
+         if (Battle.waveText())
+            g.add(Control.text(WAVE, function():String
+            {
+               return Battle.waveText();
+            }));
          var n:int = 0;
          for each (var e:IBattleEntity in Battle.order())
             g.add(orderControl(e, n++));
@@ -264,9 +375,22 @@ package bsa.screens
          c.role = Role.TEXT;
          c.activate = function():void
          {
+            if (swapIn && Battle.assembling && Battle.party.getMemberIndex(e) >= 0)
+            {
+               replace(e);
+               return;
+            }
             cursor.jumpTo(e);
             focusRequest = BOARD;
             focusQuietly = true;
+         };
+         c.remove = function():void
+         {
+            if (!Battle.assembling || Battle.party.getMemberIndex(e) < 0)
+               return;
+            var name:String = Units.name(e);
+            Battle.redeploy.removePartyMemberById(e.def.id);
+            redeployed(Loc.t("battle.reserve_removed", {name: name}));
          };
          return c;
       }

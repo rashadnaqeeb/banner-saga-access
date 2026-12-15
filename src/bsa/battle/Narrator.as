@@ -12,6 +12,9 @@ package bsa.battle
    import engine.battle.board.model.BattleBoard;
    import engine.battle.board.model.BattleObjective;
    import engine.battle.board.model.IBattleEntity;
+   import engine.battle.wave.BattleWaves;
+   import engine.battle.fsm.state.BattleStateWaveRedeploy;
+   import engine.battle.fsm.state.BaseBattleState;
    import engine.battle.entity.model.BattleEntityEvent;
    import engine.battle.fsm.BattleTurn;
    import engine.battle.fsm.BattleTurnOrder;
@@ -172,7 +175,48 @@ package bsa.battle
          else
             compare();
          objectives();
+         wavePhase();
          nextTurn();
+         timeRunningOut();
+      }
+
+      /** The turn last warned that its time is running out. */
+      private var warned:BattleTurn;
+
+      /** With a turn timer (an arena rule), warns once when 10 seconds are left. */
+      private function timeRunningOut():void
+      {
+         var s:BaseBattleState = Battle.fsm.current as BaseBattleState;
+         if (!s || !s.timeoutMs || !Battle.myTurn || warned == Battle.turn)
+            return;
+         if (s.timeoutRemainingMs <= 10000)
+         {
+            warned = Battle.turn;
+            say(Loc.t("battle.time_low", {count: Math.ceil(s.timeoutRemainingMs / 1000)}));
+         }
+      }
+
+      /** "60 seconds" when the turn has a time limit, else null. */
+      private static function timeLimit():String
+      {
+         var s:BaseBattleState = Battle.fsm.current as BaseBattleState;
+         return s && s.timeoutMs ? Loc.t("battle.time_limit", {count: Math.round(s.timeoutMs / 1000)}) : null;
+      }
+
+      /** Between waves: "choice", then "assemble"; else null. */
+      private var phase:String;
+
+      /** Says when a wave is beaten and when the party for the next can be chosen. */
+      private function wavePhase():void
+      {
+         var now:String = Battle.waveChoice ? "choice" : Battle.assembling ? "assemble" : null; // loc-ok: internal key
+         if (now == phase)
+            return;
+         phase = now;
+         if (now == "choice") // loc-ok: internal key
+            say(Loc.t("battle.wave_won", {number: Battle.board.waves.waveNumber}));
+         else if (now == "assemble") // loc-ok: internal key
+            say(Loc.list([Loc.t("battle.wave_assemble"), Battle.waveText()]));
       }
 
       public function say(text:String):void
@@ -192,8 +236,9 @@ package bsa.battle
          if (order && order.pillage != pillage)
          {
             pillage = order.pillage;
+            // Survival and some arena battles keep it on from the start.
             if (pillage)
-               say(Loc.t("battle.pillage"));
+               say(Loc.t(Battle.turn ? "battle.pillage" : "battle.pillage_mode"));
          }
          var t:BattleTurn = Battle.turn;
          if (!t || t == turn || !t.entity)
@@ -205,12 +250,30 @@ package bsa.battle
                return;
             turn = t;
             onTurn(t.entity);
-            say(Loc.list([Loc.t("battle.your_turn", {name: Units.name(t.entity)}), Units.condition(t.entity), Loc.list(Units.effects(t.entity))]));
+            say(Loc.list([Loc.t("battle.your_turn", {name: Units.name(t.entity)}), Units.condition(t.entity), Loc.list(Units.effects(t.entity)),
+               waveNews(), timeLimit()]));
             return;
          }
          turn = t;
          if (Battle.present(t.entity))
             say(Loc.t("battle.turn", {name: Units.sided(t.entity)}));
+      }
+
+      private var wave:int;
+
+      /** In a battle fought in waves: a new wave's number, else the turns left once they run low. */
+      private function waveNews():String
+      {
+         var b:BattleBoard = Battle.board;
+         var w:BattleWaves = b ? b.waves : null;
+         if (!w || !w.wave)
+            return null;
+         if (w.waveNumber != wave)
+         {
+            wave = w.waveNumber;
+            return Battle.waveText();
+         }
+         return w.wave.turnsRemaining <= w.wave.lowTurnWarning ? Battle.turnsLeft() : null;
       }
 
       /**
@@ -745,7 +808,9 @@ package bsa.battle
             }
             if (a.def.id == "abl_rest")
             {
-               say(Loc.t("battle.rests", {name: who}));
+               // Between waves the whole party rests at once.
+               if (!(Battle.fsm.current is BattleStateWaveRedeploy))
+                  say(Loc.t("battle.rests", {name: who}));
                return;
             }
             var text:String;

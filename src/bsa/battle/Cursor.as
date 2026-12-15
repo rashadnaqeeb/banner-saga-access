@@ -206,7 +206,9 @@ package bsa.battle
          try
          {
             marker.removeFromParent();
-            markerView.bitmapPool.reclaim(marker);
+            // Gone with its board when a battle ended under the marker.
+            if (markerView && markerView.bitmapPool)
+               markerView.bitmapPool.reclaim(marker);
          }
          catch (e:Error)
          {

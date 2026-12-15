@@ -138,6 +138,28 @@ package bsa.ui
          return found;
       }
 
+      /**
+       * A two-column tooltip (labels in text_left, values in text_right, one
+       * per line) as "Label value" rows.
+       */
+      public static function columns(tip:DisplayObjectContainer):Array
+      {
+         var left:TextField = tip ? tip.getChildByName("text_left") as TextField : null;
+         var right:TextField = tip ? tip.getChildByName("text_right") as TextField : null;
+         if (!left || !right)
+            return [];
+         var labels:Array = left.text.split(/\r\n|\r|\n/);
+         var values:Array = right.text.split(/\r\n|\r|\n/);
+         var rows:Array = [];
+         for (var i:int = 0; i < labels.length; i++)
+         {
+            var row:String = Text.clean(labels[i] + " " + (i < values.length ? values[i] : ""));
+            if (row)
+               rows.push(row);
+         }
+         return rows;
+      }
+
       /** Visible text fields under root that aren't part of a button, in reading order. */
       public static function texts(root:DisplayObjectContainer):Vector.<TextField>
       {

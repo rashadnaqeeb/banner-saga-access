@@ -1,5 +1,6 @@
 package bsa.story
 {
+   import bsa.content.Content;
    import bsa.core.Game;
    import bsa.core.Log;
    import bsa.core.Speech;
@@ -7,7 +8,7 @@ package bsa.story
    import engine.saga.Saga;
 
    /**
-    * Describes the land the caravan crosses (Cues.ROADS), by how far it has
+    * Describes the land the caravan crosses (Content.ROADS), by how far it has
     * come along the road (saga.travelLocator.travel_position), never by
     * time: the caravan stops for events and camps, and its speed changes.
     *
@@ -26,7 +27,7 @@ package bsa.story
 
       private var saga:Saga;
 
-      /** The Cues.ROADS name of the road showing, or null. */
+      /** The Content.ROADS name of the road showing, or null. */
       private var road:String;
 
       private var last:Number = -1;
@@ -58,7 +59,7 @@ package bsa.story
          var pos:Number = s.travelLocator ? s.travelLocator.travel_position : -1;
          if (pos < 0)
             return;
-         var lines:Array = Cues.ROADS[name];
+         var lines:Array = Content.ROADS[name];
          if (road == null || Math.abs(pos - last) > JUMP)
          {
             road = name;
@@ -110,7 +111,7 @@ package bsa.story
       {
          if (!road || last < 0)
             return null;
-         var key:String = where(Cues.ROADS[road], last);
+         var key:String = where(Content.ROADS[road], last);
          return key ? Loc.t("cine." + key) : null;
       }
 
@@ -135,7 +136,7 @@ package bsa.story
       {
          if (!url)
             return null;
-         for (var name:String in Cues.ROADS)
+         for (var name:String in Content.ROADS)
             if (url.indexOf("/" + name + ".") >= 0)
                return name;
          return null;

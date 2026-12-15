@@ -1,18 +1,24 @@
-"""Build, patch and deploy Banner Saga Access.
+"""Build, patch and deploy Banner Saga Access, for any of the three games.
 
-  python3 -I scripts/build.py setup      download FFDec, Royale and Prism into tools/
-  python3 -I scripts/build.py stubs      decompile the game and build the stub SWC
-  python3 -I scripts/build.py mod        check strings, compile src/ into build/BannerSagaAccess.swf
-  python3 -I scripts/build.py install    mod + copy it and its string tables into the game
-                                          (then Ctrl+Shift+R in game; no patch, no restart)
-  python3 -I scripts/build.py speech     build the speech helpers: this platform's, and the
-                                          Windows one wherever MinGW-w64 is installed
-  python3 -I scripts/build.py patch      build the patched game SWF (boot hook)
-  python3 -I scripts/build.py deploy     install + patch + speech helper into the game
-  python3 -I scripts/build.py restore    put the game's original SWF back
+  python3 -I scripts/build.py setup               download FFDec, Royale and Prism into tools/
+  python3 -I scripts/build.py stubs [games]       decompile the games and build their stub SWCs
+  python3 -I scripts/build.py mod [games]         check strings, compile src/ for each game
+  python3 -I scripts/build.py install [games]     mod + copy it and its string tables into the games
+                                                   (then Ctrl+Shift+R in game; no patch, no restart)
+  python3 -I scripts/build.py speech              build the speech helpers: this platform's, and the
+                                                   Windows one wherever MinGW-w64 is installed
+  python3 -I scripts/build.py patch [games]       build the patched game SWFs (boot hook)
+  python3 -I scripts/build.py deploy [games]      install + patch + speech helper into the games
+  python3 -I scripts/build.py restore [games]     put the games' original SWFs back
 
-The game directory is found automatically for Steam installs; set
-BSA_GAME_DIR to the directory holding app.game-saga1.air.swf to override.
+Games are 1, 2 and 3 (The Banner Saga 1 to 3); without any, every game
+that is installed (for mod: every game with stubs). The game directories
+are found automatically for Steam installs; set BSA_GAME_DIR_1 (2, 3) to
+the directory holding app.game-saga1.air.swf (saga2, saga3) to override.
+
+The same source is compiled once per game, against that game's own stubs,
+with CONFIG::SAGA set to its number (and CONFIG::saga1 ... CONFIG::saga3
+for conditional blocks), so each game's build is checked against its API.
 """
 import hashlib
 import re
@@ -37,14 +43,43 @@ PRISM_VERSION = "v0.18.3"
 FFDEC_JAR = os.path.join(TOOLS, "ffdec", "ffdec-cli.jar")
 AIRGLOBAL = os.path.join(TOOLS, "ffdec", "flashlib", "airglobal.swc")
 ROYALE = os.path.join(TOOLS, "royale", f"apache-royale-{ROYALE_VERSION}-bin-js-swf", "royale-asjs")
-STUBS_SWC = os.path.join(DECOMP, "game-stubs.swc")
 
-GAME_SWF = "app.game-saga1.air.swf"
-BACKUP_SWF = GAME_SWF + ".bsa-original"
-STAMP = "bsa-patched.sha256"
 MOD_SWF = "BannerSagaAccess.swf"
+STAMP = "bsa-patched.sha256"
 WINDOWS = platform.system() == "Windows"
 MAC = platform.system() == "Darwin"
+
+# Steam keeps one install folder name across platforms (tbs, tbs2, tbs3); the
+# store name is a fallback on Windows.
+GAMES = {
+    1: {"folder": "tbs", "app": "The Banner Saga.app", "name": "The Banner Saga"},
+    2: {"folder": "tbs2", "app": "The Banner Saga 2.app", "name": "The Banner Saga 2"},
+    3: {"folder": "tbs3", "app": "The Banner Saga 3.app", "name": "The Banner Saga 3"},
+}
+
+
+def game_swf(n):
+    return f"app.game-saga{n}.air.swf"
+
+
+def backup_swf(n):
+    return game_swf(n) + ".bsa-original"
+
+
+def scripts_dir(n):
+    return os.path.join(DECOMP, f"game-saga{n}")
+
+
+def stubs_dir(n):
+    return os.path.join(DECOMP, f"stubs{n}")
+
+
+def stubs_swc(n):
+    return os.path.join(DECOMP, f"game-stubs{n}.swc")
+
+
+def build_dir(n):
+    return os.path.join(BUILD, f"saga{n}")
 
 
 def run(cmd, **kw):
@@ -73,33 +108,40 @@ def steam_libraries():
     return list(dict.fromkeys(libs))
 
 
-def game_dir():
-    env = os.environ.get("BSA_GAME_DIR")
+def find_game_dir(n):
+    """The directory holding game n's SWF, or None when it isn't installed."""
+    g = GAMES[n]
+    env = os.environ.get(f"BSA_GAME_DIR_{n}")
     candidates = [env] if env else []
     if MAC:
         candidates.append(os.path.expanduser(
-            "~/Library/Application Support/Steam/steamapps/common/tbs/The Banner Saga.app/Contents/Resources"))
+            f"~/Library/Application Support/Steam/steamapps/common/{g['folder']}/{g['app']}/Contents/Resources"))
     if WINDOWS:
-        # Steam keeps one install folder name across platforms ("tbs" on the Mac); the
-        # store name is a fallback. Every Steam library is searched, not just C:.
         for lib in steam_libraries():
-            for name in ("tbs", "The Banner Saga"):
+            for name in (g["folder"], g["name"]):
                 candidates.append(os.path.join(lib, "steamapps", "common", name))
     for c in candidates:
-        if c and os.path.exists(os.path.join(c, GAME_SWF)):
+        if c and os.path.exists(os.path.join(c, game_swf(n))):
             return c
-    sys.exit("Game not found; set BSA_GAME_DIR to the directory holding " + GAME_SWF)
+    return None
 
 
-def original_swf(gdir):
+def game_dir(n):
+    d = find_game_dir(n)
+    if not d:
+        sys.exit(f"{GAMES[n]['name']} not found; set BSA_GAME_DIR_{n} to the directory holding {game_swf(n)}")
+    return d
+
+
+def original_swf(n, gdir):
     """The game's unpatched SWF, backed up on first deploy.
 
     A Steam update replaces the patched SWF with a new original; that shows
     up as a game SWF matching neither the backup nor our last patch, and
     becomes the new backup.
     """
-    current = os.path.join(gdir, GAME_SWF)
-    backup = os.path.join(gdir, BACKUP_SWF)
+    current = os.path.join(gdir, game_swf(n))
+    backup = os.path.join(gdir, backup_swf(n))
     stamp = os.path.join(gdir, STAMP)
     patched_hash = open(stamp).read().strip() if os.path.exists(stamp) else None
     if not os.path.exists(backup):
@@ -118,7 +160,7 @@ def download(url, dest):
     urllib.request.urlretrieve(url, dest)
 
 
-def cmd_setup():
+def cmd_setup(games):
     ffdec_dir = os.path.join(TOOLS, "ffdec")
     if not os.path.exists(FFDEC_JAR):
         z = os.path.join(TOOLS, "dl", f"ffdec_{FFDEC_VERSION}.zip")
@@ -144,27 +186,29 @@ def royale(tool, args):
          "-external-library-path+=" + AIRGLOBAL, "-swf-version=36"] + args)
 
 
-def cmd_stubs():
-    gdir = game_dir()
-    src = original_swf(gdir)
-    scripts = os.path.join(DECOMP, "game-saga1")
-    if os.path.exists(scripts):
-        shutil.rmtree(scripts)
-    run(["java", "-jar", FFDEC_JAR, "-export", "script", scripts, src])
-    stubs = os.path.join(DECOMP, "stubs")
-    if os.path.exists(stubs):
-        shutil.rmtree(stubs)
-    run([sys.executable, "-I", os.path.join(ROOT, "scripts", "make_stubs.py"), os.path.join(scripts, "scripts"), stubs])
-    royale("compc", ["-source-path+=" + stubs, "-include-sources+=" + stubs, "-output", STUBS_SWC])
+def cmd_stubs(games):
+    for n in games:
+        src = original_swf(n, game_dir(n))
+        scripts = scripts_dir(n)
+        if os.path.exists(scripts):
+            shutil.rmtree(scripts)
+        run(["java", "-jar", FFDEC_JAR, "-export", "script", scripts, src])
+        stubs = stubs_dir(n)
+        if os.path.exists(stubs):
+            shutil.rmtree(stubs)
+        run([sys.executable, "-I", os.path.join(ROOT, "scripts", "make_stubs.py"), os.path.join(scripts, "scripts"), stubs])
+        royale("compc", ["-source-path+=" + stubs, "-include-sources+=" + stubs, "-output", stubs_swc(n)])
 
 
-def cmd_mod():
-    if not os.path.exists(STUBS_SWC):
-        sys.exit("No stub SWC; run `build.py stubs` first")
+def cmd_mod(games):
     run([sys.executable, "-I", os.path.join(ROOT, "scripts", "check_loc.py")])
     src = os.path.join(ROOT, "src")
-    royale("mxmlc", ["-external-library-path+=" + STUBS_SWC, "-source-path+=" + src,
-                     "-output", os.path.join(BUILD, MOD_SWF), os.path.join(src, "BannerSagaAccess.as")])
+    for n in games:
+        if not os.path.exists(stubs_swc(n)):
+            sys.exit(f"No stub SWC for game {n}; run `build.py stubs {n}` first")
+        defines = ["-define=CONFIG::SAGA," + str(n)] + [f"-define=CONFIG::saga{i},{'true' if i == n else 'false'}" for i in GAMES]
+        royale("mxmlc", defines + ["-external-library-path+=" + stubs_swc(n), "-source-path+=" + src,
+                                   "-output", os.path.join(build_dir(n), MOD_SWF), os.path.join(src, "BannerSagaAccess.as")])
 
 
 def speech_dir(windows):
@@ -176,7 +220,7 @@ def mingw():
     return shutil.which("x86_64-w64-mingw32-gcc") or (shutil.which("gcc") if WINDOWS else None)
 
 
-def cmd_speech():
+def cmd_speech(games):
     built = False
     if MAC:
         out = speech_dir(False)
@@ -208,7 +252,7 @@ def cmd_speech():
 
 # The boot hook: the boot loader's members (hooks/boot_members.as) are merged
 # into GameMainDesktop, whose constructor then ends by calling bsaBoot.
-HOOK_IMPORT_AFTER = "import game.session.states.VideoState;"
+HOOK_IMPORT_AFTER = "package\n{\n"
 HOOK_CLASS_OPEN = "public class GameMainDesktop extends GameApplicationDesktopAir\n   {\n"
 HOOK_CALL_AFTER = "Platform.supportsOSFilePicker = true;"
 
@@ -217,10 +261,10 @@ def indent(block, prefix):
     return "\n".join(prefix + l if l.strip() else l for l in block.strip("\n").split("\n"))
 
 
-def patched_main_class():
-    decompiled = os.path.join(DECOMP, "game-saga1", "scripts", "GameMainDesktop.as")
+def patched_main_class(n):
+    decompiled = os.path.join(scripts_dir(n), "scripts", "GameMainDesktop.as")
     with open(decompiled, encoding="utf-8") as f:
-        text = f.read()
+        text = f.read().replace("\r\n", "\n")
     with open(os.path.join(ROOT, "hooks", "boot_members.as"), encoding="utf-8") as f:
         boot = f.read()
     imports = boot.split("// @imports", 1)[1].split("// @members", 1)[0]
@@ -228,71 +272,81 @@ def patched_main_class():
     for anchor in (HOOK_IMPORT_AFTER, HOOK_CLASS_OPEN, HOOK_CALL_AFTER):
         if anchor not in text:
             sys.exit("GameMainDesktop changed shape; update the boot hook in build.py (missing: " + anchor.strip() + ")")
-    text = text.replace(HOOK_IMPORT_AFTER, HOOK_IMPORT_AFTER + "\n" + indent(imports, "   "), 1)
+    text = text.replace(HOOK_IMPORT_AFTER, HOOK_IMPORT_AFTER + indent(imports, "   ") + "\n", 1)
     text = text.replace(HOOK_CLASS_OPEN, HOOK_CLASS_OPEN + "\n" + indent(members, "      ") + "\n", 1)
     text = text.replace(HOOK_CALL_AFTER, HOOK_CALL_AFTER + "\n         bsaBoot(this);", 1)
     return text
 
 
-def cmd_patch():
-    gdir = game_dir()
-    src = original_swf(gdir)
-    work = os.path.join(BUILD, "patch")
-    os.makedirs(work, exist_ok=True)
-    main_as = os.path.join(work, "GameMainDesktop.as")
-    with open(main_as, "w", encoding="utf-8") as f:
-        f.write(patched_main_class())
-    out = os.path.join(BUILD, GAME_SWF)
-    run(["java", "-jar", FFDEC_JAR, "-replace", src, out, "GameMainDesktop", main_as])
+def cmd_patch(games):
+    for n in games:
+        src = original_swf(n, game_dir(n))
+        work = os.path.join(build_dir(n), "patch")
+        os.makedirs(work, exist_ok=True)
+        main_as = os.path.join(work, "GameMainDesktop.as")
+        with open(main_as, "w", encoding="utf-8") as f:
+            f.write(patched_main_class(n))
+        out = os.path.join(build_dir(n), game_swf(n))
+        run(["java", "-jar", FFDEC_JAR, "-replace", src, out, "GameMainDesktop", main_as])
 
 
-def cmd_install():
+def cmd_install(games):
     """The mod SWF and its string tables, into <appdir>/bsa/."""
-    cmd_mod()
-    dest = os.path.join(game_dir(), "bsa")
-    os.makedirs(dest, exist_ok=True)
-    shutil.copy2(os.path.join(BUILD, MOD_SWF), dest)
-    locale = os.path.join(dest, "locale")
-    if os.path.exists(locale):
-        shutil.rmtree(locale)
-    shutil.copytree(os.path.join(ROOT, "assets", "locale"), locale)
-    print("installed the mod into", dest)
+    cmd_mod(games)
+    for n in games:
+        dest = os.path.join(game_dir(n), "bsa")
+        os.makedirs(dest, exist_ok=True)
+        shutil.copy2(os.path.join(build_dir(n), MOD_SWF), dest)
+        locale = os.path.join(dest, "locale")
+        if os.path.exists(locale):
+            shutil.rmtree(locale)
+        shutil.copytree(os.path.join(ROOT, "assets", "locale"), locale)
+        print("installed the mod into", dest)
 
 
-def cmd_deploy():
-    cmd_install()
-    cmd_patch()
-    gdir = game_dir()
-    patched = os.path.join(BUILD, GAME_SWF)
-    shutil.copy2(patched, os.path.join(gdir, GAME_SWF))
-    with open(os.path.join(gdir, STAMP), "w") as f:
-        f.write(sha256(patched) + "\n")
-    dest = os.path.join(gdir, "bsa")
+def cmd_deploy(games):
+    cmd_install(games)
+    cmd_patch(games)
     speech = speech_dir(WINDOWS)
-    if os.path.exists(speech):
-        for f in os.listdir(speech):
-            shutil.copy2(os.path.join(speech, f), dest)
-    else:
-        print("no speech helper built for this platform; run build.py speech")
-    print("deployed to", gdir)
+    for n in games:
+        gdir = game_dir(n)
+        patched = os.path.join(build_dir(n), game_swf(n))
+        shutil.copy2(patched, os.path.join(gdir, game_swf(n)))
+        with open(os.path.join(gdir, STAMP), "w") as f:
+            f.write(sha256(patched) + "\n")
+        dest = os.path.join(gdir, "bsa")
+        if os.path.exists(speech):
+            for f in os.listdir(speech):
+                shutil.copy2(os.path.join(speech, f), dest)
+        else:
+            print("no speech helper built for this platform; run build.py speech")
+        print("deployed to", gdir)
 
 
-def cmd_restore():
-    gdir = game_dir()
-    backup = os.path.join(gdir, BACKUP_SWF)
-    if not os.path.exists(backup):
-        sys.exit("No backup; the game SWF was never patched")
-    shutil.copy2(backup, os.path.join(gdir, GAME_SWF))
-    for p in (os.path.join(gdir, STAMP),):
-        if os.path.exists(p):
-            os.remove(p)
-    print("restored the original game SWF")
+def cmd_restore(games):
+    for n in games:
+        gdir = game_dir(n)
+        backup = os.path.join(gdir, backup_swf(n))
+        if not os.path.exists(backup):
+            print(f"{GAMES[n]['name']}: no backup; the game SWF was never patched")
+            continue
+        shutil.copy2(backup, os.path.join(gdir, game_swf(n)))
+        stamp = os.path.join(gdir, STAMP)
+        if os.path.exists(stamp):
+            os.remove(stamp)
+        print("restored the original SWF of", GAMES[n]["name"])
 
 
 COMMANDS = {"setup": cmd_setup, "stubs": cmd_stubs, "mod": cmd_mod, "install": cmd_install, "speech": cmd_speech,
             "patch": cmd_patch, "deploy": cmd_deploy, "restore": cmd_restore}
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:
+    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS or any(a not in ("1", "2", "3") for a in sys.argv[2:]):
         sys.exit(__doc__)
-    COMMANDS[sys.argv[1]]()
+    chosen = sorted({int(a) for a in sys.argv[2:]})
+    if not chosen:
+        if sys.argv[1] == "mod":
+            chosen = [n for n in GAMES if os.path.exists(stubs_swc(n))]
+        else:
+            chosen = [n for n in GAMES if find_game_dir(n)]
+    COMMANDS[sys.argv[1]](chosen)

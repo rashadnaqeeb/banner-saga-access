@@ -2,8 +2,11 @@
 
   python3 -I scripts/devcmd.py next next press "wait 1500" dump
 
-  python3 -I scripts/devcmd.py launch    start the game muted, in a window
+  python3 -I scripts/devcmd.py launch [game] [args]   start a game muted, in a window
   python3 -I scripts/devcmd.py quit      close it and put the player's settings back
+
+Games are 1, 2 and 3 (launch's default is 1). Every other command goes to
+the game a launch started, else to the first game.
 
 Commands: next, prev, tab, shifttab, home, end, left, right, press, escape,
 space, delete, where, dump, tree, reload, "key <flash.ui.Keyboard name>" (a real key event
@@ -18,23 +21,41 @@ import sys
 import shutil
 import time
 
-if platform.system() == "Windows":
-    STORE = os.path.join(os.environ["APPDATA"], "TheBannerSaga", "Local Store")
-else:
-    STORE = os.path.expanduser("~/Library/Application Support/TheBannerSaga/Local Store")
-CMD = os.path.join(STORE, "bsa_cmd.txt")
-LOG = os.path.join(STORE, "bsa.log")
-MUTE = os.path.join(STORE, "bsa_mute")
-# The game saves its options with the launch's sound=false and window size in
-# them; launch keeps the player's copy here and quit puts it back.
-SETTINGS = os.path.join(STORE, "settings_global_0.json")
-KEPT = os.path.join(STORE, "bsa_settings_kept.json")
-GAME = "The Banner Saga.mach0"
+GAMES = {
+    1: {"name": "The Banner Saga", "folder": "tbs", "store": "TheBannerSaga", "appid": "237990"},
+    2: {"name": "The Banner Saga 2", "folder": "tbs2", "store": "TheBannerSaga2", "appid": "281640"},
+    3: {"name": "The Banner Saga 3", "folder": "tbs3", "store": "TheBannerSaga3", "appid": "485460"},
+}
+
+
+def store(n):
+    if platform.system() == "Windows":
+        return os.path.join(os.environ["APPDATA"], GAMES[n]["store"], "Local Store")
+    return os.path.expanduser(f"~/Library/Application Support/{GAMES[n]['store']}/Local Store")
+
+
 # Written by launch, so quit never closes a game the player started.
-TEST_RUN = os.path.join(STORE, "bsa_test_run")
+def test_run(n):
+    return os.path.join(store(n), "bsa_test_run")
 
 
-APP = os.path.expanduser("~/Library/Application Support/Steam/steamapps/common/tbs/The Banner Saga.app")
+def pick(n=None):
+    """Sets the paths for game n, else for the game a launch started, else game 1."""
+    global GAME_N, STORE, CMD, LOG, MUTE, SETTINGS, KEPT, GAME, TEST_RUN, APP
+    if n is None:
+        n = next((g for g in GAMES if os.path.exists(test_run(g))), 1)
+    GAME_N = n
+    STORE = store(n)
+    CMD = os.path.join(STORE, "bsa_cmd.txt")
+    LOG = os.path.join(STORE, "bsa.log")
+    MUTE = os.path.join(STORE, "bsa_mute")
+    # The game saves its options with the launch's sound=false and window size in
+    # them; launch keeps the player's copy here and quit puts it back.
+    SETTINGS = os.path.join(STORE, "settings_global_0.json")
+    KEPT = os.path.join(STORE, "bsa_settings_kept.json")
+    GAME = GAMES[n]["name"] + ".mach0"
+    TEST_RUN = test_run(n)
+    APP = os.path.expanduser(f"~/Library/Application Support/Steam/steamapps/common/{GAMES[n]['folder']}/{GAMES[n]['name']}.app")
 
 
 def launch(args):
@@ -54,11 +75,12 @@ def launch(args):
     # A kept copy left by a run that never quit is still the player's.
     if os.path.exists(SETTINGS) and not os.path.exists(KEPT):
         shutil.copy2(SETTINGS, KEPT)
+    os.makedirs(STORE, exist_ok=True)
     open(MUTE, "w").close()
     open(TEST_RUN, "w").close()
-    subprocess.Popen([os.path.join(APP, "Contents", "MacOS", "The Banner Saga"), "sound=false", "vid=false",
+    subprocess.Popen([os.path.join(APP, "Contents", "MacOS", GAMES[GAME_N]["name"]), "sound=false", "vid=false",
                       "fullscreen=false"] + args,
-                     env=dict(os.environ, SteamAppId="237990"), start_new_session=True,
+                     env=dict(os.environ, SteamAppId=GAMES[GAME_N]["appid"]), start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -103,8 +125,12 @@ def main(cmds):
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["launch"]:
-        launch(sys.argv[2:])
+        game = int(sys.argv[2]) if sys.argv[2:3] and sys.argv[2] in ("1", "2", "3") else 1
+        pick(game)
+        launch(sys.argv[3:] if sys.argv[2:3] == [str(game)] else sys.argv[2:])
     elif sys.argv[1:2] == ["quit"]:
+        pick()
         quit_game()
     else:
+        pick()
         main(sys.argv[1:])
