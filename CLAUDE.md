@@ -435,6 +435,36 @@ like words, and literal text in a spoken position (`Speech.say("...")`,
   overlay pages like `SagaOptionsPage`. The active layer is a visible dialog,
   else the last visible layer with buttons (`UiScan.activeLayer`).
 
+## Releases (Loadstone)
+Nothing is released yet; this is how releases are organised. All three games
+are one Loadstone mod, `banner-saga-access`, released as one GitHub release
+of this repo (Loadstone reads a repo's latest release, so three mods could
+not share it).
+- `loadstone-packages/banner-saga.json` is one game package for the trilogy:
+  `detect.steam` lists the three apps (tbs 237990, tbs2 281640, tbs3 485460),
+  so each installed game is its own copy, with its own `${steam.appId}` for
+  Launch. `userData` is `${gameDir}`: the mod writes only into the game folder.
+- `loadstone-packages/banner-saga-access.json` routes the release zip by which
+  game the copy's folder holds (`fileExists` on `The Banner Saga N.app` on
+  macOS, `app.game-sagaN.air.swf` on Windows) and `preserve`s the game SWF it
+  replaces, so uninstall puts the original back.
+- `build.py dist X.Y.Z` builds all three games and writes
+  `build/dist/BannerSagaAccess-X.Y.Z.zip` (`saga<n>/`: the patched SWF and
+  `bsa/`; `speech/macos|windows/`: the helper) and its
+  `loadstone-release.json`, with Loadstone checked out beside this repo.
+- Test an install without touching the games: a fake folder holding only
+  `tbs2/The Banner Saga 2.app/Contents/Resources/app.game-saga2.air.swf`, then
+  `loadstone install banner-saga-access --scope loadstone-packages --game-dir
+  <fake>/tbs2 --state-dir <scratch> --local-release build/dist/loadstone-release.json --yes`
+  (and `uninstall ... --game banner-saga`).
+- Before a first release: the zip carries the patched game SWFs (the game's
+  own code, about 30 MB each, and built from this Mac's copies), which should
+  instead be patched on the player's machine; the repo has no license and the
+  mod no version of its own; detection of all three copies at once is only
+  tested through the CLI's --game-dir; and the registry
+  (`loadstone-registry`) needs a link file naming `banner-saga-access` and
+  `banner-saga`.
+
 ## Running the game (macOS)
 - Launch: `open steam://rungameid/237990` (281640, 485460; Steam must be running).
 - Quitting: the game cancels every quit request (Cmd+Q, SIGTERM, its own Quit

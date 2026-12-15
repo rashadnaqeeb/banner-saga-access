@@ -10,6 +10,10 @@
   python3 -I scripts/build.py patch [games]       build the patched game SWFs (boot hook)
   python3 -I scripts/build.py deploy [games]      install + patch + speech helper into the games
   python3 -I scripts/build.py restore [games]     put the games' original SWFs back
+  python3 -I scripts/build.py dist VERSION        the release: build/dist/BannerSagaAccess-VERSION.zip
+                                                   for all three games and both platforms, and its
+                                                   loadstone-release.json (needs all three games and
+                                                   both speech helpers, and Loadstone beside this repo)
 
 Games are 1, 2 and 3 (The Banner Saga 1 to 3); without any, every game
 that is installed (for mod: every game with stubs). The game directories
@@ -337,10 +341,51 @@ def cmd_restore(games):
         print("restored the original SWF of", GAMES[n]["name"])
 
 
+def cmd_dist(version):
+    """One release for all three games: Loadstone installs it into each copy
+    (loadstone-packages/banner-saga-access.json routes saga<n>/ by which game
+    the folder holds). Layout: saga<n>/ holds what goes into that game's
+    directory (its patched SWF and bsa/), speech/<platform>/ the helper that
+    goes into bsa/."""
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        sys.exit("VERSION must be X.Y.Z")
+    games = sorted(GAMES)
+    cmd_mod(games)
+    cmd_patch(games)
+    for windows in (False, True):
+        if not os.path.isdir(speech_dir(windows)):
+            sys.exit("No " + ("Windows" if windows else "macOS") + " speech helper; run build.py speech")
+    dist = os.path.join(BUILD, "dist")
+    stage = os.path.join(dist, "stage")
+    if os.path.exists(stage):
+        shutil.rmtree(stage)
+    for n in games:
+        bsa = os.path.join(stage, f"saga{n}", "bsa")
+        os.makedirs(bsa)
+        shutil.copy2(os.path.join(build_dir(n), game_swf(n)), os.path.join(stage, f"saga{n}"))
+        shutil.copy2(os.path.join(build_dir(n), MOD_SWF), bsa)
+        shutil.copytree(os.path.join(ROOT, "assets", "locale"), os.path.join(bsa, "locale"))
+    for windows in (False, True):
+        shutil.copytree(speech_dir(windows), os.path.join(stage, "speech", "windows" if windows else "macos"))
+    name = f"BannerSagaAccess-{version}"
+    archive = shutil.make_archive(os.path.join(dist, name), "zip", stage)
+    shutil.rmtree(stage)
+    print("wrote", archive)
+    loadstone = os.environ.get("LOADSTONE_DIR", os.path.join(os.path.dirname(ROOT), "loadstone"))
+    if not os.path.exists(os.path.join(loadstone, "Cargo.toml")):
+        sys.exit("Loadstone checkout not found beside this repo (or LOADSTONE_DIR); loadstone-release.json not written")
+    run(["cargo", "run", "-q", "-p", "loadstone-cli", "--manifest-path", os.path.join(loadstone, "Cargo.toml"), "--",
+         "package", "--version", version, "--manifest", os.path.join(ROOT, "loadstone-packages", "banner-saga-access.json"),
+         "--artifact", archive, "--out", os.path.join(dist, "loadstone-release.json")])
+
+
 COMMANDS = {"setup": cmd_setup, "stubs": cmd_stubs, "mod": cmd_mod, "install": cmd_install, "speech": cmd_speech,
             "patch": cmd_patch, "deploy": cmd_deploy, "restore": cmd_restore}
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "dist":
+        cmd_dist(sys.argv[2].lstrip("v"))
+        sys.exit()
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS or any(a not in ("1", "2", "3") for a in sys.argv[2:]):
         sys.exit(__doc__)
     chosen = sorted({int(a) for a in sys.argv[2:]})

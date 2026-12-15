@@ -1,0 +1,21 @@
+{
+  "manifestVersion": 1,
+  "kind": "game",
+  "id": "banner-saga",
+  "name": "The Banner Saga trilogy",
+  "detect": {
+    "steam": [
+      { "appId": 237990, "dirName": "tbs", "name": "The Banner Saga" },
+      { "appId": 281640, "dirName": "tbs2", "name": "The Banner Saga 2" },
+      { "appId": 485460, "dirName": "tbs3", "name": "The Banner Saga 3" }
+    ],
+    "markers": [
+      "The Banner Saga.app", "The Banner Saga 2.app", "The Banner Saga 3.app",
+      "app.game-saga1.air.swf", "app.game-saga2.air.swf", "app.game-saga3.air.swf"
+    ]
+  },
+  "userData": {
+    "macos": "${gameDir}",
+    "windows": "${gameDir}"
+  }
+}

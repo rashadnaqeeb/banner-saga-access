@@ -1,0 +1,54 @@
+{
+  "manifestVersion": 1,
+  "id": "banner-saga-access",
+  "name": "Banner Saga Access",
+  "description": "Makes The Banner Saga, The Banner Saga 2 and The Banner Saga 3 playable with a screen reader: menus, conversations, travel, camps, the map, the market, battles turn by turn, Survival Mode and the Eternal Arena are spoken, with descriptions of scenes, places, battlefields, portraits and videos. Install it into each game you own.",
+  "authors": ["Rashad Naqeeb"],
+  "game": "banner-saga",
+  "platforms": ["macos", "windows"],
+  "distributions": { "steam": "supported" },
+  "install": [
+    { "step": "expect", "checks": [
+      { "not": { "processRunning": ["The Banner Saga", "The Banner Saga 2", "The Banner Saga 3"] },
+        "message": "The game is running. Quit it, then install again." }
+    ] },
+    { "step": "extract-archive", "routes": [
+      { "from": "saga1/**", "to": "${gameDir}/The Banner Saga.app/Contents/Resources",
+        "when": { "platform": "macos", "fileExists": "${gameDir}/The Banner Saga.app" } },
+      { "from": "saga2/**", "to": "${gameDir}/The Banner Saga 2.app/Contents/Resources",
+        "when": { "platform": "macos", "fileExists": "${gameDir}/The Banner Saga 2.app" } },
+      { "from": "saga3/**", "to": "${gameDir}/The Banner Saga 3.app/Contents/Resources",
+        "when": { "platform": "macos", "fileExists": "${gameDir}/The Banner Saga 3.app" } },
+      { "from": "speech/macos/**", "to": "${gameDir}/The Banner Saga.app/Contents/Resources/bsa",
+        "when": { "platform": "macos", "fileExists": "${gameDir}/The Banner Saga.app" } },
+      { "from": "speech/macos/**", "to": "${gameDir}/The Banner Saga 2.app/Contents/Resources/bsa",
+        "when": { "platform": "macos", "fileExists": "${gameDir}/The Banner Saga 2.app" } },
+      { "from": "speech/macos/**", "to": "${gameDir}/The Banner Saga 3.app/Contents/Resources/bsa",
+        "when": { "platform": "macos", "fileExists": "${gameDir}/The Banner Saga 3.app" } },
+      { "from": "saga1/**", "to": "${gameDir}",
+        "when": { "platform": "windows", "fileExists": "${gameDir}/app.game-saga1.air.swf" } },
+      { "from": "saga2/**", "to": "${gameDir}",
+        "when": { "platform": "windows", "fileExists": "${gameDir}/app.game-saga2.air.swf" } },
+      { "from": "saga3/**", "to": "${gameDir}",
+        "when": { "platform": "windows", "fileExists": "${gameDir}/app.game-saga3.air.swf" } },
+      { "from": "speech/windows/**", "to": "${gameDir}/bsa",
+        "when": { "platform": "windows" } }
+    ] }
+  ],
+  "preserve": [
+    "${gameDir}/The Banner Saga.app/Contents/Resources/app.game-saga1.air.swf",
+    "${gameDir}/The Banner Saga 2.app/Contents/Resources/app.game-saga2.air.swf",
+    "${gameDir}/The Banner Saga 3.app/Contents/Resources/app.game-saga3.air.swf",
+    "${gameDir}/app.game-saga1.air.swf",
+    "${gameDir}/app.game-saga2.air.swf",
+    "${gameDir}/app.game-saga3.air.swf"
+  ],
+  "launch": [
+    { "step": "expect", "when": { "distribution": "steam" }, "checks": [
+      { "processRunning": ["steam", "steam_osx"],
+        "message": "Steam isn't running. Open Steam, then press Launch game again." }
+    ] },
+    { "step": "open-url", "when": { "distribution": "steam" },
+      "url": "steam://rungameid/${steam.appId}" }
+  ]
+}
