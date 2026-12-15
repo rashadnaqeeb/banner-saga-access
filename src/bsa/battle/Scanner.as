@@ -12,9 +12,9 @@ package bsa.battle
    /**
     * Lists what's on the board without walking it, nearest first: your units,
     * the enemies, and things on the ground, each list on its own key. Every
-    * press scans afresh. The lists are ordered from where the cursor was when
-    * the player last moved it themselves; jumping to a result keeps the order,
-    * and Space (to the acting unit) starts it over. Enemies say whether the
+    * press scans afresh. The lists are ordered from where the cursor is: any
+    * move (arrows, jumping to a result, Space to the acting unit) starts them
+    * over. Enemies say whether the
     * acting unit can reach them.
     */
    public class Scanner
@@ -37,8 +37,8 @@ package bsa.battle
 
       private var originY:int;
 
-      /** Where the last jump put the cursor. */
-      private var jumped:Object;
+      /** The cursor's moves count when the lists were last ordered. */
+      private var moves:int;
 
       public function Scanner(cursor:Cursor)
       {
@@ -73,7 +73,6 @@ package bsa.battle
             Speech.say(Loc.t("battle.scan_none"));
             return;
          }
-         jumped = {x: r.x, y: r.y};
          cursor.jump(r.x, r.y);
       }
 
@@ -91,19 +90,16 @@ package bsa.battle
       {
          originX = cursor.x;
          originY = cursor.y;
-         jumped = null;
+         moves = cursor.moves;
          current = {};
       }
 
-      /** Starts over from the cursor if the player has moved it since. */
+      /** Starts over from the cursor if it has moved since, even back onto the same tile. */
       private function anchor():void
       {
-         if (originX == cursor.x && originY == cursor.y || jumped && jumped.x == cursor.x && jumped.y == cursor.y)
+         if (cursor.moves == moves && originX == cursor.x && originY == cursor.y)
             return;
-         originX = cursor.x;
-         originY = cursor.y;
-         jumped = null;
-         current = {};
+         reset();
       }
 
       private function indexOf(found:Array):int

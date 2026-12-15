@@ -82,6 +82,9 @@ package bsa.battle
       }
 
       /** Goes to a tile, remembering where from for Backspace. */
+      /** How often the player has moved the cursor themselves (arrows, Backspace). */
+      public var moves:int;
+
       public function jump(toX:int, toY:int):void
       {
          var fromX:int = x;
@@ -113,6 +116,7 @@ package bsa.battle
             return;
          }
          var to:Object = jumped;
+         moves++;
          jumped = {x: to.fromX, y: to.fromY, fromX: x, fromY: y, returned: true};
          move(to.fromX, to.fromY);
       }
@@ -132,6 +136,7 @@ package bsa.battle
             Speech.say(Loc.t("battle.edge"));
             return;
          }
+         moves++;
          move(x + dx, y + dy);
       }
 

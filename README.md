@@ -51,7 +51,7 @@ On the board:
 
 Anywhere in a battle:
 
-- Comma, Period and Slash: the scanner. Your units, the enemies, and things on the ground (marked tiles, hazards, obstacles), nearest first. With Shift, the previous one. The order is kept while you jump and starts again from wherever you move the cursor yourself.
+- Comma, Period and Slash: the scanner. Your units, the enemies, and things on the ground (marked tiles, hazards, obstacles), nearest first. With Shift, the previous one. The order starts again from wherever the cursor moves: arrows, jumping, Space or Backspace.
 - J: jump the cursor to the scanner's result.
 - Space: the acting unit.
 - A: the next target in range. With Shift, the previous one.
