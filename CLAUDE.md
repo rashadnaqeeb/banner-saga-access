@@ -244,9 +244,11 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   else the battlefield (`battlefield.<scene id>`, from the board's own scene:
   `saga.sceneUrl` isn't updated for battle scenes), else the place
   (`place.<scene id>`: towns, villages, godstones, camps, the map), else the
-  road's line for where the caravan is. Places are never said by themselves
-  (they come back after every battle); only godstones (once a launch) and the
-  serpent's stage that opens chapter 5 are (`Scenery`). Written from renders of the
+  road's line for where the caravan is. Unique places (towns, godstones) are
+  also said by themselves, once a launch (they come back after every battle);
+  scenes the game shares between many places (camps, generic villages:
+  `Scenery.SHARED`) only on F2. The serpent's stage that opens chapter 5 is
+  said every time (`Scenery.AUTO`). Written from renders of the
   scene layers (`landscape.layers[].layerSprites`: bmp at offset, scale);
   `click_*` art is a highlight mask, and layers a scene's setup happening
   turns off (`ENABLE_LAYER` with prereqs) aren't there on arrival.

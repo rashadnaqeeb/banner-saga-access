@@ -11,16 +11,20 @@ package bsa.story
     * What a place or battlefield looks like: "place.<scene id>" for towns,
     * villages, godstones, camps and the map, "battlefield.<scene id>" for
     * battles. F2 reads the one showing (see ScreenManager.description).
-    * A place listed in AUTO would also be said by itself, once a visit.
+    * Unique places (towns, godstones) are also said by themselves the first
+    * time they come up in a launch; shared scenes (camps, villages that
+    * stand for many) only on F2.
     */
    public class Scenery
    {
       /**
-       * Said without F2: the serpent's stage, which opens chapter 5 (a
-       * conversation backdrop, see ConvoScreen), and godstones (GODSTONE).
-       * Settlements are F2 only: they come back after every battle and visit.
+       * Said without F2 on every visit: the serpent's stage, which opens
+       * chapter 5 (a conversation backdrop, see ConvoScreen).
        */
       public static const AUTO:Array = ["stg_snake"];
+
+      /** Scenes the game uses for many places, whose descriptions are generic: F2 only. */
+      private static const SHARED:Array = ["cmp_forest", "cmp_snow", "map_camp", "vlg_part1_a", "vlg_part2_a", "vlg_snow", "cls_godstone"];
 
       /**
        * Story lines said once the battle screen is up (after loading and its
@@ -28,11 +32,8 @@ package bsa.story
        */
       private static const BATTLE_INTROS:Object = {btl_vedrfell: "vedrfell_dredge"};
 
-      /** Godstone scenes ("cls_godstone_hridvaldyr"): visited once, so said by themselves. */
-      private static const GODSTONE:String = "cls_godstone";
-
-      /** Godstones described this launch. */
-      private var godstones:Object = {};
+      /** Unique places described this launch. */
+      private var described:Object = {};
 
       /** The scene showing, by id, and whether it's a battle. */
       private var id:String;
@@ -70,13 +71,12 @@ package bsa.story
                Speech.say(Loc.t("cine." + BATTLE_INTROS[id]), true);
             return;
          }
-         // A godstone, said once a launch: on arrival, or before the
+         // A unique place, said once a launch: on arrival, or before the
          // conversation that some open with straight away.
-         if (id.indexOf(GODSTONE) == 0 && !godstones[id] && (showing.key == "scene" || showing.key == "convo"))
+         if (!described[id] && SHARED.indexOf(id) < 0 && Loc.has("place." + id) && (showing.key == "scene" || showing.key == "convo"))
          {
-            godstones[id] = true;
-            if (text)
-               Speech.say(text, true);
+            described[id] = true;
+            Speech.say(text, true);
          }
          if (showing.key != "scene" && showing.key != "map")
             return;
