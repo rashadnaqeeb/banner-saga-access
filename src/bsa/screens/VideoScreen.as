@@ -8,7 +8,9 @@ package bsa.screens
    import bsa.story.Timeline;
    import bsa.ui.UiScan;
    import engine.subtitle.SubtitleSequence;
+   import engine.gui.page.PageState;
    import flash.display.Stage;
+   import flash.media.Video;
    import flash.text.TextField;
    import flash.utils.getTimer;
    import game.gui.page.VideoPage;
@@ -20,20 +22,21 @@ package bsa.screens
     * when the game is in another language.
     *
     * Videos with descriptions (Content.VIDEOS) have them said at their times on
-    * the video's clock: the subtitle sequence's, which starts with playback,
-    * or, for a video without subtitles, the time since playback seemed to
-    * start.
+    * the video's clock: the subtitle sequence the video puts up as it starts,
+    * or, for a video without subtitles, the time since playback started.
     */
    public class VideoScreen extends Screen
    {
-      /** A video with no subtitle clock this long is timed from when it appeared. */
-      private static const NO_CLOCK_MS:int = 3000;
 
       private var said:String;
 
       private var shown:VideoPage;
 
-      private var shownAt:int;
+      /** When playback started, by getTimer; 0 until it has. */
+      private var startedAt:int;
+
+      /** The subtitle sequence up before this video's. */
+      private var seqBefore:SubtitleSequence;
 
       private var timeline:Timeline;
 
@@ -106,21 +109,31 @@ package bsa.screens
       /** Says the video's descriptions as their times come. */
       private function describe(p:VideoPage):void
       {
+         var seq:SubtitleSequence = Game.config && Game.config.ccs ? Game.config.ccs.subtitle.sequence : null;
          if (p != shown)
          {
             shown = p;
-            shownAt = getTimer();
+            startedAt = 0;
+            seqBefore = seq;
             video = p ? videoName(p.shorturl) : null;
             timeline = video ? timelineFor(video) : null;
          }
          if (!timeline)
             return;
-         var seq:SubtitleSequence = Game.config && Game.config.ccs ? Game.config.ccs.subtitle.sequence : null;
-         // The sequence is this video's once playback has started.
-         if (seq && seq.url && seq.url.indexOf(video) >= 0)
+         // Playback has started once the page has its Video and is ready
+         // again (VideoPage sets READY on NetStream.Play.Start).
+         if (!startedAt)
+         {
+            if (p.state != PageState.READY || !UiScan.find(p, Video))
+               return;
+            startedAt = getTimer();
+         }
+         // A video with subtitles puts its own sequence up as it starts:
+         // its clock follows playback.
+         if (seq && seq != seqBefore)
             timeline.update(seq.elapsed);
-         else if (getTimer() - shownAt > NO_CLOCK_MS)
-            timeline.update(getTimer() - shownAt - NO_CLOCK_MS);
+         else
+            timeline.update(getTimer() - startedAt);
       }
 
       private static function videoName(url:String):String

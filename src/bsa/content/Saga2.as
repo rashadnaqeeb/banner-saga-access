@@ -3,7 +3,103 @@ package bsa.content
    /** The Banner Saga 2's content: see Content for what each list means. */
    public class Saga2
    {
-      public static const VIDEOS:Object = {};
+      public static const VIDEOS:Object = {
+         saga1_recap: [
+            [0, "saga1_recap_strand"],
+            [7900, "saga1_recap_wagon"],
+            [16400, "saga1_recap_tapestry"],
+            [20700, "saga1_recap_dredge"],
+            [31000, "saga1_recap_caravan"],
+            [38950, "saga1_recap_doors"],
+            [43750, "saga1_recap_alette"],
+            [49050, "saga1_recap_hills"],
+            [55950, "saga1_recap_menders"],
+            [66050, "saga1_recap_serpent"],
+            [72800, "saga1_recap_bolverk"],
+            [76850, "saga1_recap_bellower"],
+            [83000, "saga1_recap_arrow"],
+            [93450, "saga1_recap_funeral"]
+         ],
+         ch08_intro_rook: [
+            [0, "ch08_intro_logos"],
+            [12600, "ch08_intro_shadows"],
+            [21400, "ch08_intro_dredge"],
+            [28000, "ch08_intro_iver"],
+            [41300, "ch08_intro_rook_mourns"],
+            [61300, "ch08_intro_watcher"],
+            [72150, "ch08_intro_ships"],
+            [80750, "ch08_intro_board"]
+         ],
+         ch08_intro_alette: [
+            [0, "ch08_intro_logos"],
+            [12600, "ch08_intro_shadows"],
+            [21400, "ch08_intro_dredge"],
+            [28000, "ch08_intro_iver"],
+            [41300, "ch08_intro_alette_mourns"],
+            [61300, "ch08_intro_watcher"],
+            [72150, "ch08_intro_ships"],
+            [80750, "ch08_intro_board"]
+         ],
+         ch08_into_the_abyss: [
+            [0, "ch08_into_the_abyss_mist"],
+            [4500, "ch08_into_the_abyss_falls"],
+            [10500, "ch08_into_the_abyss_birds"]
+         ],
+         ch08_bolverk_hakon: [
+            [0, "ch08_bolverk_hakon_ring"],
+            [6050, "ch08_bolverk_hakon_snarl"],
+            [11050, "ch08_bolverk_hakon_roar"]
+         ],
+         ch11_bolverk_cart: [
+            [0, "ch11_bolverk_cart_open"],
+            [5800, "ch11_bolverk_cart_bellower"]
+         ],
+         ch11_eyeless: [
+            [0, "ch11_eyeless_leap"],
+            [5000, "ch11_eyeless_helm"]
+         ],
+         ch12_serpent_juno: [
+            [0, "ch12_serpent_juno_wood"],
+            [2000, "ch12_serpent_juno_juno"],
+            [5200, "ch12_serpent_juno_rises"],
+            [12600, "ch12_serpent_juno_crash"]
+         ],
+         ch13_sundrd_nikels: [
+            [0, "ch13_sundrd_nikels_wall"],
+            [2200, "ch13_sundrd_nikels_nikels"],
+            [6000, "ch13_sundrd_nikels_flame"]
+         ],
+         ch14_canary: [
+            [0, "ch14_canary_band"],
+            [4000, "ch14_canary_bow"]
+         ],
+         ch15_finale_arrow: [
+            [0, "ch15_finale_eyvind"],
+            [6000, "ch15_finale_manaharr"],
+            [15200, "ch15_finale_arrow_bolverk"],
+            [23050, "ch15_finale_serpent"],
+            [29200, "ch15_finale_slime"],
+            [32000, "ch15_finale_rises"],
+            [35000, "ch15_finale_arrow_reach"],
+            [41100, "ch15_finale_arrow_pull"],
+            [47300, "ch15_finale_arberrang"],
+            [60050, "ch15_finale_juno"],
+            [68050, "ch15_finale_reach"],
+            [73050, "ch15_finale_touch"]
+         ],
+         ch15_finale_no_arrow: [
+            [0, "ch15_finale_eyvind"],
+            [6000, "ch15_finale_manaharr"],
+            [15200, "ch15_finale_no_arrow_bolverk"],
+            [23050, "ch15_finale_serpent"],
+            [29200, "ch15_finale_slime"],
+            [31800, "ch15_finale_rises"],
+            [38200, "ch15_finale_arberrang"],
+            [51100, "ch15_finale_juno"],
+            [55100, "ch15_finale_reach"],
+            [64100, "ch15_finale_touch"]
+         ]
+      };
 
       public static const ROADS:Object = {
          // Chapters 8 and 9.

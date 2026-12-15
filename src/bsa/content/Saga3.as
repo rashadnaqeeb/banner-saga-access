@@ -3,7 +3,138 @@ package bsa.content
    /** The Banner Saga 3's content: see Content for what each list means. */
    public class Saga3
    {
-      public static const VIDEOS:Object = {};
+      public static const VIDEOS:Object = {
+         saga3_recap: [
+            [1000, "saga3_recap_sun"],
+            [41950, "saga3_recap_walls"],
+            [48000, "saga3_recap_juno"],
+            [58650, "saga3_recap_eyvind"],
+            [83150, "saga3_recap_hand"]
+         ],
+         ch16_intro: [
+            [0, "ch16_intro_serpent"],
+            [9000, "ch16_intro_stikill"],
+            [19050, "ch16_intro_light"],
+            [33000, "ch16_intro_dome"]
+         ],
+         ch17_map_transition_alette_to_zefr: [
+            [0, "ch17_map_transition_alette_to_zefr_open"],
+            [4500, "ch17_map_transition_to_zefr_north"]
+         ],
+         ch17_map_transition_rook_to_zefr: [
+            [0, "ch17_map_transition_rook_to_zefr_open"],
+            [4500, "ch17_map_transition_to_zefr_north"]
+         ],
+         ch17_zefr_emerges: [
+            [0, "ch17_zefr_emerges_shore"],
+            [2600, "ch17_zefr_emerges_climb"],
+            [13450, "ch17_zefr_emerges_hurled"],
+            [16050, "ch17_zefr_emerges_wind"]
+         ],
+         ch17_map_transition_zefr_to_iver: [
+            [0, "ch17_map_transition_zefr_to_iver_fade"],
+            [3500, "ch17_map_transition_zefr_to_iver_strand"]
+         ],
+         ch17_strand_greathall: [
+            [0, "ch17_strand_greathall_iver"],
+            [5500, "ch17_strand_greathall_doors"]
+         ],
+         ch18_arberrang_dredge: [
+            [0, "ch18_arberrang_dredge_raven"],
+            [5000, "ch18_arberrang_dredge_plateau"],
+            [7600, "ch18_arberrang_dredge_stakes"],
+            [12000, "ch18_arberrang_dredge_clouds"],
+            [15000, "ch18_arberrang_dredge_host"]
+         ],
+         ch18_sundr_walls: [
+            [0, "ch18_sundr_walls_yard"],
+            [6800, "ch18_sundr_walls_burst"],
+            [12000, "ch18_sundr_walls_sundr"]
+         ],
+         ch18_map_transition_iver_to_alette: [
+            [0, "ch18_map_transition_iver_strand"],
+            [4500, "ch18_map_transition_iver_to_alette_back"]
+         ],
+         ch18_map_transition_iver_to_rook: [
+            [0, "ch18_map_transition_iver_strand"],
+            [4500, "ch18_map_transition_iver_to_rook_back"]
+         ],
+         ch19_map_transition_alette_to_iver: [
+            [0, "ch19_map_transition_alette_to_iver_dim"],
+            [4000, "ch19_map_transition_to_iver"]
+         ],
+         ch19_map_transition_rook_to_iver: [
+            [0, "ch19_map_transition_rook_to_iver_dim"],
+            [4000, "ch19_map_transition_to_iver"]
+         ],
+         ch20_map_transition_iver_to_alette: [
+            [0, "ch20_map_transition_iver_north"],
+            [4500, "ch18_map_transition_iver_to_alette_back"]
+         ],
+         ch20_map_transition_iver_to_rook: [
+            [0, "ch20_map_transition_iver_north"],
+            [4500, "ch18_map_transition_iver_to_rook_back"]
+         ],
+         ch20_zefr_lights_bubble: [
+            [0, "ch20_zefr_lights_bubble_eyes"],
+            [2200, "ch20_zefr_lights_bubble_blade"],
+            [5000, "ch20_zefr_lights_bubble_burst"]
+         ],
+         ch20_alette_dies: [
+            [0, "ch20_dies_battle"],
+            [3000, "ch20_alette_dies_wall"],
+            [7400, "ch20_alette_dies_rook"]
+         ],
+         ch20_rook_dies: [
+            [0, "ch20_dies_battle"],
+            [3000, "ch20_rook_dies_wall"],
+            [7400, "ch20_rook_dies_alette"]
+         ],
+         ch21_juno_explains: [
+            [0, "ch21_juno_explains_stone"],
+            [8300, "ch21_juno_explains_feathers"],
+            [53300, "ch21_juno_explains_lovers"],
+            [68250, "ch21_juno_explains_council"],
+            [85750, "ch21_juno_explains_split"],
+            [118300, "ch21_juno_explains_close"]
+         ],
+         ch21_pulled_into_darkness: [
+            [0, "ch21_pulled_into_darkness_dome"],
+            [2200, "ch21_pulled_into_darkness_tendrils"],
+            [6400, "ch21_pulled_into_darkness_twist"]
+         ],
+         ch22_end_01: [
+            [0, "ch22_end_juno"],
+            [3000, "ch22_end_01_lightning"],
+            [5000, "ch22_end_01_serpent"]
+         ],
+         ch22_end_02: [
+            [0, "ch22_end_iver"],
+            [3000, "ch22_end_axe"],
+            [8000, "ch22_end_02_staff"],
+            [10000, "ch22_end_02_alfrun"],
+            [15000, "ch22_end_juno"],
+            [17000, "ch22_end_serpent"],
+            [19500, "ch22_end_ash"],
+            [27000, "ch22_end_sun"],
+            [32000, "ch22_end_curled"],
+            [40000, "ch22_end_02_strain"],
+            [44000, "ch22_end_02_tower"]
+         ],
+         ch22_end_03: [
+            [0, "ch22_end_iver"],
+            [3000, "ch22_end_axe"],
+            [6000, "ch22_end_juno"],
+            [8000, "ch22_end_03_lightning"]
+         ],
+         ch22_end_04: [
+            [0, "ch22_end_juno"],
+            [2000, "ch22_end_serpent"],
+            [4500, "ch22_end_ash"],
+            [12000, "ch22_end_sun"],
+            [17000, "ch22_end_curled"]
+         ]
+      };
 
       public static const ROADS:Object = {
          // Chapters 16 and 17.
