@@ -25,6 +25,14 @@
         "when": { "platform": "macos", "fileExists": "${gameDir}/The Banner Saga 2.app" } },
       { "from": "speech/macos/**", "to": "${gameDir}/The Banner Saga 3.app/Contents/Resources/bsa",
         "when": { "platform": "macos", "fileExists": "${gameDir}/The Banner Saga 3.app" } },
+      { "from": "saga1/**", "to": "${gameDir}/win32",
+        "when": { "platform": "windows", "fileExists": "${gameDir}/win32/app.game-saga1.air.swf" } },
+      { "from": "saga2/**", "to": "${gameDir}/win32",
+        "when": { "platform": "windows", "fileExists": "${gameDir}/win32/app.game-saga2.air.swf" } },
+      { "from": "saga3/**", "to": "${gameDir}/win32",
+        "when": { "platform": "windows", "fileExists": "${gameDir}/win32/app.game-saga3.air.swf" } },
+      { "from": "speech/windows/**", "to": "${gameDir}/win32/bsa",
+        "when": { "platform": "windows", "fileExists": "${gameDir}/win32/META-INF/AIR/application.xml" } },
       { "from": "saga1/**", "to": "${gameDir}",
         "when": { "platform": "windows", "fileExists": "${gameDir}/app.game-saga1.air.swf" } },
       { "from": "saga2/**", "to": "${gameDir}",
@@ -32,13 +40,14 @@
       { "from": "saga3/**", "to": "${gameDir}",
         "when": { "platform": "windows", "fileExists": "${gameDir}/app.game-saga3.air.swf" } },
       { "from": "speech/windows/**", "to": "${gameDir}/bsa",
-        "when": { "platform": "windows" } }
+        "when": { "platform": "windows", "fileExists": "${gameDir}/META-INF/AIR/application.xml" } }
     ] }
   ],
   "preserve": [
     "${gameDir}/The Banner Saga.app/Contents/Resources/META-INF/AIR/application.xml",
     "${gameDir}/The Banner Saga 2.app/Contents/Resources/META-INF/AIR/application.xml",
     "${gameDir}/The Banner Saga 3.app/Contents/Resources/META-INF/AIR/application.xml",
+    "${gameDir}/win32/META-INF/AIR/application.xml",
     "${gameDir}/META-INF/AIR/application.xml"
   ],
   "launch": [

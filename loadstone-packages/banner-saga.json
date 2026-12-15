@@ -11,6 +11,7 @@
     ],
     "markers": [
       "The Banner Saga.app", "The Banner Saga 2.app", "The Banner Saga 3.app",
+      "win32/app.game-saga1.air.swf", "win32/app.game-saga2.air.swf", "win32/app.game-saga3.air.swf",
       "app.game-saga1.air.swf", "app.game-saga2.air.swf", "app.game-saga3.air.swf"
     ]
   },

@@ -17,10 +17,13 @@ Target platforms: macOS and Windows (each game is the same Adobe AIR build on bo
   (the AIR application directory; `tbs2/The Banner Saga 2.app`,
   `tbs3/The Banner Saga 3.app`). Loose data in `tbs/assets` (zlib-compressed AMF3
   `.json.z` files, PNGs, FMOD banks). `ZenoSaga1.app` next to it is Stoic's editor.
-- **Windows install**: not verified (the game isn't installed in the VM).
-  `build.py` looks for `steamapps\common\tbs` (`tbs2`, `tbs3`: the Mac's folder
-  names; Steam usually keeps one) and the store names in every Steam library
-  `libraryfolders.vdf` lists. Set `BSA_GAME_DIR_1` (2, 3) if detection fails.
+- **Windows install**: `steamapps\common\tbs\win32` is the AIR application
+  directory (`The Banner Saga.exe`, a 32-bit captive runtime, the SWF and
+  `META-INF`); loose data in `tbs\assets`. Checked for game 1 only; games 2
+  and 3 are assumed to match (`tbs2\win32`, `tbs3\win32`). `build.py` tries
+  `<folder>\win32`, then `<folder>`, for the Mac's folder names and the store
+  names in every Steam library `libraryfolders.vdf` lists. Set
+  `BSA_GAME_DIR_1` (2, 3) if detection fails.
 - **No signature check**: a modified SWF or `META-INF/AIR/application.xml`
   launches fine (the `hash` file beside the descriptor isn't checked, on the Mac).
 - **NativeProcess works** (`extendedDesktop` profile), which is how speech gets out.
@@ -110,8 +113,8 @@ the game the mod lives in `<appdir>/bsa/`: `boot.swf`,
 `locale/<lang>/ui.json` plus that game's `saga<n>.json`.
 
 ## Testing without the keyboard
-Always start test runs with `python3 -I scripts/devcmd.py launch [game]` (macOS, Steam
-running; the game defaults to 1, and every later command goes to the game
+Always start test runs with `python3 -I scripts/devcmd.py launch [game]` (macOS or
+Windows, Steam running; the game defaults to 1, and every later command goes to the game
 the launch started): the game opens in a window with its sound off (its own `sound=false`
 argument) and the mod's speech goes only to the log (`DevMute`, also across mod
 reloads). Dev runs must never reach the user's ears or screen reader. The
@@ -138,7 +141,7 @@ run, then `happen survival_game_over` (`happen` refuses unless uploads are
 suppressed).
 Always end a test run with `devcmd.py quit`, never by killing the game: the
 game saves its options with the launch's sound off and windowed size, and quit
-puts the player's copy back. launch refuses while the game is running (it's
+puts the player's copy back (or removes them, if the player had none yet). launch refuses while the game is running (it's
 the player's), and quit only closes a game launch started.
 The runtime never delivers key-downs of D and E, real or made up, only their
 key-ups; the Navigator treats a key-up with no key-down as the press, so `key d`
@@ -455,8 +458,9 @@ not share it).
   Launch. `userData` is `${gameDir}`: the mod writes only into the game folder.
 - `loadstone-packages/banner-saga-access.json` routes the release zip by which
   game the copy's folder holds (`fileExists` on `The Banner Saga N.app` on
-  macOS, `app.game-sagaN.air.swf` on Windows) and `preserve`s the game's
-  `application.xml`, so uninstall puts the original back.
+  macOS, `win32/app.game-sagaN.air.swf` on Windows, with the folder itself as
+  a fallback) and `preserve`s the game's `application.xml`, so uninstall puts
+  the original back.
 - `build.py dist X.Y.Z` builds all three games and writes
   `build/dist/BannerSagaAccess-X.Y.Z.zip` (`saga<n>/bsa/`: the boot loader,
   the mod and its strings; `speech/macos|windows/`: the helper) and its
@@ -471,7 +475,7 @@ not share it).
   `bsa/boot.swf` (a regex replace of
   `<content>app\.game-saga\d\.air\.swf</content>` in
   `*.app/Contents/Resources/META-INF/AIR/application.xml` on macOS and
-  `META-INF/AIR/application.xml` on Windows; `preserve` already puts the
+  `win32/META-INF/AIR/application.xml` on Windows; `preserve` already puts the
   descriptors back on uninstall). Until then the package installs the files
   but the games start without the mod. The repo has no license and the
   mod no version of its own; detection of all three copies at once is only
@@ -494,10 +498,17 @@ not share it).
   `[info]`/`[error]` from the mod).
 - Game: `.../Local Store/gamelog/A-0.log.txt` (rotates to A-1 ...).
 - Launcher stdout: `~/Library/Application Support/TheBannerSaga/launcher.log`.
-- Windows equivalents: `%APPDATA%\TheBannerSaga\Local Store\` (unverified).
+- Windows equivalents: `%APPDATA%\TheBannerSaga\Local Store\` (checked for game 1).
+
+## Running the game (Windows)
+- Checked in the VM with game 1: a deploy, launch to the main menu (speech
+  "ready NVDA") and dev commands all work. `devcmd.py launch` runs
+  `win32\The Banner Saga.exe` with `SteamAppId` set; `quit` sends the window
+  a close (`taskkill` without `/F`), which the game exits on by itself.
+  The exe names of games 2 and 3 (`The Banner Saga 2.exe`) are assumed.
 
 ## Open items
-- Windows: verify the game path and a full deploy on a real install.
+- Windows: games 2 and 3 not yet checked (folder layout, exe names).
 - macOS: helper binaries need quarantine removal or notarization when shipped.
 - Hooks beyond boot: the game's code is never patched. Prefer polling and the
   game's own events from the mod; if real method hooks are ever needed, the

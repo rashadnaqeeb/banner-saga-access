@@ -21,6 +21,12 @@ import sys
 import shutil
 import time
 
+# build.py finds the Windows install (-I leaves this folder off the path).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build
+
+WINDOWS = platform.system() == "Windows"
+
 GAMES = {
     1: {"name": "The Banner Saga", "folder": "tbs", "store": "TheBannerSaga", "appid": "237990"},
     2: {"name": "The Banner Saga 2", "folder": "tbs2", "store": "TheBannerSaga2", "appid": "281640"},
@@ -29,7 +35,7 @@ GAMES = {
 
 
 def store(n):
-    if platform.system() == "Windows":
+    if WINDOWS:
         return os.path.join(os.environ["APPDATA"], GAMES[n]["store"], "Local Store")
     return os.path.expanduser(f"~/Library/Application Support/{GAMES[n]['store']}/Local Store")
 
@@ -41,7 +47,7 @@ def test_run(n):
 
 def pick(n=None):
     """Sets the paths for game n, else for the game a launch started, else game 1."""
-    global GAME_N, STORE, CMD, LOG, MUTE, SETTINGS, KEPT, GAME, TEST_RUN, APP
+    global GAME_N, STORE, CMD, LOG, MUTE, SETTINGS, KEPT, NO_SETTINGS, GAME, EXE, TEST_RUN, APP
     if n is None:
         n = next((g for g in GAMES if os.path.exists(test_run(g))), 1)
     GAME_N = n
@@ -53,7 +59,10 @@ def pick(n=None):
     # them; launch keeps the player's copy here and quit puts it back.
     SETTINGS = os.path.join(STORE, "settings_global_0.json")
     KEPT = os.path.join(STORE, "bsa_settings_kept.json")
+    # The player had no options yet: quit removes the launch's.
+    NO_SETTINGS = os.path.join(STORE, "bsa_settings_none")
     GAME = GAMES[n]["name"] + ".mach0"
+    EXE = GAMES[n]["name"] + ".exe"
     TEST_RUN = test_run(n)
     APP = os.path.expanduser(f"~/Library/Application Support/Steam/steamapps/common/{GAMES[n]['folder']}/{GAMES[n]['name']}.app")
 
@@ -68,41 +77,65 @@ def launch(args):
     on. SteamAppId keeps the game from restarting itself through Steam, which
     must be running.
     """
-    if platform.system() != "Darwin":
-        sys.exit("launch is macOS only so far")
+    if WINDOWS:
+        gdir = build.find_game_dir(GAME_N)
+        if not gdir:
+            sys.exit(f"{GAMES[GAME_N]['name']} not found; set BSA_GAME_DIR_{GAME_N}")
+        cmd, kw = [os.path.join(gdir, EXE)], {
+            "cwd": gdir, "creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+    elif platform.system() == "Darwin":
+        cmd, kw = [os.path.join(APP, "Contents", "MacOS", GAMES[GAME_N]["name"])], {"start_new_session": True}
+    else:
+        sys.exit("launch is macOS and Windows only")
     if running():
         sys.exit("The game is already running, probably the player's: not launching")
-    # A kept copy left by a run that never quit is still the player's.
-    if os.path.exists(SETTINGS) and not os.path.exists(KEPT):
-        shutil.copy2(SETTINGS, KEPT)
     os.makedirs(STORE, exist_ok=True)
+    # A kept copy left by a run that never quit is still the player's.
+    if not os.path.exists(KEPT) and not os.path.exists(NO_SETTINGS):
+        if os.path.exists(SETTINGS):
+            shutil.copy2(SETTINGS, KEPT)
+        else:
+            open(NO_SETTINGS, "w").close()
     open(MUTE, "w").close()
     open(TEST_RUN, "w").close()
-    subprocess.Popen([os.path.join(APP, "Contents", "MacOS", GAMES[GAME_N]["name"]), "sound=false", "vid=false",
-                      "fullscreen=false"] + args,
-                     env=dict(os.environ, SteamAppId=GAMES[GAME_N]["appid"]), start_new_session=True,
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(cmd + ["sound=false", "vid=false", "fullscreen=false"] + args,
+                     env=dict(os.environ, SteamAppId=GAMES[GAME_N]["appid"]),
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
 
 
 def running():
+    if WINDOWS:
+        out = subprocess.run(["tasklist", "/NH", "/FI", f"IMAGENAME eq {EXE}"],
+                             capture_output=True, text=True).stdout
+        return EXE.lower() in out.lower()
     return subprocess.run(["pgrep", "-f", GAME], stdout=subprocess.DEVNULL).returncode == 0
+
+
+def stop(force):
+    """Asks the game to close (it then exits by itself), or kills it."""
+    if WINDOWS:
+        subprocess.run(["taskkill", "/IM", EXE] + (["/F"] if force else []), stdout=subprocess.DEVNULL)
+    else:
+        subprocess.run(["pkill"] + (["-9"] if force else []) + ["-f", GAME])
 
 
 def quit_game():
     """Closes the game launch started and restores the player's options."""
     if not os.path.exists(TEST_RUN):
         sys.exit("No test run to quit: the game running, if any, is the player's")
-    subprocess.run(["pkill", "-f", GAME])
-    for _ in range(50):
+    stop(False)
+    for _ in range(100):
         if not running():
             break
         time.sleep(0.1)
     else:
-        subprocess.run(["pkill", "-9", "-f", GAME])
+        stop(True)
         time.sleep(1)
     if os.path.exists(KEPT):
         shutil.move(KEPT, SETTINGS)
-    for path in (MUTE, CMD, TEST_RUN):
+    elif os.path.exists(NO_SETTINGS) and os.path.exists(SETTINGS):
+        os.remove(SETTINGS)
+    for path in (MUTE, CMD, TEST_RUN, NO_SETTINGS):
         if os.path.exists(path):
             os.remove(path)
 

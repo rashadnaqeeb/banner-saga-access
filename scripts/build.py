@@ -18,8 +18,9 @@
 
 Games are 1, 2 and 3 (The Banner Saga 1 to 3); without any, every game
 that is installed (for mod: every game with stubs). The game directories
-are found automatically for Steam installs; set BSA_GAME_DIR_1 (2, 3) to
-the directory holding app.game-saga1.air.swf (saga2, saga3) to override.
+are found automatically for Steam installs (on Windows the SWF is in the
+install's win32 folder); set BSA_GAME_DIR_1 (2, 3) to the directory holding
+app.game-saga1.air.swf (saga2, saga3) to override.
 
 The same source is compiled once per game, against that game's own stubs,
 with CONFIG::SAGA set to its number (and CONFIG::saga1 ... CONFIG::saga3
@@ -113,9 +114,12 @@ def find_game_dir(n):
         candidates.append(os.path.expanduser(
             f"~/Library/Application Support/Steam/steamapps/common/{g['folder']}/{g['app']}/Contents/Resources"))
     if WINDOWS:
+        # Windows installs keep the application directory in win32/ (game 1,
+        # checked); the folder itself is a fallback.
         for lib in steam_libraries():
             for name in (g["folder"], g["name"]):
-                candidates.append(os.path.join(lib, "steamapps", "common", name))
+                folder = os.path.join(lib, "steamapps", "common", name)
+                candidates += [os.path.join(folder, "win32"), folder]
     for c in candidates:
         if c and os.path.exists(os.path.join(c, game_swf(n))):
             return c
