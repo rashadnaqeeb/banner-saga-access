@@ -139,6 +139,29 @@ package
                hero.stats.setBase(StatType.RANK, int(r[2]));
             return hero != null;
          }
+         // "var <name> [value]": logs a saga variable, or sets it first.
+         var v:Array = line.match(/^var (\S+)(?: (\S+))?$/);
+         if (v && Game.config.saga)
+         {
+            if (v[2] != null)
+               Game.config.saga.setVar(v[1], v[2] == "true" ? true : v[2] == "false" ? false : isNaN(Number(v[2])) ? v[2] : Number(v[2]));
+            Log.info("var " + v[1] + " = " + Game.config.saga.getVarInt(v[1]) + " / " + Game.config.saga.getVarBool(v[1]));
+            return true;
+         }
+         // "happen <id>": runs one of the saga's happenings, to reach what it
+         // leads to. Only while achievements are suppressed (a dev cheat, as
+         // "win" is, sets that), so a test never uploads a leaderboard score.
+         var h:Array = line.match(/^happen (\S+)$/);
+         if (h && Game.config.saga)
+         {
+            if (!Game.config.saga.isAchievementsSuppressed)
+            {
+               Log.info("happen refused: achievements are not suppressed (use win first)");
+               return true;
+            }
+            Log.info("happen " + h[1] + ": " + (Game.config.saga.executeHappeningById(h[1], null, null) != null));
+            return true;
+         }
          // "party <id> ...": puts heroes in the battle party.
          if (line.indexOf("party ") == 0)
          {

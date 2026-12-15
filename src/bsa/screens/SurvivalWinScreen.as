@@ -94,7 +94,7 @@ package bsa.screens
          return groups;
       }
 
-      /** "Kills: 45, 450 points", with how the line scores as its tooltip. */
+      /** "Kills: 45, scores 450", with how the line scores as its tooltip. */
       private static function score(trio:GuiSagaSurvivalWin_Trio):Control
       {
          var c:Control = line("survival_" + trio.name, function():String

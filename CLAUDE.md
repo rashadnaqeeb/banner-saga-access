@@ -120,10 +120,13 @@ from its cloud saves on the next launch. Survival (`save/saga<n>s/`) and the
 Eternal Arena (`saga3e`) keep their own profiles. Scores go to the
 player's Steam leaderboards when a Survival run ends
 (`Action_SurvivalComputeScore`) and when an Eternal Arena challenge battle is
-won (`SagaEternalArena.uploadLeaderboardScore`). The game suppresses them
-once a dev command like `win` has run (the log says "uploadLeaderboardScore
-suppressed"), but don't count on it: avoid ending a Survival run or winning a
-challenge battle in a test.
+won (`SagaEternalArena.uploadLeaderboardScore`). The game skips both while
+`Saga.isAchievementsSuppressed`, which a dev cheat makes true for good: `win`
+sets the save's `dev_cheat` variable (`SagaCheat.devCheat`). Never end a
+Survival run or win a challenge battle in a save where `var dev_cheat` isn't
+true. The Survival end page is reached safely with `win` in a battle of the
+run, then `happen survival_game_over` (`happen` refuses unless uploads are
+suppressed).
 Always end a test run with `devcmd.py quit`, never by killing the game: the
 game saves its options with the launch's sound off and windowed size, and quit
 puts the player's copy back. launch refuses while the game is running (it's
@@ -142,7 +145,9 @@ Commands: `next`, `prev`, `tab`, `shifttab`, `home`, `end`, `left`, `right`,
 `press`, `space`, `delete`, `escape`, `where`, `dump` (buttons and text on screen),
 `tree` (display list, 4 levels), `reload`, the battle actions in `Action`
 (`endturn`, `ground`, ...), `win` (kills every enemy; in a wave battle, the
-wave), `kill` (one enemy), `rank <hero id> <n>`, `party <hero ids>`, `key <name>` (a real key event
+wave), `kill` (one enemy), `rank <hero id> <n>`, `party <hero ids>`,
+`var <name> [value]` (logs a saga variable, or sets it), `happen <id>` (runs a
+happening; only once a dev cheat has suppressed uploads), `key <name>` (a real key event
 inside the game through the mod's and the game's handlers, e.g. `key escape`), `hold <name>` (the same, repeating),
 `wait <ms>`. It prints the new
 `bsa.log` lines, including every spoken line (`say:`). Commands queued after

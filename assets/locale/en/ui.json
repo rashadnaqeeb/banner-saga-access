@@ -440,7 +440,7 @@
   "abilities.choose": "Choose a new ability",
   "leaderboard.scores": "Scores",
   "leaderboard.empty": "No scores",
-  "survival.points": "{count} points",
+  "survival.points": "scores {count}",
   "survival.completed": "completed",
   "survival.won": "{count} won",
   "survival.none": "none yet",

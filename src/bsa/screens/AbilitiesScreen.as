@@ -26,6 +26,9 @@ package bsa.screens
    {
       private static const CHOICE:Object = {};
 
+      /** Whether the choice of a new ability was showing at the last build. */
+      private var choosing:Boolean;
+
       public function AbilitiesScreen(stage:Stage)
       {
          super(stage);
@@ -73,12 +76,22 @@ package bsa.screens
          var groups:Vector.<Group> = new Vector.<Group>();
          var a:GuiPgAbilityPopup = popup;
          if (!a)
+         {
+            choosing = false;
             return groups;
+         }
          var g:Group = new Group();
          CONFIG::saga3
          {
             // Game 3: choosing a new ability, one of several, then Confirm.
-            if (a._abilitySelectControl.visible)
+            // Focus starts on the choice, not where the list left it.
+            if (a._abilitySelectControl.visible != choosing)
+            {
+               choosing = a._abilitySelectControl.visible;
+               if (choosing)
+                  focusRequest = CHOICE;
+            }
+            if (choosing)
             {
                g.add(choice(a));
                g.add(Control.fromButton(a._button$confirm, function():String

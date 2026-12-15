@@ -34,6 +34,14 @@ package bsa.screens
       /** The last hint read out. */
       private var said:TutorialTooltip;
 
+      /** The last hint's text and when it was read, in ms. */
+      private var saidText:String;
+
+      private var saidAt:int;
+
+      /** The same text again this soon is the same hint put up again. */
+      private static const REPEAT_MS:int = 2000;
+
       /** Hints read out, so one taken away isn't read again. */
       private var heard:Dictionary = new Dictionary(true);
 
@@ -101,7 +109,13 @@ package bsa.screens
          if (t)
          {
             heard[t] = true;
-            Speech.say(textOf(t), true);
+            // The game sometimes puts the same hint up twice in a row.
+            var text:String = textOf(t);
+            if (text == saidText && getTimer() - saidAt < REPEAT_MS)
+               return;
+            saidText = text;
+            saidAt = getTimer();
+            Speech.say(text, true);
          }
       }
 
