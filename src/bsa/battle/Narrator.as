@@ -82,6 +82,9 @@ package bsa.battle
       /** Closing a chain: whose willpower spent is their own doing, though the turn may have passed on. */
       private var spender:IBattleEntity;
 
+      /** Stat losses this close together are one blow. */
+      private static const HIT_MS:int = 50;
+
       /** A chain that never reports its end is said after this long. */
       private static const CHAIN_MS:int = 20000;
 
@@ -93,6 +96,9 @@ package bsa.battle
        * ability it just used, or losing the trap that just went off: [{unit, name, how}].
        */
       private var quiet:Array = [];
+
+      /** Passives' unnamed parts (Heavy Impact's splash) to what they add up to: ability to {name, caster, own, targets}. */
+      private var passives:Dictionary = new Dictionary(true);
 
       /** Each unit's strength and armor, to count hits: stat to unit. */
       private var statOwners:Dictionary = new Dictionary();
@@ -120,6 +126,7 @@ package bsa.battle
          bonuses = [];
          usedOn = {};
          quiet = [];
+         passives = new Dictionary(true);
          chain = null;
          if (manager)
             manager.removeEventListener(BattleAbilityEvent.EXECUTING, onAbility);
@@ -324,6 +331,8 @@ package bsa.battle
          {
             for each (var r:Object in c.responses)
                say(times(r));
+            for each (var g:Object in c.passives)
+               say(passiveLine(c, g));
          });
          spender = null;
          hitCounts = null;
@@ -508,6 +517,50 @@ package bsa.battle
       }
 
       /**
+       * The name of a passive whose parts are named after it with more words:
+       * abl_heavyimpact_damage is pas_heavyimpact, Heavy Impact;
+       * abl_dredge_splinter_chain_start is pas_dredge_splinter, Splinter.
+       */
+      private static function passiveName(id:String):String
+      {
+         var m:Array = id ? id.match(/^_?abl_(.+)$/) : null;
+         if (!m)
+            return null;
+         var words:Array = String(m[1]).split("_");
+         while (words.length > 1)
+         {
+            words.pop();
+            var n:String = Game.locale.translate(LocaleCategory.ABILITY, "pas_" + words.join("_"), true);
+            if (Units.named(n))
+               return Text.plain(n);
+         }
+         return null;
+      }
+
+      /** Whether something that set this ability off already goes by that name (Embolden's buff after Embolden). */
+      private static function within(a:IBattleAbility, name:String):Boolean
+      {
+         for (var p:IBattleAbility = a.parent; p; p = p.parent)
+            if (Units.named(p.def.name) && Text.plain(p.def.name) == name || responseName(p.def.id, p.def.name) == name
+               || passiveName(p.def.id) == name)
+               return true;
+         return false;
+      }
+
+      /**
+       * "Hakon's Heavy Impact hits enemy Dredge Grunt 1": whom a passive's
+       * parts struck, or the passive itself if it had none.
+       */
+      private static function passiveLine(c:Object, g:Object):String
+      {
+         var names:Array = [];
+         for each (var t:IBattleEntity in (g.targets.length ? g.targets : g.own))
+            if (t != g.caster && c.hits[t] > 0)
+               names.push(Units.sided(t));
+         return names.length ? Loc.t("battle.passive_hits", {name: Units.sided(g.caster), ability: g.name, target: Loc.andList(names)}) : null;
+      }
+
+      /**
        * The name of an ability set off by another. Responses often have none
        * of their own; they're named after the passive behind them
        * (abl_returnthefavor_response is pas_returnthefavor, Return the Favor).
@@ -593,7 +646,13 @@ package bsa.battle
          if (!chain || !board || board.fake || manager.faking || !(ev.delta < 0))
             return;
          var e:IBattleEntity = statOwners[ev.target];
-         if (e)
+         if (!e)
+            return;
+         // One blow taking strength and armor at once (Sundering Impact) is one hit.
+         var at:int = getTimer();
+         var last:Object = (chain.struck ||= new Dictionary())[e];
+         chain.struck[e] = at;
+         if (last == null || at - int(last) > HIT_MS)
             chain.hits[e] = (chain.hits[e] || 0) + 1;
       }
 
@@ -644,6 +703,26 @@ package bsa.battle
                for each (t in hit)
                   if (chain.targets.indexOf(t) < 0)
                      chain.targets.push(t);
+               return;
+            }
+            // A passive's parts: whom they strike is said with the passive.
+            var g:Object = a.parent ? passives[a.parent] : null;
+            if (g)
+            {
+               passives[a] = g;
+               for each (t in hit)
+                  if (g.targets.indexOf(t) < 0)
+                     g.targets.push(t);
+               return;
+            }
+            var passive:String = a.parent && !Units.named(a.def.name) && !responseName(a.def.id, a.def.name) ? passiveName(a.def.id) : null;
+            if (passive && !within(a, passive))
+            {
+               g = {name: passive, caster: a.caster, own: hit, targets: []};
+               passives[a] = g;
+               chain ||= {lead: null, caster: a.caster, targets: [], hits: new Dictionary(), words: [], assists: [],
+                  responses: [], started: getTimer()};
+               (chain.passives ||= []).push(g);
                return;
             }
             var sprung:IBattleAbility = trap(a);

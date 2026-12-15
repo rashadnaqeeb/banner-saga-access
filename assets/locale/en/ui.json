@@ -335,6 +335,7 @@
   "battle.rests": "{name} rests",
   "battle.attacks": "{name} attacks {target}",
   "battle.breaks": "{name} breaks {target}'s armor",
+  "battle.passive_hits": "{name}'s {ability} hits {target}",
   "battle.trap": "{target} sets off {name}'s {ability}",
   "battle.trap_alone": "{name}'s {ability} goes off",
   "battle.uses": "{name} uses {ability}",
