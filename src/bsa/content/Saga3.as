@@ -5,17 +5,17 @@ package bsa.content
    {
       public static const VIDEOS:Object = {
          saga3_recap: [
-            [2450, "saga3_recap_sun"],
-            [8000, "saga3_recap_claw"],
+            [2300, "saga3_recap_sun"],
+            [7850, "saga3_recap_claw"],
             [20300, "saga3_recap_dust"],
-            [43550, "saga3_recap_walls"],
+            [43400, "saga3_recap_walls"],
             [48700, "saga3_recap_juno"],
             [62100, "saga3_recap_eyvind"],
-            [78600, "saga3_recap_hand"]
+            [78550, "saga3_recap_hand"]
          ],
          ch16_intro: [
             [0, "ch16_intro_serpent"],
-            [4600, "ch16_intro_bolverk"],
+            [4500, "ch16_intro_bolverk"],
             [9770, "ch16_intro_stikill"],
             [12450, "ch16_intro_companions"],
             [19450, "ch16_intro_light"],
@@ -113,10 +113,10 @@ package bsa.content
             [7650, "ch21_juno_explains_feathers"],
             [19400, "ch21_juno_explains_figures"],
             [27600, "ch21_juno_explains_orb"],
-            [47000, "ch21_juno_explains_lovers"],
-            [66000, "ch21_juno_explains_council"],
+            [46800, "ch21_juno_explains_lovers"],
+            [65900, "ch21_juno_explains_council"],
             [85300, "ch21_juno_explains_split"],
-            [94650, "ch21_juno_explains_world"],
+            [94500, "ch21_juno_explains_world"],
             [118300, "ch21_juno_explains_close"]
          ],
          ch21_pulled_into_darkness: [
