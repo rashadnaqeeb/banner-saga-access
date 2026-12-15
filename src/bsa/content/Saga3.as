@@ -5,119 +5,141 @@ package bsa.content
    {
       public static const VIDEOS:Object = {
          saga3_recap: [
-            [1000, "saga3_recap_sun"],
-            [41950, "saga3_recap_walls"],
-            [48000, "saga3_recap_juno"],
-            [58650, "saga3_recap_eyvind"],
-            [83150, "saga3_recap_hand"]
+            [2450, "saga3_recap_sun"],
+            [8000, "saga3_recap_claw"],
+            [20300, "saga3_recap_dust"],
+            [43550, "saga3_recap_walls"],
+            [48700, "saga3_recap_juno"],
+            [62100, "saga3_recap_eyvind"],
+            [78600, "saga3_recap_hand"]
          ],
          ch16_intro: [
             [0, "ch16_intro_serpent"],
-            [9000, "ch16_intro_stikill"],
-            [19050, "ch16_intro_light"],
-            [33000, "ch16_intro_dome"]
+            [4600, "ch16_intro_bolverk"],
+            [9770, "ch16_intro_stikill"],
+            [12450, "ch16_intro_companions"],
+            [19450, "ch16_intro_light"],
+            [23500, "ch16_intro_blast"],
+            [30300, "ch16_intro_dome"]
          ],
          ch17_map_transition_alette_to_zefr: [
             [0, "ch17_map_transition_alette_to_zefr_open"],
-            [4500, "ch17_map_transition_to_zefr_north"]
+            [3600, "ch17_map_transition_to_zefr_north"],
+            [6150, "ch17_map_transition_to_zefr_portrait"]
          ],
          ch17_map_transition_rook_to_zefr: [
             [0, "ch17_map_transition_rook_to_zefr_open"],
-            [4500, "ch17_map_transition_to_zefr_north"]
+            [3600, "ch17_map_transition_to_zefr_north"],
+            [6150, "ch17_map_transition_to_zefr_portrait"]
          ],
          ch17_zefr_emerges: [
-            [0, "ch17_zefr_emerges_shore"],
-            [2600, "ch17_zefr_emerges_climb"],
-            [13450, "ch17_zefr_emerges_hurled"],
-            [16050, "ch17_zefr_emerges_wind"]
+            [400, "ch17_zefr_emerges_shore"],
+            [6100, "ch17_zefr_emerges_climb"],
+            [9300, "ch17_zefr_emerges_spear"],
+            [12300, "ch17_zefr_emerges_hurled"],
+            [15600, "ch17_zefr_emerges_wind"]
          ],
          ch17_map_transition_zefr_to_iver: [
             [0, "ch17_map_transition_zefr_to_iver_fade"],
-            [3500, "ch17_map_transition_zefr_to_iver_strand"]
+            [3200, "ch17_map_transition_zefr_to_iver_strand"],
+            [8200, "ch17_map_transition_zefr_to_iver_portrait"]
          ],
          ch17_strand_greathall: [
             [0, "ch17_strand_greathall_iver"],
-            [5500, "ch17_strand_greathall_doors"]
+            [5900, "ch17_strand_greathall_doors"]
          ],
          ch18_arberrang_dredge: [
             [0, "ch18_arberrang_dredge_raven"],
             [5000, "ch18_arberrang_dredge_plateau"],
-            [7600, "ch18_arberrang_dredge_stakes"],
+            [7000, "ch18_arberrang_dredge_stakes"],
             [12000, "ch18_arberrang_dredge_clouds"],
             [15000, "ch18_arberrang_dredge_host"]
          ],
          ch18_sundr_walls: [
             [0, "ch18_sundr_walls_yard"],
-            [6800, "ch18_sundr_walls_burst"],
-            [12000, "ch18_sundr_walls_sundr"]
+            [6500, "ch18_sundr_walls_burst"],
+            [8900, "ch18_sundr_walls_shield"],
+            [14000, "ch18_sundr_walls_sundr"]
          ],
          ch18_map_transition_iver_to_alette: [
             [0, "ch18_map_transition_iver_strand"],
-            [4500, "ch18_map_transition_iver_to_alette_back"]
+            [3700, "ch18_map_transition_iver_to_alette_back"],
+            [8450, "ch18_map_transition_iver_to_alette_portrait"]
          ],
          ch18_map_transition_iver_to_rook: [
             [0, "ch18_map_transition_iver_strand"],
-            [4500, "ch18_map_transition_iver_to_rook_back"]
+            [3700, "ch18_map_transition_iver_to_rook_back"],
+            [8450, "ch18_map_transition_iver_to_rook_portrait"]
          ],
          ch19_map_transition_alette_to_iver: [
             [0, "ch19_map_transition_alette_to_iver_dim"],
-            [4000, "ch19_map_transition_to_iver"]
+            [3500, "ch19_map_transition_to_iver"],
+            [8900, "ch19_map_transition_to_iver_portrait"]
          ],
          ch19_map_transition_rook_to_iver: [
             [0, "ch19_map_transition_rook_to_iver_dim"],
-            [4000, "ch19_map_transition_to_iver"]
+            [3500, "ch19_map_transition_to_iver"],
+            [8900, "ch19_map_transition_to_iver_portrait"]
          ],
          ch20_map_transition_iver_to_alette: [
             [0, "ch20_map_transition_iver_north"],
-            [4500, "ch18_map_transition_iver_to_alette_back"]
+            [3700, "ch18_map_transition_iver_to_alette_back"],
+            [8450, "ch20_map_transition_iver_to_alette_portrait"]
          ],
          ch20_map_transition_iver_to_rook: [
             [0, "ch20_map_transition_iver_north"],
-            [4500, "ch18_map_transition_iver_to_rook_back"]
+            [3700, "ch18_map_transition_iver_to_rook_back"],
+            [8450, "ch20_map_transition_iver_to_rook_portrait"]
          ],
          ch20_zefr_lights_bubble: [
             [0, "ch20_zefr_lights_bubble_eyes"],
-            [2200, "ch20_zefr_lights_bubble_blade"],
-            [5000, "ch20_zefr_lights_bubble_burst"]
+            [1800, "ch20_zefr_lights_bubble_blade"],
+            [5150, "ch20_zefr_lights_bubble_burst"]
          ],
          ch20_alette_dies: [
             [0, "ch20_dies_battle"],
-            [3000, "ch20_alette_dies_wall"],
-            [7400, "ch20_alette_dies_rook"]
+            [3500, "ch20_alette_dies_wall"],
+            [6150, "ch20_alette_dies_rook"],
+            [7350, "ch20_alette_dies_close"]
          ],
          ch20_rook_dies: [
             [0, "ch20_dies_battle"],
-            [3000, "ch20_rook_dies_wall"],
-            [7400, "ch20_rook_dies_alette"]
+            [3500, "ch20_rook_dies_wall"],
+            [6150, "ch20_rook_dies_alette"],
+            [7350, "ch20_rook_dies_close"]
          ],
          ch21_juno_explains: [
             [0, "ch21_juno_explains_stone"],
-            [8300, "ch21_juno_explains_feathers"],
-            [53300, "ch21_juno_explains_lovers"],
-            [68250, "ch21_juno_explains_council"],
-            [85750, "ch21_juno_explains_split"],
+            [7650, "ch21_juno_explains_feathers"],
+            [19400, "ch21_juno_explains_figures"],
+            [27600, "ch21_juno_explains_orb"],
+            [47000, "ch21_juno_explains_lovers"],
+            [66000, "ch21_juno_explains_council"],
+            [85300, "ch21_juno_explains_split"],
+            [94650, "ch21_juno_explains_world"],
             [118300, "ch21_juno_explains_close"]
          ],
          ch21_pulled_into_darkness: [
             [0, "ch21_pulled_into_darkness_dome"],
             [2200, "ch21_pulled_into_darkness_tendrils"],
-            [6400, "ch21_pulled_into_darkness_twist"]
+            [4700, "ch21_pulled_into_darkness_hand"],
+            [6350, "ch21_pulled_into_darkness_twist"]
          ],
          ch22_end_01: [
             [0, "ch22_end_juno"],
-            [3000, "ch22_end_01_lightning"],
+            [2250, "ch22_end_01_lightning"],
             [5000, "ch22_end_01_serpent"]
          ],
          ch22_end_02: [
             [0, "ch22_end_iver"],
             [3000, "ch22_end_axe"],
             [8000, "ch22_end_02_staff"],
-            [10000, "ch22_end_02_alfrun"],
+            [9750, "ch22_end_02_alfrun"],
             [15000, "ch22_end_juno"],
             [17000, "ch22_end_serpent"],
             [19500, "ch22_end_ash"],
-            [27000, "ch22_end_sun"],
-            [32000, "ch22_end_curled"],
+            [27600, "ch22_end_sun"],
+            [33200, "ch22_end_curled"],
             [40000, "ch22_end_02_strain"],
             [44000, "ch22_end_02_tower"]
          ],
@@ -125,14 +147,15 @@ package bsa.content
             [0, "ch22_end_iver"],
             [3000, "ch22_end_axe"],
             [6000, "ch22_end_juno"],
-            [8000, "ch22_end_03_lightning"]
+            [8000, "ch22_end_03_lightning"],
+            [10100, "ch22_end_03_eyes"]
          ],
          ch22_end_04: [
             [0, "ch22_end_juno"],
             [2000, "ch22_end_serpent"],
             [4500, "ch22_end_ash"],
-            [12000, "ch22_end_sun"],
-            [17000, "ch22_end_curled"]
+            [12600, "ch22_end_sun"],
+            [18200, "ch22_end_curled"]
          ]
       };
 
