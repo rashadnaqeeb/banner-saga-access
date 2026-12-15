@@ -3,6 +3,9 @@ package bsa.story
    import bsa.battle.Battle;
    import bsa.core.Game;
    import bsa.core.Speech;
+   import bsa.core.Text;
+   import engine.entity.def.ILegend;
+   import engine.entity.def.Item;
    import bsa.loc.Loc;
    import engine.saga.Caravan;
    import engine.saga.Saga;
@@ -14,7 +17,8 @@ package bsa.story
    /**
     * Says what changes in the caravan as it happens, wherever the player is
     * (outside battles, which report their own results): only what changed,
-    * as "Supplies -10, now 446", and the day when it turns, each said on
+    * as "Supplies -10, now 446", items gained or lost ("Item gained: Bear
+    * Claw"), and the day when it turns, each said on
     * its own and queued behind what's being read. The full status is in the
     * scene's Caravan group.
     */
@@ -65,6 +69,15 @@ package bsa.story
             if (change)
                parts.push(Loc.t("caravan.change", {name: name(key), change: (change > 0 ? "+" : "") + change, value: now[key]}));
          }
+         // Items: the caravan's whole set, stash and worn alike, so equipping or
+         // passing one between heroes isn't a gain or a loss.
+         var id:String;
+         for (id in now.items)
+            if (!before.items[id])
+               parts.push(Loc.t("caravan.item_gained", {name: now.items[id]}));
+         for (id in before.items)
+            if (!now.items[id])
+               parts.push(Loc.t("caravan.item_lost", {name: before.items[id]}));
          // Each on its own, queued behind whatever is being read.
          for each (var part:String in parts)
             Speech.say(part, true);
@@ -117,6 +130,13 @@ package bsa.story
             var v:IVariable = c.vars.fetch(key, null);
             out[key] = v ? v.asInteger : 0;
          }
+         // Every item the caravan has, by id: name.
+         out.items = {};
+         var legend:ILegend = c.legend;
+         if (legend)
+            for each (var i:Item in legend.getAllSortedItems(null))
+               if (i && i.def)
+                  out.items[i.id] = Text.plain(i.def.name);
          var day:IVariable = saga.global ? saga.global.fetch(SagaVar.VAR_DAY, null) : null;
          out.day = day ? int(day.asNumber) : 0;
          return out;

@@ -53,6 +53,8 @@
   "scene.stat": "{name} {value}",
   "caravan.day": "Day {day}",
   "caravan.change": "{name} {change}, now {value}",
+  "caravan.item_gained": "Item gained: {name}",
+  "caravan.item_lost": "Item lost: {name}",
   "caravan.morale": "Morale",
   "video.title": "Video. Escape skips.",
   "scene.talk": "Talk to {name}",
