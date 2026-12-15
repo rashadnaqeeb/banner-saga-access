@@ -4,6 +4,9 @@ package bsa.story
    import bsa.core.Game;
    import bsa.core.Speech;
    import bsa.core.Text;
+   import engine.battle.fsm.BattleFinishedData;
+   import engine.battle.fsm.BattleFsm;
+   import engine.battle.fsm.BattleRewardData;
    import engine.entity.def.ILegend;
    import engine.entity.def.Item;
    import bsa.loc.Loc;
@@ -18,7 +21,8 @@ package bsa.story
     * Says what changes in the caravan as it happens, wherever the player is
     * (outside battles, which report their own results): only what changed,
     * as "Supplies -10, now 446", items gained or lost ("Item gained: Bear
-    * Claw"), and the day when it turns, each said on
+    * Claw", a war's loot included, but not what the results page says it
+    * found), and the day when it turns, each said on
     * its own and queued behind what's being read. The full status is in the
     * scene's Caravan group.
     */
@@ -36,52 +40,84 @@ package bsa.story
 
       private var seen:Object;
 
+      /** The caravan's items, kept through battles: a war's loot comes as it ends. */
+      private var items:Object;
+
+      /** Items the battle's results page names itself (it says them as found). */
+      private var rewarded:Object = {};
+
       public function tick():void
       {
          var saga:Saga = Game.config ? Game.config.saga : null;
          var c:Caravan = saga ? saga.caravan as Caravan : null;
          // Loading (a save, a new chapter) replaces everything: start afresh after.
-         // Battles report their own results; nothing is watched until after.
-         if (!c || !c.vars || UiScan.loading() || Battle.running)
+         if (!c || !c.vars || UiScan.loading())
          {
             caravan = null;
             seen = null;
+            items = null;
             return;
          }
+         // Battles report their own results, so the counts start afresh after one.
+         // Items don't: a war's item drop (pressing on) comes in the frame the
+         // battle ends, before the first look after it.
+         if (Battle.running)
+         {
+            seen = null;
+            rewarded = {};
+            return;
+         }
+         noteRewards();
          var now:Object = values(saga, c);
          var before:Object = seen;
          seen = now;
          // Another caravan (the story changes hands), or a save loaded into
          // it: nothing has changed.
-         if (c != caravan || c.vars != bag)
+         if (c != caravan || c.vars != bag || !items)
          {
             caravan = c;
             bag = c.vars;
+            items = now.items;
             return;
          }
-         if (!before)
-            return;
          var parts:Array = [];
-         if (now.day > before.day)
-            parts.push(Loc.t("caravan.day", {day: now.day}));
-         for each (var key:String in COUNTS)
+         if (before)
          {
-            var change:int = now[key] - before[key];
-            if (change)
-               parts.push(Loc.t("caravan.change", {name: name(key), change: (change > 0 ? "+" : "") + change, value: now[key]}));
+            if (now.day > before.day)
+               parts.push(Loc.t("caravan.day", {day: now.day}));
+            for each (var key:String in COUNTS)
+            {
+               var change:int = now[key] - before[key];
+               if (change)
+                  parts.push(Loc.t("caravan.change", {name: name(key), change: (change > 0 ? "+" : "") + change, value: now[key]}));
+            }
          }
          // Items: the caravan's whole set, stash and worn alike, so equipping or
          // passing one between heroes isn't a gain or a loss.
          var id:String;
          for (id in now.items)
-            if (!before.items[id])
+            if (!items[id] && !rewarded[id])
                parts.push(Loc.t("caravan.item_gained", {name: now.items[id]}));
-         for (id in before.items)
+         for (id in items)
             if (!now.items[id])
-               parts.push(Loc.t("caravan.item_lost", {name: before.items[id]}));
+               parts.push(Loc.t("caravan.item_lost", {name: items[id]}));
+         items = now.items;
          // Each on its own, queued behind whatever is being read.
          for each (var part:String in parts)
             Speech.say(part, true);
+      }
+
+      /** Remembers the items the finished battle's results page will name. */
+      private function noteRewards():void
+      {
+         var f:BattleFsm = Battle.fsm;
+         var fin:BattleFinishedData = f ? f.finishedData : null;
+         if (!fin || !fin.rewards)
+            return;
+         for each (var r:BattleRewardData in fin.rewards)
+            if (r && r.items)
+               for each (var id:String in r.items)
+                  rewarded[id] = true;
       }
 
       /** The word for a caravan variable: the game's own, but for morale, which it has none for. */
