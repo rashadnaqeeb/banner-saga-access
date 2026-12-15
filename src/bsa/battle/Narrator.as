@@ -549,13 +549,14 @@ package bsa.battle
 
       /**
        * "Hakon's Heavy Impact hits enemy Dredge Grunt 1": whom a passive's
-       * parts struck, or the passive itself if it had none.
+       * parts struck, or the passive itself if it had none; never the one
+       * struck by what set it off, nor anyone who lost nothing.
        */
       private static function passiveLine(c:Object, g:Object):String
       {
          var names:Array = [];
          for each (var t:IBattleEntity in (g.targets.length ? g.targets : g.own))
-            if (t != g.caster && c.hits[t] > 0)
+            if (t != g.caster && g.cause.indexOf(t) < 0 && c.hits[t] > 0)
                names.push(Units.sided(t));
          return names.length ? Loc.t("battle.passive_hits", {name: Units.sided(g.caster), ability: g.name, target: Loc.andList(names)}) : null;
       }
@@ -718,7 +719,12 @@ package bsa.battle
             var passive:String = a.parent && !Units.named(a.def.name) && !responseName(a.def.id, a.def.name) ? passiveName(a.def.id) : null;
             if (passive && !within(a, passive))
             {
-               g = {name: passive, caster: a.caster, own: hit, targets: []};
+               // Whom the ability that set it off struck: Heavy Impact is
+               // aimed there, but strikes only the neighbours.
+               var cause:Array = [];
+               for each (t in a.parent.targetSet.targets)
+                  cause.push(t);
+               g = {name: passive, caster: a.caster, own: hit, targets: [], cause: cause};
                passives[a] = g;
                chain ||= {lead: null, caster: a.caster, targets: [], hits: new Dictionary(), words: [], assists: [],
                   responses: [], started: getTimer()};
