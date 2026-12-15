@@ -57,7 +57,11 @@ package bsa.battle
       /** Moves to a unit without speaking; stays put if already on one of its tiles. */
       public function place(e:IBattleEntity):void
       {
-         if (!e || !e.rect || e.rect.contains(x, y))
+         if (!e || !e.rect)
+            return;
+         // Even staying put is a new start for the scanner (a new turn).
+         moves++;
+         if (e.rect.contains(x, y))
             return;
          x = e.rect.left;
          y = e.rect.front;
@@ -82,7 +86,7 @@ package bsa.battle
       }
 
       /** Goes to a tile, remembering where from for Backspace. */
-      /** How often the player has moved the cursor themselves (arrows, Backspace). */
+      /** How often the cursor has been moved, or put on a unit (a new turn): the scanner starts over after each. */
       public var moves:int;
 
       public function jump(toX:int, toY:int):void
@@ -91,6 +95,7 @@ package bsa.battle
          var fromY:int = y;
          x = toX;
          y = toY;
+         moves++;
          jumpFrom(fromX, fromY);
          look();
          say();
@@ -116,7 +121,6 @@ package bsa.battle
             return;
          }
          var to:Object = jumped;
-         moves++;
          jumped = {x: to.fromX, y: to.fromY, fromX: x, fromY: y, returned: true};
          move(to.fromX, to.fromY);
       }
@@ -125,6 +129,7 @@ package bsa.battle
       {
          x = toX;
          y = toY;
+         moves++;
          look();
          say();
       }
@@ -136,7 +141,6 @@ package bsa.battle
             Speech.say(Loc.t("battle.edge"));
             return;
          }
-         moves++;
          move(x + dx, y + dy);
       }
 

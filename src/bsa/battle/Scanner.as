@@ -13,8 +13,8 @@ package bsa.battle
     * Lists what's on the board without walking it, nearest first: your units,
     * the enemies, and things on the ground, each list on its own key. Every
     * press scans afresh. The lists are ordered from where the cursor is: any
-    * move (arrows, jumping to a result, Space to the acting unit) starts them
-    * over. Enemies say whether the
+    * move (arrows, jumping to a result, Space to the acting unit, a new turn
+    * putting it on the next unit) starts them over. Enemies say whether the
     * acting unit can reach them.
     */
    public class Scanner
@@ -94,10 +94,10 @@ package bsa.battle
          current = {};
       }
 
-      /** Starts over from the cursor if it has moved since, even back onto the same tile. */
+      /** Starts over from the cursor if it has moved since, even back onto the same tile, or a turn began. */
       private function anchor():void
       {
-         if (cursor.moves == moves && originX == cursor.x && originY == cursor.y)
+         if (cursor.moves == moves)
             return;
          reset();
       }
