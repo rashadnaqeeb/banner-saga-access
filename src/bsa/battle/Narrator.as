@@ -42,6 +42,8 @@ package bsa.battle
    {
       private static const LOG_SIZE:int = 60;
 
+      private static var STATS:Array = [StatType.STRENGTH, StatType.ARMOR, StatType.WILLPOWER];
+
       /** Newest first: {text}. */
       public var log:Array = [];
 
@@ -208,13 +210,20 @@ package bsa.battle
                walking = true;
          var holding:Boolean = chain != null || movesOnly;
          var units:Array = [];
+         var listed:Dictionary = new Dictionary();
          for each (e in first)
-            if (units.indexOf(e) < 0)
+            if (!listed[e])
+            {
+               listed[e] = true;
                units.push(e);
+            }
          var split:int = units.length;
          for each (e in board.entities)
-            if (units.indexOf(e) < 0)
+            if (!listed[e])
+            {
+               listed[e] = true;
                units.push(e);
+            }
          for (var i:int = 0; i < units.length; i++)
          {
             if (i == split && between != null)
@@ -227,7 +236,7 @@ package bsa.battle
                willpower: e.stats.getValue(StatType.WILLPOWER), alive: e.alive, present: Battle.present(e),
                x: e.rect ? e.rect.left : 0, y: e.rect ? e.rect.front : 0,
                effects: Battle.isUnit(e) ? Units.effects(e) : [], bonuses: Units.bonuses(e), mods: {}};
-            for each (var st:StatType in [StatType.STRENGTH, StatType.ARMOR, StatType.WILLPOWER])
+            for each (var st:StatType in STATS)
             {
                var stat:Stat = e.stats.getStat(st, false);
                now.mods[st.name.toLowerCase()] = stat ? stat.modDelta : 0;

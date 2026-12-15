@@ -95,9 +95,9 @@ package bsa.screens
          {
             Log.error("cinema failed", e);
          }
+         var showing:Screen = active();
          try
          {
-            var showing:Screen = active();
             road.tick(showing != null && showing.key == "scene");
          }
          catch (e:Error)
@@ -106,7 +106,7 @@ package bsa.screens
          }
          try
          {
-            scenery.tick(active());
+            scenery.tick(showing);
          }
          catch (e:Error)
          {

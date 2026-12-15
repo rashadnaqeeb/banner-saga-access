@@ -37,6 +37,19 @@ package bsa.battle
       /** Units counted so far by side and name, to number those that share one. */
       private static var counts:Object;
 
+      /** The game's names as speech, cleaned once: names are polled for every unit many times a second. */
+      private static var labels:Dictionary = new Dictionary();
+
+      public static function label(raw:String):String
+      {
+         if (!raw)
+            return "";
+         var out:String = labels[raw];
+         if (out == null)
+            labels[raw] = out = Text.plain(raw);
+         return out;
+      }
+
       /** A unit's name, numbered when its side has several of that name ("Raider 2"). */
       public static function name(e:IBattleEntity):String
       {
@@ -48,7 +61,7 @@ package bsa.battle
          }
          if (!Battle.isUnit(e))
             return thing(e);
-         var text:String = Text.plain(e.name);
+         var text:String = label(e.name);
          if (!board)
             return text;
          if (!(e in numbers))
@@ -78,7 +91,7 @@ package bsa.battle
          var id:String = cls ? cls.id : e.def ? e.def.id : e.id;
          var own:String = Game.locale.translate(LocaleCategory.ENTITY, "ent_" + id, true);
          if (own)
-            return Text.plain(own);
+            return label(own);
          for each (var kind:String in THINGS)
             if (id && id.indexOf(kind) >= 0)
                return Loc.t("object." + kind);
@@ -133,7 +146,7 @@ package bsa.battle
       /** Whether the game's name for something is a real one, not a missing-string placeholder. */
       public static function named(text:String):Boolean
       {
-         return text && Text.plain(text).charAt(0) != "{";
+         return text && label(text).charAt(0) != "{";
       }
 
       /**
@@ -154,7 +167,7 @@ package bsa.battle
                var a:IBattleAbility = f.ability;
                while (a && !named(a.def.name))
                   a = a.parent;
-               var name:String = a ? Text.plain(a.def.name) : Loc.t("battle.bonus");
+               var name:String = a ? label(a.def.name) : Loc.t("battle.bonus");
                for each (var op:Op in fx.ops)
                {
                   if (!(op is Op_IntStatMod) || !op.def.params.amount)
@@ -175,7 +188,7 @@ package bsa.battle
             {
                if (f.phase.index >= EffectPhase.REMOVED.index || !f.ability.def.iconBuffUrl)
                   continue;
-               var n:String = Text.plain(f.ability.def.name);
+               var n:String = label(f.ability.def.name);
                if (n && out.indexOf(n) < 0)
                   out.push(n);
             }

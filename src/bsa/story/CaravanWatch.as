@@ -41,7 +41,8 @@ package bsa.story
          var saga:Saga = Game.config ? Game.config.saga : null;
          var c:Caravan = saga ? saga.caravan as Caravan : null;
          // Loading (a save, a new chapter) replaces everything: start afresh after.
-         if (!c || !c.vars || UiScan.loading())
+         // Battles report their own results; nothing is watched until after.
+         if (!c || !c.vars || UiScan.loading() || Battle.running)
          {
             caravan = null;
             seen = null;
@@ -58,7 +59,7 @@ package bsa.story
             bag = c.vars;
             return;
          }
-         if (!before || Battle.running)
+         if (!before)
             return;
          var parts:Array = [];
          if (now.day > before.day)
