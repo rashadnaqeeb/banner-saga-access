@@ -11,9 +11,9 @@ package bsa.story
     * What a place or battlefield looks like: "place.<scene id>" for towns,
     * villages, godstones, camps and the map, "battlefield.<scene id>" for
     * battles. F2 reads the one showing (see ScreenManager.description).
-    * Unique places (towns, godstones) are also said by themselves the first
-    * time they come up in a launch; shared scenes (camps, villages that
-    * stand for many) only on F2.
+    * Unique places (towns, godstones) and battlefields are also said by
+    * themselves the first time they come up in a launch; shared scenes
+    * (camps, villages and wilds that stand for many) only on F2.
     */
    public class Scenery
    {
@@ -24,7 +24,8 @@ package bsa.story
       public static const AUTO:Array = ["stg_snake"];
 
       /** Scenes the game uses for many places, whose descriptions are generic: F2 only. */
-      private static const SHARED:Array = ["cmp_forest", "cmp_snow", "map_camp", "vlg_part1_a", "vlg_part2_a", "vlg_snow", "cls_godstone"];
+      private static const SHARED:Array = ["cmp_forest", "cmp_snow", "map_camp", "vlg_part1_a", "vlg_part2_a", "vlg_snow", "cls_godstone",
+         "btl_forest_village", "btl_forest_wilderness", "btl_snow_wilderness", "btl_interior", "btl_training"];
 
       /**
        * Story lines said once the battle screen is up (after loading and its
@@ -32,7 +33,7 @@ package bsa.story
        */
       private static const BATTLE_INTROS:Object = {btl_vedrfell: "vedrfell_dredge"};
 
-      /** Unique places described this launch. */
+      /** Unique places and battlefields described this launch. */
       private var described:Object = {};
 
       /** The scene showing, by id, and whether it's a battle. */
@@ -67,6 +68,11 @@ package bsa.story
             if (showing.key != "battle")
                return;
             done = true;
+            if (!described[id] && SHARED.indexOf(id) < 0 && text)
+            {
+               described[id] = true;
+               Speech.say(text, true);
+            }
             if (BATTLE_INTROS[id])
                Speech.say(Loc.t("cine." + BATTLE_INTROS[id]), true);
             return;
