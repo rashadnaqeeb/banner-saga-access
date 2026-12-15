@@ -85,6 +85,15 @@ package bsa.battle
       /** A chain that never reports its end is said after this long. */
       private static const CHAIN_MS:int = 20000;
 
+      /** The turn each special ability was used on, to tell a trap going off later (Rain of Arrows) from its own blows. */
+      private var usedOn:Object = {};
+
+      /**
+       * Effects not worth saying until the turn changes: a unit gaining the
+       * ability it just used, or losing the trap that just went off: [{unit, name, how}].
+       */
+      private var quiet:Array = [];
+
       /** Each unit's strength and armor, to count hits: stat to unit. */
       private var statOwners:Dictionary = new Dictionary();
 
@@ -109,6 +118,8 @@ package bsa.battle
          seen = new Dictionary();
          statOwners = new Dictionary();
          bonuses = [];
+         usedOn = {};
+         quiet = [];
          chain = null;
          if (manager)
             manager.removeEventListener(BattleAbilityEvent.EXECUTING, onAbility);
@@ -176,6 +187,7 @@ package bsa.battle
          var t:BattleTurn = Battle.turn;
          if (!t || t == turn || !t.entity)
             return;
+         quiet = [];
          if (t.entity.playerControlled)
          {
             if (!Battle.myTurn)
@@ -296,7 +308,7 @@ package bsa.battle
       {
          var c:Object = chain;
          chain = null;
-         say(c.lead);
+         say(c.trap ? trapLine(c) : c.lead);
          // Allies joining in (Alette's arrow at Mark Prey's target) belong to the move itself.
          for each (var j:Object in c.assists)
             say(times(j));
@@ -448,12 +460,51 @@ package bsa.battle
             say(Loc.list([Units.sided(e), Loc.list(parts)]));
          if (!now.alive)
             return;
-         var gained:Array = now.effects.filter(function(n:String, i:int, a:Array):Boolean { return old.effects.indexOf(n) < 0; });
-         var lost:Array = old.effects.filter(function(n:String, i:int, a:Array):Boolean { return now.effects.indexOf(n) < 0; });
+         var gained:Array = now.effects.filter(function(n:String, i:int, a:Array):Boolean { return old.effects.indexOf(n) < 0 && !hushed(e, n, "gained"); });
+         var lost:Array = old.effects.filter(function(n:String, i:int, a:Array):Boolean { return now.effects.indexOf(n) < 0 && !hushed(e, n, "lost"); });
          if (gained.length)
             say(Loc.t("battle.effect_on", {name: Units.sided(e), effects: Loc.list(gained)}));
          if (lost.length)
             say(Loc.t("battle.effect_off", {name: Units.sided(e), effects: Loc.list(lost)}));
+      }
+
+      private function hushed(e:IBattleEntity, name:String, how:String):Boolean
+      {
+         for each (var q:Object in quiet)
+            if (q.unit == e && q.name == name && q.how == how)
+               return true;
+         return false;
+      }
+
+      /** The ability that set this one off, and so on up, to the one the unit chose. */
+      private static function root(a:IBattleAbility):IBattleAbility
+      {
+         while (a.parent)
+            a = a.parent;
+         return a;
+      }
+
+      /**
+       * A special ability used on an earlier turn going off now: Rain of
+       * Arrows when an enemy walks onto its tiles. Its own parts are unnamed.
+       */
+      private function trap(a:IBattleAbility):IBattleAbility
+      {
+         if (!a.parent || chain || Units.named(a.def.name))
+            return null;
+         var r:IBattleAbility = root(a);
+         var when:Object = usedOn[a.caster.id + "|" + r.def.id];
+         return r != a && r.def.tag == BattleAbilityTag.SPECIAL && when && when != Battle.turn && Units.named(r.def.name) ? r : null;
+      }
+
+      /** "enemy Raider sets off Oddleif's Rain of Arrows", by whoever it struck. */
+      private static function trapLine(c:Object):String
+      {
+         var names:Array = [];
+         for each (var t:IBattleEntity in c.targets)
+            names.push(Units.sided(t));
+         var args:Object = {name: Units.sided(c.caster), ability: c.ability, target: Loc.andList(names)};
+         return names.length ? Loc.t("battle.trap", args) : Loc.t("battle.trap_alone", args);
       }
 
       /**
@@ -587,6 +638,29 @@ package bsa.battle
                   hit.push(t);
                }
             Log.info("ability " + a.def.id + " " + a.def.tag + " by " + a.caster.id + (a.parent ? " from " + a.parent.def.id : ""));
+            // A trap's parts find whom it struck; it's said once it's done.
+            if (chain && chain.trap && a.caster == chain.caster && !Units.named(a.def.name))
+            {
+               for each (t in hit)
+                  if (chain.targets.indexOf(t) < 0)
+                     chain.targets.push(t);
+               return;
+            }
+            var sprung:IBattleAbility = trap(a);
+            if (sprung)
+            {
+               var name:String = Text.plain(sprung.def.name);
+               quiet.push({unit: a.caster, name: name, how: "lost"}); // loc-ok: internal key
+               chain = {trap: true, ability: name, caster: a.caster, targets: hit, hits: new Dictionary(), words: [],
+                  assists: [], responses: [], started: getTimer()};
+               return;
+            }
+            if (!a.parent && a.def.tag == BattleAbilityTag.SPECIAL)
+            {
+               usedOn[a.caster.id + "|" + a.def.id] = Battle.turn;
+               // Its effect on the user ("Oddleif: Rain of Arrows gained") is the use itself.
+               quiet.push({unit: a.caster, name: Text.plain(a.def.name), how: "gained"}); // loc-ok: internal key
+            }
             if (a.def.id == "abl_rest")
             {
                say(Loc.t("battle.rests", {name: who}));

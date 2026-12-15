@@ -30,6 +30,12 @@ package bsa.ui
       /** Frames between polls (the game runs at up to 100 frames a second). */
       private static const POLL_FRAMES:int = 6;
 
+      /** A screen coming up this soon after a key press is the player's doing. */
+      private static const KEY_MS:int = 300;
+
+      /** When a key was last pressed (getTimer). */
+      private var lastKey:int = -KEY_MS;
+
       /** Polls to wait for a radio button's selection to land after activating it. */
       private static const SELECT_POLLS:int = 20;
 
@@ -231,7 +237,12 @@ package bsa.ui
             screen.focusQuietly = false;
          }
          if (!screen || screen.announces(previous))
-            Speech.say(Loc.list([title, current && current.label() != title ? announce(true) : null]), screen && screen.queues);
+         {
+            // One the player opened cuts in; one that comes up by itself
+            // (loading, the map) waits for what's being read.
+            var queue:Boolean = screen && (screen.queues || getTimer() - lastKey > KEY_MS);
+            Speech.say(Loc.list([title, current && current.label() != title ? announce(true) : null]), queue);
+         }
          hover(true);
       }
 
@@ -313,6 +324,7 @@ package bsa.ui
       private function onKeyDown(e:KeyboardEvent):void
       {
          down[e.keyCode] = true;
+         lastKey = getTimer();
          var now:int = getTimer();
          var repeated:Boolean = e.keyCode == heldKey && now - heldAt < REPEAT_MS;
          heldKey = e.keyCode;
