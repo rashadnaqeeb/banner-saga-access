@@ -8,9 +8,8 @@ your screen reader (or the system voice) via Prism. The menus, saves,
 dialogs, battles (war battles and the wave battles of the later games too),
 conversations, travel, camps and towns, the map, the market and the Heroes
 tent are playable in all three games, with descriptions of the scenes,
-battlefields and portraits. The later games' Survival Mode and the third
-game's Eternal Arena are covered as well. The videos of games 2 and 3 have
-no descriptions yet.
+battlefields, portraits and videos. The later games' Survival Mode and the
+third game's Eternal Arena are covered as well.
 
 ## Everywhere
 

@@ -258,8 +258,11 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   spline layer's offset, the same space as the locations' rects plus their
   layer's offset.
 - Scene descriptions (`bsa.story`): the game's `bsa.content` class says when
-  each `cine.<key>` string is said. Videos are timed on the subtitle sequence's clock
-  (`config.ccs.subtitle.sequence.elapsed`, from playback start; `VideoScreen`).
+  each `cine.<key>` string is said. Videos are timed from playback start
+  (`VideoScreen`): the page is READY again with a `Video` child once
+  NetStream.Play.Start has come; a video with subtitles puts its own
+  `config.ccs.subtitle.sequence` up then, whose `elapsed` is used. Many game 2
+  and 3 videos have no subtitles, or subtitles named unlike the video.
   In-engine scenes are timed from an action starting in a happening:
   `CineLog` stands in for `Saga.slog`, which every action reports its start
   to (instant ones too), and `Cinema` starts the matching beats; timed lines
