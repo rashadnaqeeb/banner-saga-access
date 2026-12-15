@@ -5,6 +5,8 @@ package bsa.battle
    import bsa.core.Text;
    import bsa.loc.Loc;
    import bsa.ui.UiScan;
+   import engine.ability.IAbilityDefLevel;
+   import engine.ability.IAbilityDefLevels;
    import engine.battle.ability.def.BattleAbilityTag;
    import engine.battle.ability.model.BattleAbilityEvent;
    import engine.battle.ability.model.BattleAbilityManager;
@@ -84,6 +86,9 @@ package bsa.battle
 
       /** Closing a chain: whose willpower spent is their own doing, though the turn may have passed on. */
       private var spender:IBattleEntity;
+
+      /** Closing a chain: units answering it with a passive of their own (Back Off), by what they did. */
+      private var ownUses:Dictionary;
 
       /** Stat losses this close together are one blow. */
       private static const HIT_MS:int = 50;
@@ -317,6 +322,9 @@ package bsa.battle
             e = units[i];
             if (!e.stats)
                continue;
+            // A unit's own answer (Back Off's leap) is said before where it took them.
+            if (movesOnly && ownUses && ownUses[e])
+               continue;
             var old:Object = seen[e];
             var now:Object = {strength: e.stats.getValue(StatType.STRENGTH), armor: e.stats.getValue(StatType.ARMOR),
                willpower: e.stats.getValue(StatType.WILLPOWER), alive: e.alive, present: Battle.present(e),
@@ -354,8 +362,18 @@ package bsa.battle
             }
             if (!settled || !(now.present || old.present))
                continue;
+            var answer:Object = ownUses ? ownUses[e] : null;
             if (now.present && !old.present && now.alive && Battle.isUnit(e))
                say(Loc.t("battle.appears", {name: Units.sided(e), where: Grid.coords(now.x, now.y)}));
+            else if (answer)
+            {
+               // What it took, then its answer, then where that took it.
+               changed(e, old, now);
+               say(times(answer));
+               if (now.present && (now.x != old.x || now.y != old.y) && now.alive)
+                  moved(e, now);
+               continue;
+            }
             else if (now.present && (now.x != old.x || now.y != old.y) && now.alive)
                moved(e, now);
             changed(e, old, now);
@@ -389,6 +407,7 @@ package bsa.battle
          for each (var w:Object in c.words)
             say(times(w));
          // Where the ability took anyone (Run Through's charge), then what it did.
+         ownUses = c.ownUses;
          movesOnly = true;
          compare();
          movesOnly = false;
@@ -403,6 +422,7 @@ package bsa.battle
          });
          spender = null;
          hitCounts = null;
+         ownUses = null;
          // Bonuses the chain changed belong to it, not after the next turn.
          for each (var b:Object in bonuses)
             b.age = 1;
@@ -614,6 +634,37 @@ package bsa.battle
          return false;
       }
 
+      /**
+       * The unit a response belongs to when the game casts it as someone else:
+       * Back Off's leap is cast by the attacker on the dredge whose passive
+       * it is. Null when the caster's own passive set it off.
+       */
+      private static function responseOwner(a:IBattleAbility):IBattleEntity
+      {
+         var m:Array = a.def.id ? a.def.id.match(/^_?abl_(.+?)(_response)?$/) : null;
+         if (!m)
+            return null;
+         var id:String = "pas_" + m[1];
+         if (hasPassive(a.caster, id))
+            return null;
+         for each (var t:IBattleEntity in a.targetSet.targets)
+            if (t && t != a.caster && hasPassive(t, id))
+               return t;
+         return null;
+      }
+
+      private static function hasPassive(e:IBattleEntity, id:String):Boolean
+      {
+         var p:IAbilityDefLevels = e && e.def ? e.def.passives : null;
+         for (var i:int = 0; p && i < p.numAbilities; i++)
+         {
+            var l:IAbilityDefLevel = p.getAbilityDefLevel(i);
+            if (l && l.def && l.def.id == id && l.level > 0)
+               return true;
+         }
+         return false;
+      }
+
       /** "Hakon's Heavy Impact hits enemy Dredge Grunt 1": whom a passive's blows landed on, or null. */
       private static function passiveLine(g:Object):String
       {
@@ -822,11 +873,36 @@ package bsa.battle
                text = Loc.t(targets.length ? "battle.uses_on" : "battle.uses",
                   {name: who, ability: Text.plain(a.def.name), target: Loc.andList(targets)});
             // Set off by something else: Return the Favor answering an attack.
-            else if (a.parent && responseName(a.def.id, a.def.name))
-               text = Loc.t(targets.length ? "battle.uses_on" : "battle.uses",
-                  {name: who, ability: responseName(a.def.id, a.def.name), target: Loc.andList(targets)});
+            // A target's own passive the game casts as the attacker (Back Off:
+            // the dredge leaps away from whoever struck it) is the target's doing.
+            var owner:IBattleEntity = null;
+            if (!text && a.parent && responseName(a.def.id, a.def.name))
+            {
+               owner = responseOwner(a);
+               if (owner)
+               {
+                  var others:Array = [];
+                  for each (t in hit)
+                     if (t != owner)
+                        others.push(Units.name(t));
+                  text = Loc.t(others.length ? "battle.uses_on" : "battle.uses",
+                     {name: Units.sided(owner), ability: responseName(a.def.id, a.def.name), target: Loc.andList(others)});
+               }
+               else
+                  text = Loc.t(targets.length ? "battle.uses_on" : "battle.uses",
+                     {name: who, ability: responseName(a.def.id, a.def.name), target: Loc.andList(targets)});
+            }
             if (!text)
                return;
+            if (owner && chain)
+            {
+               var uses:Dictionary = chain.ownUses ||= new Dictionary();
+               if (uses[owner] && uses[owner].text == text)
+                  uses[owner].count++;
+               else
+                  uses[owner] = {text: text, count: 1};
+               return;
+            }
             // The rest of the ability itself (Run Through's final attack):
             // its blows are the hits. The caster's own passives answering it
             // (Embolden on a kill) are still said.

@@ -231,7 +231,7 @@ package bsa.screens
             {
                return Loc.game("abilities");
             }));
-         if (d._details_item && d._details_item.visible)
+         if (itemShown(d, who))
             g.add(itemLine(who));
          if (d._button$bio && d._button$bio.visible)
             g.add(Control.fromButton(d._button$bio, function():String
@@ -569,6 +569,28 @@ package bsa.screens
          {
             return sp + ch.toUpperCase();
          });
+      }
+
+      /**
+       * The game hides the item slot while a promote banner (or game 3's
+       * respec banner) is unfolded over it, but the item can still be changed:
+       * only what else hides the slot (promotion, heroic titles) hides it here.
+       */
+      private static function itemShown(d:GuiPgDetails, who:IEntityDef):Boolean
+      {
+         if (!d._details_item)
+            return false;
+         if (d._details_item.visible)
+            return true;
+         if (UiScan.shown(d._promotion) || UiScan.shown(d.guiHeroicTitles) || UiScan.shown(d.guiHeroicTitleTutorial)
+            || !who.isSurvivalPromotable)
+            return false;
+         var covered:Boolean = d._promoteBanner && d._promoteBanner.extended && d._promoteBanner.bannerVisible;
+         CONFIG::saga3
+         {
+            covered = covered || d._respecBanner && d._respecBanner.extended && d._respecBanner.bannerVisible;
+         }
+         return covered;
       }
 
       private function itemLine(who:IEntityDef):Control

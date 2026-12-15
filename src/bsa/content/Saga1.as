@@ -174,7 +174,7 @@ package bsa.content
 
       public static const AUTO:Array = ["stg_snake"];
 
-      public static const SHARED:Array = ["cmp_forest", "cmp_snow", "map_camp", "vlg_part1_a", "vlg_part2_a", "vlg_snow", "cls_godstone",
+      public static const SHARED:Array = ["cmp_forest", "cmp_snow", "map_camp", "vlg_part1_a", "vlg_part2_a", "vlg_snow",
          "btl_forest_village", "btl_forest_wilderness", "btl_snow_wilderness", "btl_interior", "btl_training"];
 
       public static const BATTLE_INTROS:Object = {btl_vedrfell: "vedrfell_dredge"};
