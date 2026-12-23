@@ -1,5 +1,5 @@
 {
-  "manifestVersion": 1,
+  "manifestVersion": 4,
   "id": "banner-saga-access",
   "name": "Banner Saga Access",
   "description": "Makes The Banner Saga, The Banner Saga 2 and The Banner Saga 3 playable with a screen reader: menus, conversations, travel, camps, the map, the market, battles turn by turn, Survival Mode and the Eternal Arena are spoken, with descriptions of scenes, places, battlefields, portraits and videos. Install it into each game you own.",
@@ -41,7 +41,16 @@
         "when": { "platform": "windows", "fileExists": "${gameDir}/app.game-saga3.air.swf" } },
       { "from": "speech/windows/**", "to": "${gameDir}/bsa",
         "when": { "platform": "windows", "fileExists": "${gameDir}/META-INF/AIR/application.xml" } }
-    ] }
+    ] },
+    { "step": "edit-xml", "when": { "platform": "macos" },
+      "file": "${gameDir}/The Banner Saga*.app/Contents/Resources/META-INF/AIR/application.xml",
+      "ops": [ { "op": "set", "path": "application/initialWindow/content", "value": "bsa/boot.swf" } ] },
+    { "step": "edit-xml", "when": { "platform": "windows", "fileExists": "${gameDir}/win32/META-INF/AIR/application.xml" },
+      "file": "${gameDir}/win32/META-INF/AIR/application.xml",
+      "ops": [ { "op": "set", "path": "application/initialWindow/content", "value": "bsa/boot.swf" } ] },
+    { "step": "edit-xml", "when": { "platform": "windows", "fileExists": "${gameDir}/META-INF/AIR/application.xml" },
+      "file": "${gameDir}/META-INF/AIR/application.xml",
+      "ops": [ { "op": "set", "path": "application/initialWindow/content", "value": "bsa/boot.swf" } ] }
   ],
   "preserve": [
     "${gameDir}/The Banner Saga.app/Contents/Resources/META-INF/AIR/application.xml",

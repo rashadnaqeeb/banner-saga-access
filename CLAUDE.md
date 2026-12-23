@@ -480,17 +480,18 @@ not share it).
   `loadstone install banner-saga-access --scope loadstone-packages --game-dir
   <fake>/tbs2 --state-dir <scratch> --local-release build/dist/loadstone-release.json --yes`
   (and `uninstall ... --game banner-saga`).
-- Before a first release: Loadstone has no step that edits a text file, and
-  the install needs one to point each descriptor's `<content>` at
-  `bsa/boot.swf` (a regex replace of
-  `<content>app\.game-saga\d\.air\.swf</content>` in
-  `*.app/Contents/Resources/META-INF/AIR/application.xml` on macOS and
-  `win32/META-INF/AIR/application.xml` on Windows; `preserve` already puts the
-  descriptors back on uninstall). Until then the package installs the files
-  but the games start without the mod. The first release is 1.0.0 (`build.py dist 1.0.0`); detection of all three copies at once is only
-  tested through the CLI's --game-dir; and the registry
-  (`loadstone-registry`) needs a link file naming `banner-saga-access` and
-  `banner-saga`.
+- The install points each descriptor's `<content>` at `bsa/boot.swf` with
+  `edit-xml` steps (`application/initialWindow/content`; the macOS glob
+  `The Banner Saga*.app` skips the ZenoSaga editor apps), and `preserve`
+  puts the descriptors back on uninstall. `edit-xml` needs manifestVersion 4:
+  Rashad's Access Mods 0.2.1 and later (upstream PR bradjrenshaw/loadstone#9
+  isn't merged yet), so `build.py dist` needs a Loadstone checkout that has
+  it (the fork's `edit-xml` or `rashads-mods-0.2.1` branch).
+- The first release is 1.0.0 (`build.py dist 1.0.0`). Detection of all three
+  copies at once is only tested through the CLI's --game-dir, and the
+  Windows layout of the install only by hand. The registry's link file
+  (`loadstone-registry/loadstone-packages/banner-saga-access.json`) goes up
+  with the first release.
 
 ## Running the game (macOS)
 - Launch: `open steam://rungameid/237990` (281640, 485460; Steam must be running).
