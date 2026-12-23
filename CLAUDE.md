@@ -487,11 +487,11 @@ not share it).
   Rashad's Access Mods 0.2.1 and later (upstream PR bradjrenshaw/loadstone#9
   isn't merged yet), so `build.py dist` needs a Loadstone checkout that has
   it (the fork's `edit-xml` or `rashads-mods-0.2.1` branch).
-- The first release is 1.0.0 (`build.py dist 1.0.0`). Detection of all three
+- Released: 1.0.0 (`build.py dist <version>`, then a GitHub release `v<version>`
+  with the zip and `loadstone-release.json`). Listed in `loadstone-registry`
+  (`loadstone-packages/banner-saga-access.json`). Detection of all three
   copies at once is only tested through the CLI's --game-dir, and the
-  Windows layout of the install only by hand. The registry's link file
-  (`loadstone-registry/loadstone-packages/banner-saga-access.json`) goes up
-  with the first release.
+  Windows layout of the install only by hand.
 
 ## Running the game (macOS)
 - Launch: `open steam://rungameid/237990` (281640, 485460; Steam must be running).
