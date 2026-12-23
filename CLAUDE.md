@@ -487,7 +487,7 @@ not share it).
   `*.app/Contents/Resources/META-INF/AIR/application.xml` on macOS and
   `win32/META-INF/AIR/application.xml` on Windows; `preserve` already puts the
   descriptors back on uninstall). Until then the package installs the files
-  but the games start without the mod. The mod has no version of its own; detection of all three copies at once is only
+  but the games start without the mod. The first release is 1.0.0 (`build.py dist 1.0.0`); detection of all three copies at once is only
   tested through the CLI's --game-dir; and the registry
   (`loadstone-registry`) needs a link file naming `banner-saga-access` and
   `banner-saga`.

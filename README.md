@@ -2,6 +2,8 @@
 
 A screen reader mod for The Banner Saga 1, 2 and 3, on Windows and the Mac.
 
+I've only played through the first game. Games 2 and 3 are covered, but I haven't played them. I'm releasing this for people to try out. I'll fix bugs as they're found, but I can't promise it's bug free yet.
+
 ## Installing
 
 Install it with this installer: [Rashad's Access Mods](https://github.com/rashadnaqeeb/loadstone-registry/releases/latest).
