@@ -19,8 +19,8 @@ Target platforms: macOS and Windows (each game is the same Adobe AIR build on bo
   `.json.z` files, PNGs, FMOD banks). `ZenoSaga1.app` next to it is Stoic's editor.
 - **Windows install**: `steamapps\common\tbs\win32` is the AIR application
   directory (`The Banner Saga.exe`, a 32-bit captive runtime, the SWF and
-  `META-INF`); loose data in `tbs\assets`. Checked for game 1 only; games 2
-  and 3 are assumed to match (`tbs2\win32`, `tbs3\win32`). `build.py` tries
+  `META-INF`); loose data in `tbs\assets`. Games 2 and 3 match
+  (`tbs2\win32\The Banner Saga 2.exe`, `tbs3\win32\The Banner Saga 3.exe`; checked). `build.py` tries
   `<folder>\win32`, then `<folder>`, for the Mac's folder names and the store
   names in every Steam library `libraryfolders.vdf` lists. Set
   `BSA_GAME_DIR_1` (2, 3) if detection fails.
@@ -507,17 +507,15 @@ not share it).
   `[info]`/`[error]` from the mod).
 - Game: `.../Local Store/gamelog/A-0.log.txt` (rotates to A-1 ...).
 - Launcher stdout: `~/Library/Application Support/TheBannerSaga/launcher.log`.
-- Windows equivalents: `%APPDATA%\TheBannerSaga\Local Store\` (checked for game 1).
+- Windows equivalents: `%APPDATA%\TheBannerSaga\Local Store\` (`TheBannerSaga2`, `TheBannerSaga3`).
 
 ## Running the game (Windows)
-- Checked in the VM with game 1: a deploy, launch to the main menu (speech
+- Checked in the VM with all three games: a deploy, launch to the main menu (speech
   "ready NVDA") and dev commands all work. `devcmd.py launch` runs
-  `win32\The Banner Saga.exe` with `SteamAppId` set; `quit` sends the window
+  `win32\The Banner Saga.exe` (2, 3) with `SteamAppId` set; `quit` sends the window
   a close (`taskkill` without `/F`), which the game exits on by itself.
-  The exe names of games 2 and 3 (`The Banner Saga 2.exe`) are assumed.
 
 ## Open items
-- Windows: games 2 and 3 not yet checked (folder layout, exe names).
 - Hooks beyond boot: the game's code is never patched. Prefer polling and the
   game's own events from the mod; if real method hooks are ever needed, the
   boot loader could rewrite the game SWF's bytecode in memory before loading it.
