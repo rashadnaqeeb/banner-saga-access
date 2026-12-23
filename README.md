@@ -6,7 +6,7 @@ A screen reader mod for The Banner Saga 1, 2 and 3, on Windows and the Mac.
 
 Install it with this installer: [Rashad's Access Mods](https://github.com/rashadnaqeeb/loadstone-registry/releases/latest).
 
-To install by hand, download the zip from the [latest release](https://github.com/rashadnaqeeb/banner-saga-access/releases/latest). Copy the `bsa` folder from its `saga1`, `saga2` or `saga3` folder into that game's folder, then copy the files in `speech/windows` or `speech/macos` into that `bsa` folder. The game's folder is `win32` in its Steam folder on Windows, and `The Banner Saga.app/Contents/Resources` (or `2`, `3`) on the Mac. Then open `META-INF/AIR/application.xml` in the game's folder and change `app.game-saga1.air.swf` (or `2`, `3`) between the content tags to `bsa/boot.swf`. On the Mac, also run `xattr -dr com.apple.quarantine` on the `bsa` folder in Terminal.
+To install by hand, download the zip from the [latest release](https://github.com/rashadnaqeeb/banner-saga-access/releases/latest). Copy the `bsa` folder from its `saga1`, `saga2` or `saga3` folder into that game's folder, then copy the files in `speech/windows` or `speech/macos` into that `bsa` folder. The game's folder is `win32` in its Steam folder on Windows, and `The Banner Saga.app/Contents/Resources` (or `2`, `3`) on the Mac. Then open `META-INF/AIR/application.xml` in the game's folder and change `app.game-saga1.air.swf` (or `2`, `3`) between the content tags to `bsa/boot.swf`.
 
 ## Keys
 

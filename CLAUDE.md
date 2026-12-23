@@ -95,6 +95,7 @@ python3 -I scripts/build.py mod [games]       # check strings, compile src/ once
 python3 -I scripts/build.py install [games]   # mod + copy it and the string tables into the games
 python3 -I scripts/build.py deploy [games]    # install + boot loader + speech helper, descriptor -> loader
 python3 -I scripts/build.py speech            # build the helpers: build/speech/macos, build/speech/windows
+python3 -I scripts/build.py sign              # sign the macOS helper (Developer ID) and notarize it
 python3 -I scripts/build.py restore [games]   # descriptor back to the game's own SWF (game runs unmodded)
 ```
 Games are 1, 2 and 3; without any, every installed game (`mod`: every game
@@ -465,6 +466,15 @@ not share it).
   `build/dist/BannerSagaAccess-X.Y.Z.zip` (`saga<n>/bsa/`: the boot loader,
   the mod and its strings; `speech/macos|windows/`: the helper) and its
   `loadstone-release.json`, with Loadstone checked out beside this repo.
+- The macOS helper ships signed with the Developer ID and notarized, so it
+  runs after a browser download without clearing the quarantine flag:
+  `build.py sign` after every `build.py speech` (dist refuses an unsigned
+  one). It signs both files with the hardened runtime; `bsa_speech` also
+  gets `speech/entitlements.plist` (`disable-library-validation`), without
+  which it can't load screen readers' Prism plugins signed by other teams.
+  A bare executable or dylib can't be stapled; Gatekeeper checks online.
+- The mod is MIT (`LICENSE`); dist puts it and Prism's licenses (MPL-2.0)
+  at the zip's root, outside what Loadstone installs.
 - Test an install without touching the games: a fake folder holding only
   `tbs2/The Banner Saga 2.app/Contents/Resources/app.game-saga2.air.swf`, then
   `loadstone install banner-saga-access --scope loadstone-packages --game-dir
@@ -477,8 +487,7 @@ not share it).
   `*.app/Contents/Resources/META-INF/AIR/application.xml` on macOS and
   `win32/META-INF/AIR/application.xml` on Windows; `preserve` already puts the
   descriptors back on uninstall). Until then the package installs the files
-  but the games start without the mod. The repo has no license and the
-  mod no version of its own; detection of all three copies at once is only
+  but the games start without the mod. The mod has no version of its own; detection of all three copies at once is only
   tested through the CLI's --game-dir; and the registry
   (`loadstone-registry`) needs a link file naming `banner-saga-access` and
   `banner-saga`.
@@ -509,7 +518,6 @@ not share it).
 
 ## Open items
 - Windows: games 2 and 3 not yet checked (folder layout, exe names).
-- macOS: helper binaries need quarantine removal or notarization when shipped.
 - Hooks beyond boot: the game's code is never patched. Prefer polling and the
   game's own events from the mod; if real method hooks are ever needed, the
   boot loader could rewrite the game SWF's bytecode in memory before loading it.

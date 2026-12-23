@@ -7,6 +7,10 @@
                                                    (then Ctrl+Shift+R in game; no restart)
   python3 -I scripts/build.py speech              build the speech helpers: this platform's, and the
                                                    Windows one wherever MinGW-w64 is installed
+  python3 -I scripts/build.py sign              sign the macOS speech helper with a Developer ID and have
+                                                   Apple notarize it (BSA_SIGN_IDENTITY, default the
+                                                   keychain's Developer ID Application; BSA_NOTARY_PROFILE,
+                                                   a notarytool keychain profile, default notary)
   python3 -I scripts/build.py boot                build the boot loader (bsa/boot.swf, all games)
   python3 -I scripts/build.py deploy [games]      install + boot loader + speech helper into the games,
                                                    and point their descriptors at the boot loader
@@ -14,7 +18,8 @@
   python3 -I scripts/build.py dist VERSION        the release: build/dist/BannerSagaAccess-VERSION.zip
                                                    for all three games and both platforms, and its
                                                    loadstone-release.json (needs all three games and
-                                                   both speech helpers, and Loadstone beside this repo)
+                                                   both speech helpers, the macOS one signed, and
+                                                   Loadstone beside this repo)
 
 Games are 1, 2 and 3 (The Banner Saga 1 to 3); without any, every game
 that is installed (for mod: every game with stubs). The game directories
@@ -229,6 +234,53 @@ def cmd_speech(games):
         sys.exit("Speech helper build for this platform isn't set up yet")
 
 
+def mac_helper_files():
+    out = speech_dir(False)
+    return [os.path.join(out, "bsa_speech"), os.path.join(out, "libprism.dylib")]
+
+
+def cmd_sign(games):
+    """Sign the macOS helper with the hardened runtime and a secure timestamp,
+    then have Apple notarize it, so it runs after a download whether or not
+    the quarantine flag was cleared. A bare executable or dylib can't be
+    stapled; Gatekeeper checks the ticket online the first time."""
+    if not MAC:
+        sys.exit("Signing the macOS speech helper needs a Mac")
+    files = mac_helper_files()
+    if not all(os.path.exists(f) for f in files):
+        sys.exit("No macOS speech helper; run build.py speech")
+    identity = os.environ.get("BSA_SIGN_IDENTITY", "Developer ID Application")
+    profile = os.environ.get("BSA_NOTARY_PROFILE", "notary")
+    exe, dylib = files
+    run(["codesign", "--force", "--options", "runtime", "--timestamp", "-s", identity, dylib])
+    run(["codesign", "--force", "--options", "runtime", "--timestamp", "-s", identity,
+         "--entitlements", os.path.join(ROOT, "speech", "entitlements.plist"), exe])
+    archive = os.path.join(BUILD, "speech", "notarize.zip")
+    if os.path.exists(archive):
+        os.remove(archive)
+    run(["ditto", "-c", "-k", "--keepParent", speech_dir(False), archive])
+    print("+ xcrun notarytool submit (waits for Apple)")
+    result = subprocess.run(["xcrun", "notarytool", "submit", archive, "--keychain-profile", profile, "--wait"],
+                            capture_output=True, text=True)
+    os.remove(archive)
+    print(result.stdout + result.stderr)
+    # notarytool exits 0 for a rejected submission too; only Accepted counts.
+    if result.returncode != 0 or "status: Accepted" not in result.stdout:
+        sys.exit(f"Notarization failed; see xcrun notarytool log <id> --keychain-profile {profile}")
+    for f in files:
+        run(["codesign", "--verify", "--strict", f])
+
+
+def mac_helper_signed():
+    """True when both macOS helper files carry a Developer ID signature with
+    the hardened runtime, as build.py sign leaves them."""
+    for f in mac_helper_files():
+        info = subprocess.run(["codesign", "-dvv", f], capture_output=True, text=True).stderr
+        if "Authority=Developer ID Application" not in info or "(runtime)" not in info:
+            return False
+    return True
+
+
 def boot_swf():
     return os.path.join(BUILD, BOOT_SWF)
 
@@ -347,6 +399,8 @@ def cmd_dist(version):
     for windows in (False, True):
         if not os.path.isdir(speech_dir(windows)):
             sys.exit("No " + ("Windows" if windows else "macOS") + " speech helper; run build.py speech")
+    if MAC and not mac_helper_signed():
+        sys.exit("The macOS speech helper isn't signed and notarized; run build.py sign")
     dist = os.path.join(BUILD, "dist")
     stage = os.path.join(dist, "stage")
     if os.path.exists(stage):
@@ -359,6 +413,13 @@ def cmd_dist(version):
         shutil.copytree(os.path.join(ROOT, "assets", "locale"), os.path.join(bsa, "locale"))
     for windows in (False, True):
         shutil.copytree(speech_dir(windows), os.path.join(stage, "speech", "windows" if windows else "macos"))
+    # The mod's license and Prism's (MPL-2.0, with the notices of the code in
+    # it), which ships in both helpers. Loadstone doesn't install these.
+    shutil.copy2(os.path.join(ROOT, "LICENSE"), stage)
+    shutil.copytree(os.path.join(TOOLS, "prism", "prism-macos-universal", "LICENSES"),
+                    os.path.join(stage, "licenses", "prism"))
+    shutil.copy2(os.path.join(TOOLS, "prism", "prism-macos-universal", "NOTICE"),
+                 os.path.join(stage, "licenses", "prism"))
     name = f"BannerSagaAccess-{version}"
     archive = shutil.make_archive(os.path.join(dist, name), "zip", stage)
     shutil.rmtree(stage)
@@ -371,7 +432,7 @@ def cmd_dist(version):
          "--artifact", archive, "--out", os.path.join(dist, "loadstone-release.json")])
 
 
-COMMANDS = {"setup": cmd_setup, "stubs": cmd_stubs, "mod": cmd_mod, "install": cmd_install, "speech": cmd_speech,
+COMMANDS = {"setup": cmd_setup, "stubs": cmd_stubs, "mod": cmd_mod, "install": cmd_install, "speech": cmd_speech, "sign": cmd_sign,
             "deploy": cmd_deploy, "restore": cmd_restore}
 
 if __name__ == "__main__":
