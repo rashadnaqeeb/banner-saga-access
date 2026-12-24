@@ -282,6 +282,13 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   are dropped when the scene changes. `saga.sceneUrl` is null while a scene
   loads. Speech bubbles are read by `SceneScreen` and `Narrator`, not here.
   Dev launches pass `vid=false`; add `vid=true` to test videos.
+- Subtitles (`bsa.story.Subtitles`): the game draws them as bitmaps
+  (`GameSubtitlesAdapter`), so they're read from `config.ccs.subtitle`
+  (`current` is the translated line), in videos and voiced scene narration
+  alike. Every voice is English: they're read only in other languages, and
+  only while the game's subtitle option is on (the game turns it on itself
+  outside English). Supertitles (a few place names over videos) aren't read;
+  the descriptions say them. Dev launches take `locale=<id>`.
 - Conversations: F2 starts with who stands where (`ConvoScreen.staging`, after
   `ConvoView`): the convo's marks 1 and 3 face marks 2 and 4; the camera
   faces the speaker's side (`cursor.cameraMarkFacing` if a camera is set,

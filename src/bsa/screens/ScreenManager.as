@@ -9,6 +9,7 @@ package bsa.screens
    import bsa.story.Cinema;
    import bsa.story.Road;
    import bsa.story.Scenery;
+   import bsa.story.Subtitles;
    import flash.display.Stage;
    import game.gui.GuiSagaOptionsDifficulty;
    import game.gui.pages.GuiSagaSurvivalLeaderboards;
@@ -32,6 +33,9 @@ package bsa.screens
 
       /** Describes places and battlefields as they come up. */
       private var scenery:Scenery = new Scenery();
+
+      /** Reads subtitles when the voices aren't in the game's language. */
+      private var subtitles:Subtitles = new Subtitles();
 
       public function ScreenManager(stage:Stage)
       {
@@ -107,6 +111,14 @@ package bsa.screens
          catch (e:Error)
          {
             Log.error("cinema failed", e);
+         }
+         try
+         {
+            subtitles.tick();
+         }
+         catch (e:Error)
+         {
+            Log.error("subtitles failed", e);
          }
          var showing:Screen = active();
          try

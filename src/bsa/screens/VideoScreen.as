@@ -1,7 +1,5 @@
 package bsa.screens
 {
-   import bsa.core.Speech;
-   import bsa.core.Text;
    import bsa.core.Game;
    import bsa.loc.Loc;
    import bsa.content.Content;
@@ -11,15 +9,13 @@ package bsa.screens
    import engine.gui.page.PageState;
    import flash.display.Stage;
    import flash.media.Video;
-   import flash.text.TextField;
    import flash.utils.getTimer;
    import game.gui.page.VideoPage;
 
    /**
     * A video. The game's own keys work (Escape skips, Left and
-    * Right seek); the mod says so when it starts and is otherwise quiet. The
-    * videos are voiced in English only, so subtitles are read as they change
-    * when the game is in another language.
+    * Right seek); the mod says so when it starts and is otherwise quiet.
+    * Subtitles are read by bsa.story.Subtitles.
     *
     * Videos with descriptions (Content.VIDEOS) have them said at their times on
     * the video's clock: the subtitle sequence the video puts up as it starts,
@@ -27,8 +23,6 @@ package bsa.screens
     */
    public class VideoScreen extends Screen
    {
-
-      private var said:String;
 
       private var shown:VideoPage;
 
@@ -90,20 +84,7 @@ package bsa.screens
 
       override public function tick():void
       {
-         var p:VideoPage = page;
-         describe(p);
-         if (!p || Loc.language == Loc.FALLBACK)
-         {
-            said = null;
-            return;
-         }
-         var parts:Array = [];
-         for each (var tf:TextField in UiScan.texts(p))
-            parts.push(Text.clean(tf.text));
-         var now:String = Loc.list(parts);
-         if (now && now != said)
-            Speech.say(now, true);
-         said = now;
+         describe(page);
       }
 
       /** Says the video's descriptions as their times come. */
