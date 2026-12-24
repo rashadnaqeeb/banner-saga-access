@@ -71,6 +71,18 @@ package bsa.core
          save();
       }
 
+      /** Something other than a switch the mod keeps (the player's keys), or null. */
+      public static function read(key:String):Object
+      {
+         return values[key];
+      }
+
+      public static function put(key:String, value:Object):void
+      {
+         values[key] = value;
+         save();
+      }
+
       private static function save():void
       {
          try

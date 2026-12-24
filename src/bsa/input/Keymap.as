@@ -4,7 +4,8 @@ package bsa.input
    import flash.ui.Keyboard;
 
    /**
-    * Which key does what, in one place.
+    * Which key does what, in one place. The battle keys and the ones that
+    * work everywhere are the defaults: the player can change them (Keys).
     *
     *   Up / Down          previous / next control in the group
     *   Tab / Shift+Tab    next / previous group
@@ -76,28 +77,17 @@ package bsa.input
       /** The battle action for a key press, or null to treat it as navigation. */
       public static function battle(e:KeyboardEvent):String
       {
-         if (e.altKey)
-            return null;
+         var action:String = Keys.find(Keys.BATTLE, e);
+         if (action || e.altKey)
+            return action;
          if (e.ctrlKey)
             // The game's keys for choosing one of your units.
             return e.keyCode == Keyboard.LEFT || e.keyCode == Keyboard.RIGHT ? Action.BLOCKED : null;
          switch (e.keyCode)
          {
-            case Keyboard.COMMA: return e.shiftKey ? Action.PREV_ALLY : Action.NEXT_ALLY;
-            case Keyboard.PERIOD: return e.shiftKey ? Action.PREV_ENEMY : Action.NEXT_ENEMY;
-            case Keyboard.SLASH: return e.shiftKey ? Action.PREV_GROUND : Action.NEXT_GROUND;
-            case Keyboard.A: return e.shiftKey ? Action.PREV_TARGET : Action.NEXT_TARGET;
-            case Keyboard.Q: return Action.ABILITY;
-            case Keyboard.EQUAL: return Action.RANK_UP;
-            case Keyboard.MINUS: return Action.RANK_DOWN;
-            case Keyboard.W: return Action.WAYPOINT;
-            case Keyboard.E: return Action.END_TURN;
-            case Keyboard.H: return Action.HORN;
-            case Keyboard.S: return Action.THREAT;
-            case Keyboard.I: return Action.INSPECT;
-            case Keyboard.T: return Action.TURN_ORDER;
-            case Keyboard.J: return Action.SCAN_JUMP;
-            // The game's own battle keys.
+            // The game's own battle keys, whatever the player has put on them or moved off them.
+            case Keyboard.EQUAL:
+            case Keyboard.MINUS:
             case Keyboard.NUMBER_0:
             case Keyboard.NUMBER_1:
             case Keyboard.NUMBER_2:
@@ -128,15 +118,7 @@ package bsa.input
       /** The mod's own keys that work over any screen, or null. */
       public static function global(e:KeyboardEvent):String
       {
-         if (e.altKey)
-            return null;
-         if (e.keyCode == Keyboard.F1 && !e.ctrlKey && !e.shiftKey)
-            return Action.HELP;
-         if (e.keyCode == Keyboard.F2 && !e.ctrlKey)
-            return e.shiftKey ? Action.DESCRIBE_SPEAKER : Action.DESCRIBE;
-         if (e.keyCode == Keyboard.M && e.ctrlKey && !e.shiftKey)
-            return Action.MOD_MENU;
-         return null;
+         return Keys.find(Keys.GLOBAL, e);
       }
 
       /** The development action for a key press, or null. */

@@ -1,8 +1,10 @@
 package bsa.screens
 {
    import bsa.core.Settings;
+   import bsa.core.Speech;
    import bsa.input.Action;
    import bsa.input.Keymap;
+   import bsa.input.Keys;
    import bsa.loc.Loc;
    import bsa.ui.Control;
    import bsa.ui.Group;
@@ -67,7 +69,64 @@ package bsa.screens
          var battle:Group = new Group(Loc.t("mod_menu.battle"));
          for each (key in Settings.BATTLE)
             battle.add(toggle(key));
-         return Vector.<Group>([announce, battle]);
+         var keys:Group = new Group(Loc.t("help.title"));
+         for each (var action:String in Keys.ALL)
+            keys.add(binding(action));
+         var all:Control = new Control("keys_reset", function():String
+         {
+            return Loc.t("keys.reset_all");
+         });
+         all.activate = resetAll;
+         keys.add(all);
+         return Vector.<Group>([announce, battle, keys]);
+      }
+
+      /** An action and its keys: Enter gives it a new one, Delete offers the rest. */
+      private function binding(action:String):Control
+      {
+         var c:Control = new Control("key_" + action, function():String
+         {
+            return Keys.label(action);
+         });
+         c.value = function():String
+         {
+            return Keys.all(action);
+         };
+         c.activate = function():void
+         {
+            KeyCaptureScreen.open(action, false);
+         };
+         c.remove = function():void
+         {
+            ChoiceScreen.open(Keys.label(action), [
+               {label: Loc.t("keys.add"), act: function():void { KeyCaptureScreen.open(action, true); }},
+               {label: Loc.t("keys.clear"), act: function():void { clear(action); }},
+               {label: Loc.t("keys.reset"), act: function():void { Keys.reset(action); }}]);
+         };
+         c.removeHelp = Loc.t("help.key_options");
+         return c;
+      }
+
+      private static function clear(action:String):void
+      {
+         if (Keys.essential(action))
+            Speech.say(Loc.t("rebind.needed", {action: Keys.label(action)}));
+         else
+            Keys.clear(action);
+      }
+
+      private static function resetAll():void
+      {
+         var changed:Array = Keys.changed();
+         if (!changed.length)
+         {
+            Speech.say(Loc.t("keys.nothing_changed"));
+            return;
+         }
+         ChoiceScreen.open(Loc.t("keys.reset_list", {names: Loc.list(changed.map(function(id:String, i:int, a:Array):String
+         {
+            return Keys.label(id);
+         }))}), [{label: Loc.t("keys.reset_all"), act: Keys.resetAll}]);
       }
 
       private function toggle(key:String):Control

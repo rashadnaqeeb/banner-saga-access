@@ -12,6 +12,8 @@ in that game only).
   prefix (Loc.t("role." + key) uses every "role." key).
 - Other languages have no keys English lacks (missing ones fall back to
   English and are only counted).
+- A translation has the same {placeholders} as the English, and every
+  {key:action} (the player's key for it) names an action with a "bind." string.
 - No English in the code: a string literal that looks like words (has a
   space, or is a capitalized word) fails, and so does literal text where it
   would be spoken (Speech.say("..."), new Group("..."), cond ? "on" : "off"),
@@ -35,6 +37,7 @@ KEY_LITERAL = re.compile(r'(?:Loc\.|\b)t\(\s*"([^"]+)"\s*[,)]')
 KEY_TERNARY = re.compile(r'(?:Loc\.|\b)t\([^"()]*\?\s*"([^"]+)"\s*:\s*"([^"]+)"\s*[,)]')
 KEY_PREFIX = re.compile(r'(?:Loc\.|\b)t\(\s*"([^"]+)"\s*\+')
 LOC_CALL = re.compile(r'Loc\.(?:t|game|gameOrNull)\(\s*"[^"]*"')
+PLACEHOLDER = re.compile(r"\{[\w:]+\}")
 WORDS = re.compile(r"[A-Za-z]{2,} +[A-Za-z]|^[A-Z][a-z]+$")
 # Places a single lowercase word would be speech: said directly, a group
 # name, or one side of a value ternary ("on" : "off").
@@ -135,6 +138,10 @@ def main():
     for key in english:
         if key not in used and not any(key.startswith(p) for p in prefixes):
             errors.append(f"assets/locale/en: unused string key: {key}")
+    for key, text in english.items():
+        for action in re.findall(r"\{key:(\w+)\}", text):
+            if "bind." + action not in english:
+                errors.append(f"assets/locale/en: {key}: no action {action}")
     for lang_dir in sorted(glob.glob(os.path.join(LOCALE, "*"))):
         lang = os.path.basename(lang_dir)
         if lang == "en":
@@ -145,6 +152,8 @@ def main():
         for key in table:
             if key not in english:
                 errors.append(f"assets/locale/{lang}/ui.json: key not in English: {key}")
+            elif sorted(PLACEHOLDER.findall(table[key])) != sorted(PLACEHOLDER.findall(english[key])):
+                errors.append(f"assets/locale/{lang}: placeholders differ from English: {key}")
         missing = [k for k in english if k not in table]
         if missing:
             print(f"{lang}: {len(missing)} of {len(english)} strings untranslated (English is used)")

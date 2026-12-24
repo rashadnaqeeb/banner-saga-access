@@ -3,6 +3,7 @@ package bsa.ui
    import bsa.core.Log;
    import bsa.core.Speech;
    import bsa.input.Action;
+   import bsa.input.KeyNames;
    import bsa.input.Keymap;
    import bsa.loc.Loc;
    import bsa.screens.DialogScreen;
@@ -207,7 +208,8 @@ package bsa.ui
          var previous:Screen = screen;
          if (screen && focusId != null)
             memory[screen.key] = focusId;
-         if (next && !next.remembersFocus && !(screen is DialogScreen))
+         var answered:Boolean = previous && previous.prompt && next && !next.prompt;
+         if (next && !next.remembersFocus && !(screen is DialogScreen) && !answered)
             delete memory[next.key];
          hover(false);
          screen = next;
@@ -229,7 +231,7 @@ package bsa.ui
          locate();
          Log.info("screen: " + (screen ? screen.key : "none"));
          // A dialog without buttons opens on its message, which is its title.
-         var title:String = screen ? screen.title : null;
+         var title:String = screen && !answered ? screen.title : null;
          if (screen)
          {
             screen.focused = focusId;
@@ -240,8 +242,9 @@ package bsa.ui
          {
             // One the player opened cuts in; one that comes up by itself
             // (loading, the map) waits for what's being read.
-            var queue:Boolean = screen && (screen.queues || getTimer() - lastKey > KEY_MS);
-            Speech.say(Loc.list([title, current && current.label() != title ? announce(true) : null]), queue);
+            // Back from a question: behind what the answer said.
+            var queue:Boolean = screen && (screen.queues || answered || getTimer() - lastKey > KEY_MS);
+            Speech.say(Loc.list([title, current && current.label() != title ? announce(!answered) : null]), queue);
          }
          hover(true);
       }
@@ -329,6 +332,14 @@ package bsa.ui
          var repeated:Boolean = e.keyCode == heldKey && now - heldAt < REPEAT_MS;
          heldKey = e.keyCode;
          heldAt = now;
+         KeyNames.learn(e);
+         if (screen && screen.takesKeys)
+         {
+            swallow(e);
+            if (!repeated)
+               capture(e);
+            return;
+         }
          // Typing in one of the game's text boxes: every key goes to it
          // except the ones that leave it.
          var input:TextField = stage.focus as TextField;
@@ -377,6 +388,20 @@ package bsa.ui
          catch (err:Error)
          {
             Log.error("key handling failed", err);
+         }
+      }
+
+      private function capture(e:KeyboardEvent):void
+      {
+         Speech.keyPressed();
+         try
+         {
+            screen.pressed(e);
+            refresh();
+         }
+         catch (err:Error)
+         {
+            Log.error("key capture failed", err);
          }
       }
 
@@ -435,7 +460,7 @@ package bsa.ui
             if (c && screen && screen.spaceActivates)
                lines.push(Loc.t("help.space"));
             if (c && c.remove != null)
-               lines.push(Loc.t("help.delete"));
+               lines.push(c.removeHelp || Loc.t("help.delete"));
             lines.push(Loc.t("help.escape"));
             out.push({name: Loc.t("help.menus"), lines: lines});
          }

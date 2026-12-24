@@ -41,6 +41,9 @@ package bsa.ui
       /** Delete: asks the game to delete what the control stands for. Null when it can't be. */
       public var remove:Function;
 
+      /** What Delete does, for the F1 help, when it isn't deleting. */
+      public var removeHelp:String;
+
       /** Left/Right: adjust(-1) or adjust(1). Null when the control has no value to step. */
       public var adjust:Function;
 

@@ -3,6 +3,7 @@ package bsa.loc
    import bsa.core.Game;
    import bsa.core.Log;
    import bsa.core.Text;
+   import bsa.input.Keys;
    import engine.core.locale.Locale;
    import engine.core.locale.LocaleCategory;
    import flash.filesystem.File;
@@ -107,7 +108,7 @@ package bsa.loc
          return name;
       }
 
-      /** A mod string, with {name} placeholders filled from vars. */
+      /** A mod string, with {name} placeholders filled from vars and {key:action} ones with the player's keys. */
       public static function t(key:String, vars:Object = null):String
       {
          var s:* = table ? table[key] : undefined;
@@ -122,7 +123,8 @@ package bsa.loc
             }
             s = key;
          }
-         return vars ? fill(String(s), vars) : String(s);
+         s = withKeys(String(s));
+         return vars ? fill(s, vars) : s;
       }
 
       /** A string from the game's GUI table; logs and returns the token if the game lacks it. */
@@ -171,6 +173,15 @@ package bsa.loc
          return parts.filter(function(p:*, i:int, a:Array):Boolean
          {
             return p != null && String(p) != "";
+         });
+      }
+
+      /** {key:jump} is the key the player has for that action. */
+      private static function withKeys(s:String):String
+      {
+         return s.indexOf("{key:") < 0 ? s : s.replace(/\{key:(\w+)\}/g, function(m:String, action:String, ... rest):String
+         {
+            return Keys.key(action);
          });
       }
 

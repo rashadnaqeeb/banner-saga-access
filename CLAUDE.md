@@ -161,7 +161,8 @@ Commands: `next`, `prev`, `tab`, `shifttab`, `home`, `end`, `left`, `right`,
 wave), `kill` (one enemy), `rank <hero id> <n>`, `party <hero ids>`,
 `var <name> [value]` (logs a saga variable, or sets it), `happen <id>` (runs a
 happening; only once a dev cheat has suppressed uploads), `key <name>` (a real key event
-inside the game through the mod's and the game's handlers, e.g. `key escape`), `hold <name>` (the same, repeating),
+inside the game through the mod's and the game's handlers, e.g. `key escape`, `key ctrl+m`,
+or `key slash #` for what the key types in another layout), `hold <name>` (the same, repeating),
 `wait <ms>`. It prints the new
 `bsa.log` lines, including every spoken line (`say:`). Commands queued after
 `reload` are dropped; send them in a second call.
@@ -179,14 +180,17 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   (the running game's lists) over `Saga1`, `Saga2` and `Saga3` (videos,
   roads, in-engine scenes, unique and shared places).
 - `bsa/input/`: `Action` (navigation action ids, also the dev command
-  names) and `Keymap` (which key is which action; the only place keys live).
+  names), `Keymap` (which key is which action, and the fixed navigation
+  keys), `Keys` (the keys the player can change, modelled on Stormwatcher:
+  defaults, clashes, saving) and `KeyNames` (what keys are called).
 - `bsa/ui/`: the navigation framework: `Control`, `Role`, `Group`,
   `Announce` (how a control is spoken), `Navigator`, `UiScan` (finding the
   game's buttons and text on the display list).
 - `bsa/screens/`: `Screen` (base), `ScreenManager` (every screen is
   registered here; picks the active one), `PanelScreen`, `GenericScreen` and
   the bespoke screens. `ModMenuScreen` (Ctrl+M) and `HelpScreen` (F1) sit
-  over everything; the Navigator opens them. F1 lists the screen's
+  over everything; the Navigator opens them. `KeyCaptureScreen` and
+  `ChoiceScreen` are prompts over the mod menu's Keys list (`Screen.prompt`). F1 lists the screen's
   `help()` sections, then the list keys that apply to the focused control
   (unless `listKeys` is false), then the keys that work everywhere: a
   screen with keys of its own adds them in `help()`. Dev commands `help`
@@ -390,6 +394,14 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   many strings each language lacks); use the game's own translations for its
   terms and names (`<game>/assets/common/locale/<lang>/*.json.z`, read with
   `scripts/amf.py`).
+- Never write a changeable key's name in a string: `{key:jump}` is filled by
+  `Loc.t` with the key the player has for that `Action`. Fixed keys (arrows,
+  Enter, Space...) are written out. A new changeable action needs a default in
+  `Keys` and a `bind.<action>` name in every language.
+- Key codes for punctuation depend on the keyboard layout, and AIR only says
+  what a key types when it's pressed: `KeyNames` remembers each key's
+  character as it's seen (`layout` in `bsa_settings.json`) and uses the US
+  name until then.
 - `Loc.game(token)`: the game's own GUI strings, already translated into all
   its languages. Prefer these when the game has the word (`close`,
   `credits`, `heraldry`, `language`, `news`, `opt_subtitles`,

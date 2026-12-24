@@ -470,7 +470,7 @@ package bsa.screens
          if (focused == BOARD)
             out.push({name: Loc.t("help.board"), lines: [Loc.t("help.arrows"), Loc.t("help.board_enter"),
                Loc.t("help.backspace"), Loc.t("help.board_escape"), Loc.t("help.board_tab")]});
-         out.push({name: Loc.t("help.battle"), lines: [Loc.t("help.scanner"), Loc.t("help.jump"), Loc.t("help.actor"),
+         out.push({name: Loc.t("help.battle"), lines: [Loc.t("help.scanner"), Loc.t("help.scanner_back"), Loc.t("help.jump"), Loc.t("help.actor"),
             Loc.t("help.target"), Loc.t("help.ability"), Loc.t("help.rank"), Loc.t("help.waypoint"), Loc.t("help.end_turn"),
             Loc.t("help.horn"), Loc.t("help.threat"), Loc.t("help.inspect"), Loc.t("help.order")]});
          return out;

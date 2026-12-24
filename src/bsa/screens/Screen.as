@@ -59,6 +59,25 @@ package bsa.screens
          return true;
       }
 
+      /**
+       * Whether this is a question over one of the mod's own screens:
+       * closing it goes back to the control it came from, and only that is said.
+       */
+      public function get prompt():Boolean
+      {
+         return false;
+      }
+
+      /** Whether every key press goes to pressed, before anything else sees it. */
+      public function get takesKeys():Boolean
+      {
+         return false;
+      }
+
+      public function pressed(e:KeyboardEvent):void
+      {
+      }
+
       /** Whether Space activates the focused control here, rather than going to the game. */
       public function get spaceActivates():Boolean
       {

@@ -15,6 +15,7 @@ package
    import bsa.dev.DevMute;
    import bsa.input.Action;
    import bsa.input.Keymap;
+   import bsa.input.Keys;
    import bsa.loc.Loc;
    import bsa.screens.ScreenManager;
    import bsa.ui.Navigator;
@@ -51,6 +52,7 @@ package
          Game.init(stage_);
          Loc.init();
          Settings.load();
+         Keys.load();
          DevMute.load();
          Speech.start();
          ExitGuard.start();
@@ -174,19 +176,24 @@ package
          if (held)
             line = "key " + line.substr(5);
          // "key <name>": a key press inside the game, through the mod's and
-         // the game's own keyboard handlers, as if typed.
-         var m:Array = line.match(/^key (\w+)$/);
+         // the game's own keyboard handlers, as if typed. "key ctrl+shift+u"
+         // holds modifiers; "key slash #" types a character of another layout.
+         var m:Array = line.match(/^key ((?:(?:ctrl|shift|alt)\+)*)(\w+)(?: (\S))?$/);
          if (m)
          {
-            var code:* = Keyboard[String(m[1]).toUpperCase()];
+            var code:* = Keyboard[String(m[2]).toUpperCase()];
             if (code === undefined)
                return false;
+            var typed:uint = m[3] ? String(m[3]).charCodeAt(0) : 0;
+            var ctrl:Boolean = m[1].indexOf("ctrl") >= 0;
+            var alt:Boolean = m[1].indexOf("alt") >= 0;
+            var shift:Boolean = m[1].indexOf("shift") >= 0;
             var target:* = stage_.focus || stage_;
             for (var n:int = held ? 3 : 1; n > 0; n--)
-               target.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_DOWN, true, false, 0, uint(code)));
+               target.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_DOWN, true, false, typed, uint(code), 0, ctrl, alt, shift));
             // The press can have moved the game's focus.
             target = stage_.focus || stage_;
-            target.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_UP, true, false, 0, uint(code)));
+            target.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_UP, true, false, typed, uint(code), 0, ctrl, alt, shift));
             return true;
          }
          return nav.run(line);

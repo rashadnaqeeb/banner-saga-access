@@ -83,6 +83,8 @@ package bsa.screens
          register(new DialogScreen(stage));
          register(new ModMenuScreen(stage));
          register(new HelpScreen(stage));
+         register(new ChoiceScreen(stage));
+         register(new KeyCaptureScreen(stage));
       }
 
       public function register(s:Screen):void

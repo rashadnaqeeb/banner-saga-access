@@ -14,7 +14,7 @@ To install by hand, download the zip from the [latest release](https://github.co
 
 The game's tutorials teach the battle keys, reworded for the mod. F1 lists the keys for where you are. Others:
 
-- Ctrl+M: settings, such as which parts of a control are spoken, and long directions in battle.
+- Ctrl+M: settings, such as which parts of a control are spoken, long directions in battle, and the mod's keys. On a key, Enter sets a new one, and Backspace adds a second, clears or resets it.
 - F2: describe the scene, the battlefield, or the hero you're on. In a conversation it says who stands where, and Shift+F2 describes the speaker's portrait.
 - S in battle: who could attack the cursor's tile.
 - Backspace in battle: back to where the cursor was before it jumped. Again: back to the jump.
