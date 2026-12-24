@@ -385,6 +385,11 @@ inside the game through the mod's and the game's handlers, e.g. `key escape`), `
   build it (`"place." + id + "_s2"`). `en` is the complete set and the
   fallback for anything a translation lacks; a translation is just another
   folder (the game's locale ids: `en de es fr it pl pt-br ru cs ko jp zh`).
+- Every game language has a complete translation. A new or reworded English
+  string needs the same change in all 11 other tables (the build prints how
+  many strings each language lacks); use the game's own translations for its
+  terms and names (`<game>/assets/common/locale/<lang>/*.json.z`, read with
+  `scripts/amf.py`).
 - `Loc.game(token)`: the game's own GUI strings, already translated into all
   its languages. Prefer these when the game has the word (`close`,
   `credits`, `heraldry`, `language`, `news`, `opt_subtitles`,
