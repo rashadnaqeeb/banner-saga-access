@@ -10,6 +10,8 @@ Install it with this installer: [Rashad's Access Mods](https://github.com/rashad
 
 To install by hand, download the zip from the [latest release](https://github.com/rashadnaqeeb/banner-saga-access/releases/latest). Copy the `bsa` folder from its `saga1`, `saga2` or `saga3` folder into that game's folder, then copy the files in `speech/windows` or `speech/macos` into that `bsa` folder. The game's folder is `win32` in its Steam folder on Windows, and `The Banner Saga.app/Contents/Resources` (or `2`, `3`) on the Mac. Then open `META-INF/AIR/application.xml` in the game's folder and change `app.game-saga1.air.swf` (or `2`, `3`) between the content tags to `bsa/boot.swf`.
 
+When a game starts, the mod says whether a newer version is out. You can turn that off in the mod's settings (Ctrl+M).
+
 ## Keys
 
 The game's tutorials teach the battle keys, reworded for the mod. F1 lists the keys for where you are. Others:

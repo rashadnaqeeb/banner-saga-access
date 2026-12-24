@@ -30,6 +30,9 @@ package bsa.core
 
       public static const BATTLE:Array = [LONG_DIRECTIONS];
 
+      /** Ask GitHub for a newer release when the game starts (see UpdateCheck). */
+      public static const CHECK_UPDATES:String = "check_updates";
+
       /** Settings that start off. */
       private static const OFF:Array = [LONG_DIRECTIONS];
 

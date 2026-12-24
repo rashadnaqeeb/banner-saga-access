@@ -160,7 +160,8 @@ Commands: `next`, `prev`, `tab`, `shifttab`, `home`, `end`, `left`, `right`,
 (`endturn`, `ground`, ...), `win` (kills every enemy; in a wave battle, the
 wave), `kill` (one enemy), `rank <hero id> <n>`, `party <hero ids>`,
 `var <name> [value]` (logs a saga variable, or sets it), `happen <id>` (runs a
-happening; only once a dev cheat has suppressed uploads), `key <name>` (a real key event
+happening; only once a dev cheat has suppressed uploads), `update` (asks GitHub
+for the latest release), `update <version>` (plays that answer), `key <name>` (a real key event
 inside the game through the mod's and the game's handlers, e.g. `key escape`, `key ctrl+m`,
 or `key slash #` for what the key types in another layout), `hold <name>` (the same, repeating),
 `wait <ms>`. It prints the new
@@ -174,7 +175,8 @@ or `key slash #` for what the key types in another layout), `hold <name>` (the s
 - `bsa/core/`: `Log`, `Speech` (the helper process), `Game` (the game's
   wrapper, config and locale), `Text` (whitespace and HTML cleanup),
   `Settings` (the player's mod settings, in `bsa_settings.json` next to
-  `bsa.log`).
+  `bsa.log`), `UpdateCheck` (the mod's version, and once per launch whether
+  GitHub's latest release is newer; muted dev runs and reloads never ask).
 - `bsa/loc/Loc`: every spoken string (see Localization).
 - `bsa/content/`: what the mod knows about each game's story: `Content`
   (the running game's lists) over `Saga1`, `Saga2` and `Saga3` (videos,
@@ -473,7 +475,7 @@ like words, and literal text in a spoken position (`Speech.say("...")`,
   else the last visible layer with buttons (`UiScan.activeLayer`).
 
 ## Releases (Loadstone)
-Nothing is released yet; this is how releases are organised. All three games
+All three games
 are one Loadstone mod, `banner-saga-access`, released as one GitHub release
 of this repo (Loadstone reads a repo's latest release, so three mods could
 not share it).
@@ -486,7 +488,10 @@ not share it).
   macOS, `win32/app.game-sagaN.air.swf` on Windows, with the folder itself as
   a fallback) and `preserve`s the game's `application.xml`, so uninstall puts
   the original back.
-- `build.py dist X.Y.Z` builds all three games and writes
+- `VERSION` holds the mod's version and is compiled into it. Raise it before a
+  release; the release's tag must be `v` + that version, or players hear about
+  an update forever.
+- `build.py dist` builds all three games and writes
   `build/dist/BannerSagaAccess-X.Y.Z.zip` (`saga<n>/bsa/`: the boot loader,
   the mod and its strings; `speech/macos|windows/`: the helper) and its
   `loadstone-release.json`, with Loadstone checked out beside this repo.
@@ -511,8 +516,8 @@ not share it).
   Rashad's Access Mods 0.2.1 and later (upstream PR bradjrenshaw/loadstone#9
   isn't merged yet), so `build.py dist` needs a Loadstone checkout that has
   it (the fork's `edit-xml` or `rashads-mods-0.2.1` branch).
-- Released: 1.0.0 (`build.py dist <version>`, then a GitHub release `v<version>`
-  with the zip and `loadstone-release.json`). Listed in `loadstone-registry`
+- To release: `build.py dist`, then a GitHub release `v<version>`
+  with the zip and `loadstone-release.json`. Listed in `loadstone-registry`
   (`loadstone-packages/banner-saga-access.json`). Detection of all three
   copies at once is only tested through the CLI's --game-dir, and the
   Windows layout of the install only by hand.

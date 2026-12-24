@@ -32,7 +32,7 @@ package
     * domain: the mod sees every game class through the parent domain, and its
     * own classes are fresh on every load, so the mod can be rebuilt and
     * reloaded without restarting the game. The mod's document class provides
-    * bsaInit(main, reload) and bsaShutdown().
+    * bsaInit(main, reload, first) and bsaShutdown(); first is false on a reload.
     */
    public class BsaBoot extends MovieClip
    {
@@ -49,6 +49,9 @@ package
       private var modLoader:Loader;
 
       private var mod:Object;
+
+      /** The mod has been loaded once this launch. */
+      private var loaded:Boolean;
 
       public function BsaBoot()
       {
@@ -164,7 +167,9 @@ package
          mod = modLoader.content;
          try
          {
-            mod.bsaInit(main, reload);
+            var first:Boolean = !loaded;
+            loaded = true;
+            mod.bsaInit(main, reload, first);
          }
          catch(err:Error)
          {

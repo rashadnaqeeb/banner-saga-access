@@ -2,6 +2,7 @@ package bsa.screens
 {
    import bsa.ui.Role;
    import bsa.loc.Loc;
+   import bsa.core.Game;
    import bsa.core.Text;
    import bsa.ui.Control;
    import bsa.ui.Group;
@@ -19,7 +20,7 @@ package bsa.screens
    /**
     * The start menu, then Stoic's news feed as a second group: one item per
     * entry, opened directly. The widget's own paging, toggle and unread
-    * count are left out.
+    * count are left out. The game's version is the last stop.
     */
    public class StartScreen extends PanelScreen
    {
@@ -58,6 +59,15 @@ package bsa.screens
          var news:Group = newsGroup(page);
          if (news.controls.length)
             groups.push(news);
+         if (Game.version)
+         {
+            var version:Group = new Group();
+            version.add(Control.text("version", function():String
+            {
+               return Loc.t("start.version", {version: Game.version});
+            }));
+            groups.push(version);
+         }
          return groups;
       }
 

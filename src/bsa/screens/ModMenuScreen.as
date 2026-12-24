@@ -2,6 +2,7 @@ package bsa.screens
 {
    import bsa.core.Settings;
    import bsa.core.Speech;
+   import bsa.core.UpdateCheck;
    import bsa.input.Action;
    import bsa.input.Keymap;
    import bsa.input.Keys;
@@ -14,7 +15,7 @@ package bsa.screens
 
    /**
     * The mod's settings, over anything, on Ctrl+M; Ctrl+M or Escape closes
-    * them. One group per kind of setting.
+    * them. One group per kind of setting, then the update check and the mod's version.
     */
    public class ModMenuScreen extends Screen
    {
@@ -78,7 +79,13 @@ package bsa.screens
          });
          all.activate = resetAll;
          keys.add(all);
-         return Vector.<Group>([announce, battle, keys]);
+         var about:Group = new Group();
+         about.add(toggle(Settings.CHECK_UPDATES));
+         about.add(Control.text("mod_version", function():String
+         {
+            return Loc.t("mod.version", {version: UpdateCheck.VERSION});
+         }));
+         return Vector.<Group>([announce, battle, keys, about]);
       }
 
       /** An action and its keys: Enter gives it a new one, Delete offers the rest. */

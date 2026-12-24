@@ -10,6 +10,7 @@ package
    import bsa.core.Log;
    import bsa.core.Settings;
    import bsa.core.Speech;
+   import bsa.core.UpdateCheck;
    import bsa.dev.DevCommands;
    import bsa.dev.DevDump;
    import bsa.dev.DevMute;
@@ -43,12 +44,13 @@ package
 
       private var commands:DevCommands;
 
-      public function bsaInit(main:DisplayObjectContainer, reload:Function):void
+      /** first: the launch's first load, not a reload. */
+      public function bsaInit(main:DisplayObjectContainer, reload:Function, first:Boolean = true):void
       {
          this.main = main;
          this.reload = reload;
          stage_ = main.stage;
-         Log.info("Banner Saga Access loaded");
+         Log.info("Banner Saga Access " + UpdateCheck.VERSION + " loaded");
          Game.init(stage_);
          Loc.init();
          Settings.load();
@@ -57,7 +59,12 @@ package
          Speech.start();
          ExitGuard.start();
          MouseMode.start();
-         Speech.say(Loc.t("mod.loaded"));
+         if (first)
+         {
+            Speech.say(Loc.t("mod.version", {version: UpdateCheck.VERSION}));
+            if (!Speech.muted)
+               UpdateCheck.schedule();
+         }
          stage_.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown, true, 1000);
          nav = new Navigator(stage_, new ScreenManager(stage_));
          commands = new DevCommands(command);
@@ -68,6 +75,7 @@ package
          if (commands)
             commands.dispose();
          commands = null;
+         UpdateCheck.stop();
          DevMute.keep();
          ExitGuard.stop();
          MouseMode.stop();
@@ -169,6 +177,18 @@ package
          {
             for each (var id:String in line.split(" ").slice(1))
                Game.config.saga.caravan.legend.party.addMember(id);
+            return true;
+         }
+         // "update": asks GitHub for the latest release now; "update <version>"
+         // plays that answer.
+         if (line == "update")
+         {
+            UpdateCheck.start();
+            return true;
+         }
+         if (line.indexOf("update ") == 0)
+         {
+            UpdateCheck.receive(line.substr(7));
             return true;
          }
          // "hold <name>": a key held down long enough to repeat twice.

@@ -15,8 +15,8 @@
   python3 -I scripts/build.py deploy [games]      install + boot loader + speech helper into the games,
                                                    and point their descriptors at the boot loader
   python3 -I scripts/build.py restore [games]     point the games' descriptors back at their own SWFs
-  python3 -I scripts/build.py dist VERSION        the release: build/dist/BannerSagaAccess-VERSION.zip
-                                                   for all three games and both platforms, and its
+  python3 -I scripts/build.py dist                the release of the version in VERSION:
+                                                   build/dist/BannerSagaAccess-X.Y.Z.zip for all three games and both platforms, and its
                                                    loadstone-release.json (needs all three games and
                                                    both speech helpers, the macOS one signed, and
                                                    Loadstone beside this repo)
@@ -29,7 +29,7 @@ app.game-saga1.air.swf (saga2, saga3) to override.
 
 The same source is compiled once per game, against that game's own stubs,
 with CONFIG::SAGA set to its number (and CONFIG::saga1 ... CONFIG::saga3
-for conditional blocks), so each game's build is checked against its API.
+for conditional blocks) and CONFIG::VERSION to the VERSION file, so each game's build is checked against its API.
 """
 import re
 import os
@@ -90,6 +90,16 @@ def stubs_swc(n):
 
 def build_dir(n):
     return os.path.join(BUILD, f"saga{n}")
+
+
+def mod_version():
+    """The mod's version, from VERSION: compiled into the mod, which compares it
+    with the latest release's tag, and the name of the release."""
+    with open(os.path.join(ROOT, "VERSION"), encoding="utf-8") as f:
+        version = f.read().strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        sys.exit("VERSION must hold X.Y.Z")
+    return version
 
 
 def run(cmd, **kw):
@@ -187,10 +197,11 @@ def cmd_stubs(games):
 def cmd_mod(games):
     run([sys.executable, "-I", os.path.join(ROOT, "scripts", "check_loc.py")])
     src = os.path.join(ROOT, "src")
+    version = mod_version()
     for n in games:
         if not os.path.exists(stubs_swc(n)):
             sys.exit(f"No stub SWC for game {n}; run `build.py stubs {n}` first")
-        defines = ["-define=CONFIG::SAGA," + str(n)] + [f"-define=CONFIG::saga{i},{'true' if i == n else 'false'}" for i in GAMES]
+        defines = ["-define=CONFIG::SAGA," + str(n), f'-define=CONFIG::VERSION,"{version}"'] + [f"-define=CONFIG::saga{i},{'true' if i == n else 'false'}" for i in GAMES]
         royale("mxmlc", defines + ["-external-library-path+=" + stubs_swc(n), "-source-path+=" + src,
                                    "-output", os.path.join(build_dir(n), MOD_SWF), os.path.join(src, "BannerSagaAccess.as")])
 
@@ -385,14 +396,13 @@ def cmd_restore(games):
         print(GAMES[n]["name"], "starts without the mod")
 
 
-def cmd_dist(version):
+def cmd_dist():
     """One release for all three games: Loadstone installs it into each copy
     (loadstone-packages/banner-saga-access.json routes saga<n>/ by which game
     the folder holds). Layout: saga<n>/bsa/ holds what goes into that game's
     bsa/ (the boot loader, the mod and its strings), speech/<platform>/ the
     helper that goes there too."""
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        sys.exit("VERSION must be X.Y.Z")
+    version = mod_version()
     games = sorted(GAMES)
     cmd_mod(games)
     cmd_boot()
@@ -436,8 +446,8 @@ COMMANDS = {"setup": cmd_setup, "stubs": cmd_stubs, "mod": cmd_mod, "install": c
             "deploy": cmd_deploy, "restore": cmd_restore}
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "dist":
-        cmd_dist(sys.argv[2].lstrip("v"))
+    if sys.argv[1:] == ["dist"]:
+        cmd_dist()
         sys.exit()
     if sys.argv[1:] == ["boot"]:
         cmd_boot()

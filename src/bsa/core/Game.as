@@ -47,6 +47,26 @@ package bsa.core
          return c && c.context ? c.context.locale : null;
       }
 
+      /** The game's version number ("2.58.17"), or "" while it's still loading. */
+      public static function get version():String
+      {
+         var c:GameConfig = config;
+         if (!c || !c.context || !c.context.appInfo)
+            return "";
+         CONFIG::saga3
+         {
+            return c.context.appInfo.buildInfo.id.number;
+         }
+         CONFIG::saga1
+         {
+            return c.context.appInfo.buildVersion;
+         }
+         CONFIG::saga2
+         {
+            return c.context.appInfo.buildVersion;
+         }
+      }
+
       /** Playing Eternal Arena, Banner Saga 3's custom battles. */
       public static function get eternalArena():Boolean
       {

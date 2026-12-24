@@ -2,6 +2,7 @@ package bsa.ui
 {
    import bsa.core.Log;
    import bsa.core.Speech;
+   import bsa.core.UpdateCheck;
    import bsa.input.Action;
    import bsa.input.KeyNames;
    import bsa.input.Keymap;
@@ -127,6 +128,7 @@ package bsa.ui
             Loc.tick();
             refresh();
             screens.tick();
+            UpdateCheck.tick(screen != null);
          }
          catch (err:Error)
          {
